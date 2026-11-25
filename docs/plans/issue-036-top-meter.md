@@ -1,0 +1,196 @@
+# issue 036：トップの見出しの行とメーターを見直す
+
+全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 036](../issues/036-トップとメーター.md)（メーターを全部赤に、季節のメーターを見出しの右に、列の入れかえ、強調と凡例を減らす）を進めるための手順書です。
+
+> **状態（2026年11月25日）**：◐ **段階 0〔文書〕の途中**。issue とこの手順書を作り、issue 017・020・024 に 1 行ずつ足した。要件定義書は、本人の承認を受けて直した〔6 章〕。
+
+- ブランチ：`feature/issue-036-top-meter`。秘密情報：パスワード・接続先の値は、どこにも書かない。
+- 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから直す〕。コミットと push は本人。
+- 文書は、**段階ごとに、その段階の分だけ直す**〔035 と同じ。どこで止めても、文書とアプリが食い違わないように〕。設計書・`docs/features.md`・`docs/testing.md`・README は、段階 0 では触らない。
+- 今の決まりのまま：計算は Service がして渡し、テンプレートでは計算・判定をしない。`style` 属性には数字と固定の文字だけ。見た目は `style.css` に書き、色は CSS の変数にする。文字の大きさは 4 段〔34px の例外はログインの画面だけになる〕。`th:utext` は使わない。CSRF 対策は無効にしない。JavaScript は使わない。
+- 実行計画書の進捗表には、036 の行を足さない〔表は 015 で止まっているため〕。
+- 始める前のテストの件数：**3,057 件**〔`.\mvnw clean test`、失敗 0。2026年11月25日〕。
+
+## 1. 決まったこと〔2026年11月25日・本人〕
+
+理由は [issue 036](../issues/036-トップとメーター.md) に書いた。
+
+| 番号 | 決まったこと |
+|---|---|
+| 1 | **メーター〔4 か所〕は、予算を超えたら棒を全部赤にする**〔issue 020 の「超えた部分だけ赤」を変える〕。「+○%」は今のまま |
+| 2 | **`MeterScale.Meter` を (budgetPermille, barPermille, over, todayPermille, overflowPercent) にする**。`overStartPermille`・`overPermille` は消し、`normalPermille` は `barPermille` に名前を変える。棒は 1 本、超えたら `top-meter-over` を足す。CSS の「右だけ丸める」はなくす |
+| 3 | **「今日」の線と予算の線に、1px の白い縁**〔`box-shadow`、変数 `--hb-meter-halo`〕。点線と実線が見分けられるかは、本人がブラウザで確かめる |
+| 4 | **予算が 0 円のとき**〔今週の科目の行・合計・季節〕は、棒も予算の線も出さない。合計と行で、棒を出す条件〔予算が 0 より大きい〕を同じにする。チップの決まりは変えない |
+| 5 | **予算の線の下の文字**：季節のメーターは「予算 94,000円」〔金額つき、カンマ〕、予実比較のカードは「予算」のまま。部品の `withLabel` を、出す文字を渡す形に変える |
+| 6 | **見出しの行ごと、白いカード 1 枚**。左に「今日は…」〔小さく〕と h1 の 2 段、右に季節のメーターと見込みの文。992px 以上で左右、未満は上下。上でそろえる〔「今日は…」の下の余白を `--hb-space-2`〕 |
+| 7 | **「予実比較を見る」のボタンを外す** |
+| 8 | **左のまとまり**〔「この季節に使った合計」「○円 / 予算 ○円」「残り ○円」〕を**なくす**。`TopView` の `seasonActual`・`seasonRemaining` を消す。守りのテストは、棒の長さと使った割合で確かめ直す |
+| 9 | **季節の予算が 0 円・未設定**のときは、メーターの場所に文とリンク〔未設定：今の文。0 円：「今の季節の予算が 0 円です。予算の画面で設定してください」〕 |
+| 10 | **見込みの文**：メーターの下に 2 行のまま。1 行目は 13px の灰色、2 行目は 16px・本文の色・太字なし〔1.25rem の部分はやめる〕。超えるときの「予算の ○%」の赤は残す |
+| 11 | **今週の科目のひとこと**：16px・本文の色・太字なし。超えるときの赤は残す |
+| 12 | 「1 日あたり あと約 ○円 使えます」は出さない |
+| 13 | **左右の列を入れかえる**：左に今週の進み具合〔`minmax(0, 1fr)`〕、右に円グラフ → きょうのひとこと〔470px〕。HTML の順も入れかえる〔`order` は使わない〕 |
+| 14 | **案 A**：今週の合計のメーターにだけ「今日（水）」と「週の予算」の文字。科目の行は線だけ。合計のメーターの上下の余白は `--hb-space-3` |
+| 15 | トップの凡例と「点線は『今日』（週の ○ 日目）」をなくす。注記は「週の予算＝季節の予算 ÷ 13（100円単位で切り上げ）。使い残し＝週の予算の 1/3 以下」の 1 行。title は使わない |
+| 16 | 今週の科目の並びは登録順のまま。予実比較の凡例 2 つは 036 では変えない |
+| 17 | **段階**：4 章のとおり。5-1〔画面〕と 5-2〔値と守り〕を分ける〔守りの段階は、相談役が差分を読んでからコミットするため〕。わざと壊す確かめは、守りと、いちばん大事な正しさのテストに行う |
+
+## 2. 調べた結果〔2026年11月25日〕
+
+### 2.1 今の作り〔コードで確かめた〕
+
+- 季節の値は、`TopService.top` が `ComparisonService.compare(...).total()` をそのまま使う〔予算は設定した科目の合計で、1 つもなければ null。実績は全科目の合計〕。棒は `MeterScale.of(予算, 実績, 季節の進み)`。
+- 今週の行：週の予算 ＝ 季節の予算 ÷ 13 を 100 円単位で切り上げ〔未設定は null、0 円は 0〕。色は `BudgetColorJudge`。棒は `MeterScale.of(週の予算, 実績, 週の進み)`。合計の行の予算は、設定した科目の週の予算の和。
+- 今の画面の 3 つの場合：
+  - 予算を超えたとき：「残り -500円」〔黒い文字〕。棒は 70% まで通常色、そこから赤。
+  - 季節の予算がすべて 0 円：`seasonBudget` は 0〔予算の行がなければ null〕。使っていれば棒の全体が赤。見込みの文は出ない。
+  - 週の予算が 0 円の科目：「0円 / 0円」、チップなし。それでも空の棒と、70% の位置の予算の線が出る〔テンプレートは null だけを外している〕。
+
+### 2.2 明るさの差〔コントラスト比。WCAG の式で計算した〕
+
+| 組み合わせ | 比 |
+|---|---|
+| 今日の点線 `#24302F` と 棒の地 `#E2E8E8` | 11.01 |
+| 今日の点線と 緑の棒 `#0F8F8E` | 3.47 |
+| 今日の点線と 赤の棒 `#C62828` | **2.43** |
+| 予算の線 `#56625F` と 赤の棒 | **1.13** |
+| 予算の線と 緑の棒 | **1.61** |
+| 白と 赤の棒／緑の棒／棒の地 | 5.62／3.93／1.24 |
+| 今日の点線と 白／予算の線と 白 | 13.65／6.35 |
+| 棒の地 `#E2E8E8` と ページの地 `#F6F8F8` | **1.16** |
+
+- 予算を超えたときは、棒の長さが 700 以上で、「今日」の線は 700 以下なので、**2 本の線は、いつも赤の上に乗る**〔`MeterScale` から確かめた〕。
+
+### 2.3 線の横の位置〔`MeterScale`・テンプレート・CSS から確かめた〕
+
+- 「今日」の線は、`TopService` が週の進みを 1 回だけ計算し、合計にも全部の行にも同じ値を渡す。`MeterScale.of` は、予算を見る前に「今日」の位置を決める。予算の線は、どの行も `BUDGET_PERMILLE`〔700〕。
+- 合計の行も科目の行も `.top-week-row` で、左右の余白は同じ。メーターの部品の右の列〔「+○%」〕は `3.25rem` の固定の幅なので、文字が長くても左の棒の幅は変わらない。
+- このため、合計に付ける「今日」「週の予算」の文字と、科目の行の線は、どの行でも同じ横の位置になる。ずれるのは、棒の列が `min-width: 8rem` より細いときだけ〔推測：幅 320px の画面でも約 190px あり、起きない〕。
+- 合計の週の予算が null・0 円になるのは、どの行も null・0 円のときだけ。段階 2 のあとは、そのとき 9 行にも棒が出ないので、線の説明がなくなっても困らない。
+
+### 2.4 合計の行に文字を付けたときの高さ〔CSS から計算。推測〕
+
+- 今の合計の棒は、上 8px・下 0。「予算」の文字は `margin-top: -0.5rem` で上に引き上げているので、そのままだと文字が棒に約 5px 重なる。→ 合計のメーターの上下を `--hb-space-3` にする〔決まったこと 14〕。
+- 合計の行は、約 62px から約 114px になる〔「今日」の行 24px、余白 +16px、「週の予算」の行 約 11.5px〕。「今日（水）」の文字は、上の文字の行に約 3.6px はみ出す。重なって見えたら、合計の `.top-meter-box` に `margin-top: var(--hb-space-1)` を足す。
+
+### 2.5 ヘッダーの「予実比較」〔テンプレートと CSS から確かめた〕
+
+- ヘッダーには、幅で変える CSS がない〔ハンバーガーもない〕。`.app-header-inner` と `.menu` が折り返すだけ。「予実比較」は、メニューの直接のリンク〔「設定」の中ではない〕で、高さ 44px。どの幅でも見えていて、1 回で押せる。
+- 推測：375px くらいでは、ヘッダーが 4〜5 段になる。
+
+### 2.6 見出しの行の幅〔推測〕
+
+`main.top-wide` の最大の幅は 1280px〔確かめた〕。見出しの左のまとまりは約 330px。
+
+| 画面の幅 | 並び | 右のメーターの幅 |
+|---|---|---|
+| 1280px 以上 | 左右 | 約 836px |
+| 992〜1280px | 左右 | 約 548〜836px |
+| 992px 未満 | 上下 | カードの幅いっぱい |
+| 576px 未満 | 上下〔カードの余白 12px〕 | 約 325px。「予算 94,000円」は収まる |
+
+- 上そろえで、「今日は…」の下を 8px にすると、h1 の真ん中と棒の真ん中が、上から約 44px でそろう〔行の高さ 1.5、h1 は 1.2 で計算〕。右のほうが高い〔左 約 61px、右 約 127px〕。
+
+### 2.7 直す所の一覧〔コードとテストで確かめた〕
+
+- **メーターの値**：`MeterScale.java`、`fragments/meter.html`、CSS の `.top-meter-bar.top-meter-over`。テスト：`MeterScaleTest`、`TopServiceTest`〔`unsetBudgetShows…`、`seasonMeterMatches…`、`overBudgetSeasonFills…`、`seasonUsedPercentIsRounded…`〕、`MeterMarkupTest`、`MeterStyleSheetTest.theExceededPartIsRed`。
+- **部品を使う所**：`top/index.html` の 53 行〔季節〕・133 行〔今週の合計〕・146 行〔今週の科目〕、`comparison/index.html` の 34 行〔要約カード〕。
+- **「予実比較を見る」**：`top/index.html` 15〜24 行、CSS の `.top-head`・`.top-head h1`・`.top-today`・`.top-actions`。テスト：`TopControllerTest.hasOnlyTheComparisonButtonAtTheTop`、`TopControllerTest.noCategoriesShowsGuidanceAndNoMetersButKeepsTheButtons`、`TopLayoutTest.theHeadingRowHasOnlyTheComparisonButtonWithoutAnIcon`、`HeaderRegisterButtonTest.theTopAndTheListHaveNoRegisterButtonInTheMain`。
+- **左のまとまり**：`TopView` の `seasonActual`〔テンプレートの 46 行だけ〕、`seasonRemaining`〔49 行だけ〕。CSS：`.top-season-grid`〔768px の分も〕、`.top-season-main`、`.top-season-bar`、`.top-season h2`、`.top-numbers`、`.top-numbers strong`、`.top-numbers .top-season-amount`、`.top-season-budget`、`.top-season-remaining`、`.top-season-remaining strong`。messages.properties のキーはない〔文はテンプレートに直接書いてある〕。テスト：
+  - `TopServiceTest` の 7 つ：`aWeekAcrossSeasons…`、`whenEveryBudgetIsUnset…`、`seasonMeterMatches…`、`overBudgetSeason…`、**`otherUsersDataIsNeverMixedIn`〔守り〕**、`landingUsesTheSameTotals…`、`manyLargeTransactions…`
+  - `LayoutStyleSheetTest` の 3 つ：`theSeasonMeterGivesTheLeftItsOwnWidth…`、`theRemainingAmountIsBodyColorBold…`、`theLeftGroupOfTheSeasonCardIsBigger…`
+  - `TopLayoutTest`：`seasonMeterShowsTheTotalRemaining…`、`theTwoColumnsKeep…`、`withNoCategoryThereAreNoColumns…`、`thePaceSentenceIsInTheRightColumn…`、手伝いの `seasonCard`
+  - `TopControllerTest.showsTheThreePartsWithTheWords…`、`MeterMarkupTest` の手伝いの `seasonCard()`〔`top-season-grid` を目印にしている〕
+- **列の入れかえ**：`top/index.html` 62〜153 行、CSS の `.top-columns`〔992px 以上〕と注釈〔202・1276・1413 行〕。テスト：`LayoutStyleSheetTest.twoColumnsStartAt992pxWithAFixed470pxLeftColumn`、`TopLayoutTest` の `theTwoColumnsKeep…` と、手伝いの `leftColumn`／`rightColumn` を使う約 10 個、`TopHitokotoControllerTest.theFrameIsBetweenThePieAndTheWeeklyMeters`、`MeterMarkupTest` の手伝いの `weeks()`〔今は HTML の最後まで切り出す。`</section>` までに区切る〕。トップの CSS に `order` はない〔ログインの画面の `.auth-card-col` だけ〕。
+- **強調**：`LayoutStyleSheetTest.theLandingSentenceIsDarkTealBold…`、`TopWeekPickStyleSheetTest`、`TopStyleSheetTest` の `.top-week-pick`、`TopSeasonSentenceTest`〔1.25rem の部分の 3 つ〕。
+- **凡例**：`TopLayoutTest.theTotalRowHasTheChipAndTheLegendNamesTheChips`、`TopLayoutTest.progressCardHasTheTotalRowFirst…`〔328・329 行〕、`MeterMarkupTest.theWeeklyMetersHaveNoTextAndTheLegendExplainsTheLines`、`TopWeekPickTest.theSentenceIsRightBelow…`〔注記の文と凡例の位置を目印にしている〕。予実比較の凡例のテスト〔`ComparisonControllerTest` 2 つ、`ComparisonForecastGapTest` 1 つ、`ComparisonRedesignTest` 1 つ〕は変えない。
+
+## 3. 見出しの行の形〔案。段階 5-1〕
+
+```
+[白いカード]
+  左                                右（予算が 0 円より大きいとき）
+  今日は 11月25日（…あと 6 日）       今日（93%）▼
+  2026年 秋（9月〜11月）            [==========|=====    ] +○%
+                                           予算 94,000円
+                                    季節は 93% 過ぎて、予算は 87% 使いました。      ← 13px・灰色
+                                    このペースだと、…約 101,000円（予算の 107%）の見込みです。 ← 16px
+```
+
+- 992px 以上：`flex-direction: row; align-items: flex-start; gap: 40px`。左は `flex: 0 0 auto`、右は `flex: 1 1 auto; min-width: 0`。992px 未満は上下。
+- 予算が未設定・0 円のときは、右に文とリンク〔決まったこと 9〕。
+
+## 4. 段階とコミット〔コミットは本人〕
+
+| 段階 | すること | ここで止めたとき |
+|---|---|---|
+| 0 | 文書：issue・この手順書。issue 017・020・024 に 1 行。要件定義書は、承認を受けてから直す | 今のまま |
+| 1 | 全部赤＋白い縁〔4 か所〕。`MeterScale.Meter` を変え、部品の棒を 1 本に、CSS の角と白い縁 | 超えた棒が全部赤 |
+| 2 | 予算 0 円の行・合計・季節は、棒を出さない〔合計と行で同じ条件〕 | 0 円の行は数字とチップだけ |
+| 3 | 左右の列の入れかえ〔HTML の順、`.top-columns`〕 | 左に今週の進み具合 |
+| 4 | 予算の線の文字に金額〔部品の `withLabel` を文字に。季節は「予算 94,000円」、カードは「予算」〕 | 予算の額が、左のまとまりと線の下の 2 か所に出る |
+| 5-1 | 見出しの行：ボタンを外す、メーターを見出しの右に上げる、左のまとまりをなくす、白いカード | 新しい見出しの行〔値はまだ残る〕 |
+| 5-2 | 値と守り：`seasonActual`・`seasonRemaining` を消す、守りのテストを置きかえる、0 円・未設定の文 | 値が整う |
+| 6 | 強調をしぼる〔見込みの 2 行、今週の科目のひとこと〕 | 太字の文がなくなる |
+| 7 | 凡例をやめる＋案 A〔合計のメーターに「今日（水）」「週の予算」、余白、注記 1 行〕 | 完成 |
+| 8 | 仕上げ：`.\mvnw clean test` を 1 回、`docs/features.md`・`docs/testing.md`、ブラウザでの確かめ〔画像は本人〕 | — |
+
+- 各段階の流れ：その段階の分の文書〔設計書など〕→ テスト〔先に失敗を確かめる〕→ コード → 関係するテストだけを流す → わざと壊す確かめ → 止まって確認。全体のテストは、段階の最後に 1 回だけ。
+- 段階 4 を 5-1 より先にするのは、5-1 で左のまとまり〔「/ 予算 ○円」〕が消えたときに、予算の額が画面から消えないようにするため。
+
+## 5. 先に書くテストと、わざと壊す確かめ
+
+| 段階 | 先に書くテスト | わざと壊す確かめ |
+|---|---|---|
+| 1 | `MeterScaleTest`〔棒の長さ、ちょうど予算は赤でない、1 円超えたら赤、右端の 1000 で止まる〕、`MeterMarkupTest`〔棒は 1 本。超えたら `class="top-meter-bar top-meter-over" style="width: 84.0%"`〕、`MeterStyleSheetTest`〔`.top-meter-bar.top-meter-over` に右だけの角がない、2 本の線に `--hb-meter-halo` の縁〕 | **正しさ**：`actual > budget` を `>=` にすると「ちょうど予算」のテストが落ちる。1000 で止める所を外すと「右端」のテストが落ちる |
+| 2 | 0 円の行と合計に `top-meter` がない。使えば「予算超え ＋○円」のチップが出る。季節の 0 円も棒なし | 棒を出す条件を `!= null` に戻すと落ちる |
+| 3 | 順〔進み具合 → 円グラフ → ひとこと〕、`grid-template-columns: minmax(0, 1fr) 470px`、トップの規則に `order` がない | HTML を元の順に戻すと順のテストが落ちる。トップの列に `order` を足すと落ちる |
+| 4 | 季節に「予算 94,000円」〔カンマつき。予実比較の合計の予算と同じ額〕、カードは「予算」、科目の行は文字なし | **正しさ**：予算の代わりに実績を渡すと、金額のテストが落ちる |
+| 5-1 | HTML の順〔今日は → h1 → メーター〕、本文に `/comparison` がない、左のまとまりの文字とクラスがない、見出しの行が白いカード、992px での切りかえ、「今日は…」の下が `--hb-space-2` | HTML の順を入れかえると、順のテストが落ちる |
+| 5-2 | `TopView` に 2 つの値がない〔`TopServiceTest` の置きかえ〕。**守り**：`otherUsersDataIsNeverMixedIn` を棒の長さと使った割合で確かめる〔自分 100 円・予算 30,000 円なら棒 2・0%。他人の 50,000 円が混ざると 1000・167%〕。0 円・未設定の文とリンク | **守り**：Service で季節の実績に 50,000 円を足すと、他人のデータのテストが落ちる。0 円と未設定の分かれ道を入れかえると、文のテストが落ちる |
+| 6 | 見込みの 1 行目は 13px・灰色、2 行目と今週の科目のひとことは 16px・本文の色・400。濃いターコイズの太字の規則がない。1.25rem がない。超えるときの赤のクラスは残る | **守り**：今週の科目のひとことを `th:utext` にすると、無害化のテストが落ちる。**正しさ**：赤にする条件を外すと、超えるときの赤のテストが落ちる |
+| 7 | 合計だけに `top-meter-today-label`〔「今日（水）」〕と `top-meter-budget-label`〔「週の予算」〕。今日の線・予算の線・合計の文字が、全部の行で同じ位置〔右端で止まる行、超える行、予算内、0 円、未設定を作って確かめる〕。合計と行の約束〔予算が全部 0・未設定なら棒も文字もない〕。合計のメーターの余白 `--hb-space-3`。トップに `class="legend"` と「点線は『今日』」がない。注記の 1 行 | **正しさ**：合計の棒の条件を行と違う形にすると、約束のテストが落ちる |
+| 8 | — | — |
+
+- 段階 7 で直す既存のテスト：`MeterMarkupTest` の `theSeasonMeterOnTheTopHasTheBudgetLabel…`〔文字の数 1 → 2〕・`theWeeklyMetersHaveNoTextAndTheLegend…`・`theWeeklyMetersUseTheSameScaleAndHaveNoBudgetLabel`、`TopLayoutTest` の `progressCardHasTheTotalRowFirst…`・`theTotalRowHasTheChipAndTheLegend…`、`TopWeekPickTest.theSentenceIsRightBelow…`。
+
+## 6. 要件定義書の直し〔2026年11月25日、本人が 1 か所直して承認し、直した〕
+
+直した所：4.4 の着地見込み〔79 行。カードのメーターの「予算」、全体の赤、白い縁〕、4.5 の 82 行〔見出しの行、全体を 1 つの枠、ボタンを外す〕・83 行〔列の入れかえ〕・84 行〔季節のメーター：金額を出さない、全体の赤、白い縁、「予算 ○円」、0 円・未設定の文とリンク、見込みの文の見せ方〕・87 行〔今週のメーター：合計だけに文字、0 円は棒なし、注記 1 行〕。
+
+- 本人の直し：84 行の「赤は『予算の ○%』のほかには使わず」を、「**文の中では、**赤は…」にした〔超えたときは棒の全体が赤になるので、範囲をはっきりさせる〕。
+- 本人の直し〔2 回目〕：87 行の「表の下の注記は…」を、「見出し『今週の進み具合』のすぐ下の注記は…の1行とし、表の下には注記を置かない（チップの色の説明は出さない）」にした〔「週の予算＝…」の注記は、もとから見出しのすぐ下〔メーターより上〕にある。その注記に「使い残し」を足して 1 行にし、表の下の凡例をなくす〕。
+- 84 行の「+○%」の文の終わりの「（予算が0円のときは出さない）」は外した〔0 円のときは棒を出さないため〕。
+- 4.4 の「予算が 0 円のときはカードが出ない」の根拠：`comparison/index.html` 20 行の `th:if="${card != null}"`。`ComparisonService.card` は、合計の見込みがないとき null を返し、`LandingForecast.of` は予算が 0 以下のとき見込みを出さない。テストは `ComparisonRedesignTest.noCardWhenTheBudgetIsUnsetOrZero`。
+
+## 7. 段階ごとに直す文書〔予定〕
+
+| 段階 | 文書 |
+|---|---|
+| 1 | 設計書 2.3「メーターの見た目」・「状態」〔「棒の色は、いつもターコイズ」は issue 020 から古い〕、5.11「棒の長さ」 |
+| 2 | 設計書 2.3「メーターの見た目」〔0 円〕、トップの「今週の進み具合」 |
+| 3 | 設計書 2.3〔「今週 何に使ったか」「きょうのひとこと」「今週の進み具合」「レイアウト」〕 |
+| 4 | 設計書 2.3「メーターの見た目」〔「予算」の文字〕 |
+| 5-1・5-2 | 設計書 2.3〔見出しの行、季節のメーター、空のとき、文字の例外の 34px〕、5.11、4.7〔`TopView`〕 |
+| 6 | 設計書 2.3〔色の表の「文字（ターコイズ）」、季節のメーター〕、5.11、5.15〔見せ方。置き場所の文は issue 024 から古い〕 |
+| 7 | 設計書 2.3「今週の進み具合」、5.15 |
+| 8 | `docs/features.md`〔22・23・25 行〕、`docs/testing.md`、README の文 |
+
+## 8. 決まっていない点
+
+| 番号 | 内容 | 決める時 |
+|---|---|---|
+| Q036-1 | **きょうのひとことが目の流れに入らない件**〔本人〕。案 1：ひとことを円グラフの上に入れかえる。案 2：今週の科目のひとことを、ひとことのカードに移す | 036 を使ってみてから |
+
+## 9. 記録
+
+- 2026年11月25日：調べもの〔2 章〕。本人が決まったこと 1〜17 を決めた。
+- 2026年11月25日：**段階 0 の途中**：issue とこの手順書を作った。issue 017・020・024 の文書と手順書の、今回変わる決まりの所に「issue 036 で変えた」の 1 行を足した。要件定義書は、まだ変えていない〔直す前と後の案を報告した〕。
+- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、10 章の 036-後-2 を直した。
+
+## 10. 後回し
+
+| 番号 | 内容 | いつ |
+|---|---|---|
+| 036-後-1 | **予実比較の画面の凡例 2 つ**を、トップと同じ考え方でそろえるか決める | 036 のあと |
+| 036-後-2 | README の画像〔トップ・予実比較〕を撮り直す。**動画の台本は直さなくてよい**：今の動画〔2026年11月16日、自動予算の流れ〕の台本は [docs-screenshots-v1.15.md](docs-screenshots-v1.15.md) の 4.2 で、予実比較へはヘッダーのメニューの「予実比較」から行く〔「予実比較を見る」は押さない〕。「予実比較を見る」を押す台本〔[docs-screenshots-v1.6.md](docs-screenshots-v1.6.md) 108 行〕は、11/9 の古い動画のもの。ただし、今の動画の最初の場面〔トップを数秒〕には、036 の前のトップが写っている | 035-後-1〔画像をまとめて撮り直すとき〕。動画を撮り直すかは、そのときに決める |
