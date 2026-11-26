@@ -6,13 +6,14 @@
   ・棒：1 本（top-meter-bar）。幅は m.barPermille をそのまま使う（足し算をしない）。予算を超えたら（m.over）、その棒に top-meter-over を足して、棒の全体を赤にする（issue 036。それまでは超えた部分だけ赤だった）。
   ・予算の縦線（top-meter-budget）と「今日」の縦線（top-meter-today）。どちらにも、CSS で細い白い縁を付ける（赤や緑の棒の上でも見えるように。issue 036）。
   ・「+○%」（top-meter-excess）：棒が右端で止まったときだけ文字が入る。場所は、いつもあけておく（縮尺がメーターによってずれないため）。
-  ・withLabel：true のとき、予算の線の下に小さく「予算」（トップの季節のメーターと予実比較のカード）。今週の科目ごとのメーターは false（縦線だけ）。
+  ・budgetText：予算の線の下に小さく出す文字（issue 036 の段階 4 で、はい・いいえの withLabel から、出す文字を渡す形に変えた）。null なら出さない。
+    トップの季節のメーターは「予算 94,000円」（季節の予算の合計。meter.budget）、予実比較のカードは「予算」（meter.budget.plain。金額はカードの左上に出ている）、今週の合計・科目の行は null（縦線だけ）。文字は呼ぶ側が messages.properties から作って渡す（th:text で出す）。
   ・todayText：null でないとき、棒の上の専用の行に、「今日」の名前（「今日（79%）」と「▼」。線の位置を中心にそろえる）。今週のメーターは null（文字を置かず、線の形だけで区別する：点線 ＝ 今日、実線 ＝ 予算）。
     「予算」は棒の下なので、今日と予算の線が同じ位置（季節の最終日など）でも、文字は重ならない。
   ・棒は飾り（aria-hidden）。数字と文は、画面のほかの所に文字で出ている。
   ・m.shown が false のとき（予算が未設定・0 円。issue 036 の段階 2）は、部品を丸ごと出さない（棒・予算の線・今日の線・「+○%」・名前の文字）。出すかどうかは MeterScale の 1 か所で決め、呼ぶ側のテンプレートには式を書かない。
 */-->
-<th:block th:fragment="meter(m, withLabel, todayText)">
+<th:block th:fragment="meter(m, budgetText, todayText)">
 <div class="top-meter-box" th:if="${m.shown}">
     <div class="top-meter-today-label" th:if="${todayText != null}" th:style="|--today: ${m.todayPermille / 10}.${m.todayPermille % 10}%|"><span class="top-meter-today-text" th:text="${todayText}">今日（79%）</span><span class="top-meter-today-arrow">▼</span></div>
     <div class="top-meter" aria-hidden="true">
@@ -21,7 +22,7 @@
         <div class="top-meter-today" th:style="|left: ${m.todayPermille / 10}.${m.todayPermille % 10}%|"></div>
     </div>
     <span class="top-meter-excess" th:text="${m.overflowPercent != null} ? |+${m.overflowPercent}%|"></span>
-    <p class="top-meter-budget-label" th:if="${withLabel}" th:style="|margin-left: ${m.budgetPermille / 10}.${m.budgetPermille % 10}%|">予算</p>
+    <p class="top-meter-budget-label" th:if="${budgetText != null}" th:style="|margin-left: ${m.budgetPermille / 10}.${m.budgetPermille % 10}%|" th:text="${budgetText}">予算 94,000円</p>
 </div>
 </th:block>
 </html>

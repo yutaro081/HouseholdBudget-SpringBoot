@@ -47,7 +47,10 @@ import jakarta.persistence.EntityManager;
 class MeterMarkupTest {
 
 	private static final LocalDate SUNDAY = LocalDate.of(2026, 11, 8);
+	/** 予実比較のカードの、予算の線の下の文字（金額なし。金額はカードの左上に出ているため。issue 036 の段階 4） */
 	private static final String LABEL = "<p class=\"top-meter-budget-label\" style=\"margin-left: 70.0%\">予算</p>";
+	/** トップの季節のメーターの、予算の線の下の文字（季節の予算の合計。3 桁ごとにカンマ。issue 036 の段階 4）。予算 130,000 円のとき */
+	private static final String SEASON_LABEL = "<p class=\"top-meter-budget-label\" style=\"margin-left: 70.0%\">予算 130,000円</p>";
 	private static final String OVER_BAR = "class=\"top-meter-bar top-meter-over\"";
 
 	@Autowired
@@ -135,10 +138,10 @@ class MeterMarkupTest {
 
 		String body = page("/");
 
-		assertThat(seasonCard(body)).contains(LABEL);
+		assertThat(seasonCard(body)).contains(SEASON_LABEL);
 		assertThat(count(body, "top-meter-budget-label")).as("文字は季節のメーターに 1 つだけ").isEqualTo(1);
 		assertThat(weeks(body)).as("今週の科目ごとのメーターは、縦線だけ（文字は書かない）").doesNotContain("top-meter-budget-label");
-		assertThat(seasonCard(body).indexOf(LABEL)).as("メーターの下").isGreaterThan(seasonCard(body).indexOf("class=\"top-meter\""));
+		assertThat(seasonCard(body).indexOf(SEASON_LABEL)).as("メーターの下").isGreaterThan(seasonCard(body).indexOf("class=\"top-meter\""));
 	}
 
 	@Test
@@ -212,7 +215,7 @@ class MeterMarkupTest {
 		assertThat(card).contains("class=\"top-meter-bar\" style=\"width: 1.6%\"");
 		assertThat(card).contains("class=\"top-meter-budget\" style=\"left: 70.0%\"");
 		assertThat(card).contains("class=\"top-meter-today\" style=\"left: 55.3%\"");
-		assertThat(card).contains("class=\"top-meter-budget-label\" style=\"margin-left: 70.0%\">予算</p>");
+		assertThat(card).contains(SEASON_LABEL);
 		assertThat(card).as("超えていないので、赤い部分はない").doesNotContain("top-meter-over");
 	}
 
@@ -338,7 +341,50 @@ class MeterMarkupTest {
 		assertThat(count(card, "top-meter-bar")).as("棒は 1 本").isEqualTo(1);
 		assertThat(card).contains("class=\"top-meter-budget\" style=\"left: 70.0%\"");
 		assertThat(card).contains("class=\"top-meter-today\" style=\"left: 55.3%\"");
-		assertThat(card).contains("class=\"top-meter-budget-label\" style=\"margin-left: 70.0%\">予算</p>");
+		assertThat(card).contains(LABEL);
+	}
+
+	// ---- 予算の線の下の文字（issue 036 の段階 4） ----
+
+	/** トップの季節のメーター：「予算 ○円」（季節の予算の合計〔予実比較の合計行の予算と同じ〕。3 桁ごとにカンマ） */
+	@Test
+	void theSeasonMeterNamesTheBudgetLineWithTheSeasonBudgetTotal() throws Exception {
+		Category food = category("食費", 50_000);
+		Category transport = category("交通費", 12_600);
+		spend(food, 3_000);
+		spend(transport, 70_000);                 // 実績 73,000 円（予算の額とは違う）
+
+		String card = seasonCard(page("/"));
+
+		assertThat(card).contains("<p class=\"top-meter-budget-label\" style=\"margin-left: 70.0%\">予算 62,600円</p>");
+		assertThat(card).doesNotContain("予算 73,000円");
+	}
+
+	/** 予実比較のカード：「予算」だけ（金額なし。金額はカードの左上に出ている） */
+	@Test
+	void theComparisonCardNamesTheBudgetLineWithoutTheAmount() throws Exception {
+		Category food = category("食費", 62_600);
+		spend(food, 3_000);
+
+		String body = page("/comparison");
+		String card = body.substring(body.indexOf("class=\"comparison-card\""), body.indexOf("<table"));
+
+		assertThat(card).contains(LABEL);
+		assertThat(card).doesNotContain(">予算 62,600円<", ">予算 62,600円</p>");
+	}
+
+	/** 今週の合計・科目の行のメーターには、予算の線の下の文字がない（今週の合計の「週の予算」は段階 7） */
+	@Test
+	void theWeeklyMetersHaveNoBudgetLineName() throws Exception {
+		Category food = category("食費", 130_000);
+		category("交通費", 130_000);
+		spend(food, 3_000);
+
+		String body = page("/");
+
+		assertThat(weekRow(body, "合計")).doesNotContain("top-meter-budget-label").contains("class=\"top-meter\"");
+		assertThat(weekRow(body, "食費")).doesNotContain("top-meter-budget-label").contains("class=\"top-meter\"");
+		assertThat(weekRow(body, "交通費")).doesNotContain("top-meter-budget-label").contains("class=\"top-meter\"");
 	}
 
 	/** すべてのメーターが、「+○%」の場所（空でも）を持つ：縮尺がメーターによってずれない */

@@ -50,7 +50,7 @@
             </div>
             <div class="top-season-bar" th:if="${top.seasonBudget != null}">
                 <!--/* メーター（issue 020。部品 fragments/meter。縮尺は MeterScale：予算 ＝ 棒の 70％。予算の線の下に「予算」） */-->
-                <th:block th:replace="~{fragments/meter :: meter(${top.seasonMeter}, true, #{meter.today(${top.seasonElapsedPercent})})}"></th:block>
+                <th:block th:replace="~{fragments/meter :: meter(${top.seasonMeter}, #{meter.budget(${#numbers.formatInteger(top.seasonBudget, 1, 'COMMA')})}, #{meter.today(${top.seasonElapsedPercent})})}"></th:block>
                 <!--/* 見込みの一文（issue 018。issue 017 のペースの一言を置きかえた）：事実の文〔季節の％と使った割合。メーターと同じ値〕と、着地見込み〔予実比較の合計と同じ値。100円単位に切り上げ〕。
                      右側の棒のすぐ下。予算が未設定・0円のときは出さない。濃いターコイズの太字（赤・青は使わない）。数字を述べるだけ */-->
                 <p class="top-season-pace" th:if="${top.landingAmount != null}"><span class="top-season-pace-line" th:text="#{top.landing.line1(${top.seasonElapsedPercent}, ${top.seasonUsedPercent})}">季節は 79% 過ぎて、予算は 62% 使いました。</span><span class="top-season-pace-line"><span th:text="#{top.landing.line2.before}">このペースだと、季節の終わりには</span> <span class="top-season-pace-big"><span th:text="#{top.landing.big.before(${top.landingAmount})}">約 142,000円（</span><span class="top-season-pace-percent" th:classappend="${top.landingOverBudget} ? 'top-season-pace-over'" th:text="#{top.landing.percent(${top.landingPercent})}">予算の 81%</span><span th:text="#{top.landing.big.after}">）</span></span><span th:text="#{top.landing.line2.after}">の見込みです。</span></span></p>
@@ -91,7 +91,7 @@
                             </span>
                         </div>
                         <!--/* メーターを出すかは、部品が m.shown で決める（予算が 0 円より大きいときだけ。科目の行と同じ 1 つの判定。issue 036 の段階 2） */-->
-                        <th:block th:replace="~{fragments/meter :: meter(${top.total.meter}, false, null)}"></th:block>
+                        <th:block th:replace="~{fragments/meter :: meter(${top.total.meter}, null, null)}"></th:block>
                     </li>
                     <li class="top-week-separator" aria-hidden="true"></li>
                     <li class="top-week-row" th:each="row : ${top.rows}">
@@ -104,7 +104,7 @@
                                 <span th:text="${row.budget != null} ? |${#numbers.formatInteger(row.budget, 1, 'COMMA')}円| : '未設定'">2,400円</span>
                             </span>
                         </div>
-                        <th:block th:replace="~{fragments/meter :: meter(${row.meter}, false, null)}"></th:block>
+                        <th:block th:replace="~{fragments/meter :: meter(${row.meter}, null, null)}"></th:block>
                     </li>
                 </ul>
                 <p class="legend">チップ：予算超え（赤）／使い残し（青。週の予算の1/3以下）／予算内（週の予算の1/3を超え、週の予算以下）／点線：今日／実線：予算</p>
