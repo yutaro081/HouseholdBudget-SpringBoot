@@ -114,10 +114,10 @@ class MeterMarkupTest {
 		return body.substring(start, body.indexOf("</section>", start));
 	}
 
-	/** 季節のメーター（&lt;section class="top-section top-season"&gt; の中） */
+	/** 季節のメーター（見出しの行のカードの右〔&lt;div class="top-head-meter"&gt;〕から、カードの終わりまで。issue 036 の段階 5-1） */
 	private static String seasonCard(String body) {
-		int start = body.indexOf("top-season-grid");
-		assertThat(start).as("季節のメーターがある").isGreaterThanOrEqualTo(0);
+		int start = body.indexOf("top-head-meter");
+		assertThat(start).as("季節のメーターの場所がある").isGreaterThanOrEqualTo(0);
 		return body.substring(start, body.indexOf("</section>", start));
 	}
 

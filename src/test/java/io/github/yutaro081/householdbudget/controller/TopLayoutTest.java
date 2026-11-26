@@ -178,19 +178,20 @@ class TopLayoutTest {
 		assertThat(body).contains("<title>トップ</title>");
 	}
 
+	/** 見出しの行は、季節の見出し（h1）だけ。「今日は ○月○日（季節の終わりまで、あと ○ 日）」は出さない（issue 036 の段階 5-1、本人の直し。季節の進みは、棒の上の「今日（○%）」で分かる） */
 	@Test
-	void headingRowShowsTheSeasonTodayAndTheDaysLeft() throws Exception {
+	void headingRowShowsTheSeasonButNotTodaysDateOrTheDaysLeft() throws Exception {
 		Owner a = createOwner("toplay02");
 		category(a, "食費", 30_000);
 
 		String body = topBody(a);
 
 		assertThat(body).contains("<h1>2026年 秋（9月〜11月）</h1>");
-		assertThat(body).contains("今日は 11月8日（季節の終わりまで、あと 23 日）");
+		assertThat(body).doesNotContain("今日は 11月8日", "季節の終わりまで、あと", "top-today");
 	}
 
 	@Test
-	void headingRowForWinterAndTheLastDayOfTheSeason() throws Exception {
+	void headingRowForWinterOnTheLastDayOfTheSeason() throws Exception {
 		clock.set(LocalDate.of(2027, 2, 28));
 		Owner a = createOwner("toplay03");
 		category(a, "食費", null);
@@ -198,35 +199,54 @@ class TopLayoutTest {
 		String body = topBody(a);
 
 		assertThat(body).contains("<h1>2026年 冬（12月〜2月）</h1>");
-		assertThat(body).contains("今日は 2月28日（季節の終わりまで、あと 1 日）");
+		assertThat(body).doesNotContain("今日は 2月28日", "季節の終わりまで、あと");
 	}
 
-	/** 見出しの右は、アイコンのない「予実比較を見る」だけ。「取引を登録」は本文に置かず、ヘッダーに置く（issue 029。HeaderRegisterButtonTest） */
+	/**
+	 * 見出しの行（issue 036 の段階 5-1）：1 枚の白いカードに、h1 → 季節のメーター（棒の下に見込みの文）の順（「今日は…」は、本人の直しでなくした）。
+	 * ボタンは置かない（「予実比較を見る」は外した。ヘッダーの「予実比較」と行き先が同じ。「取引を登録」もヘッダー。issue 029）
+	 */
 	@Test
-	void theHeadingRowHasOnlyTheComparisonButtonWithoutAnIcon() throws Exception {
+	void theHeadingRowIsOneCardWithTheTitleAndTheMeterInThisOrder() throws Exception {
 		Owner a = createOwner("toplay04");
-		category(a, "食費", 30_000);
+		Category food = category(a, "食費", 30_000);
+		spend(a, food, SUNDAY, 1_000);
 
 		String body = topBody(a);
 		String main = body.substring(body.indexOf("<main"), body.indexOf("</main>"));
+		String card = headCard(body);
 
 		assertThat(main).doesNotContain("btn-primary", "取引を登録", "href=\"/transactions/new\"");
-		assertThat(main).containsPattern("<a class=\"btn btn-outline-secondary\" href=\"/comparison\">予実比較を見る</a>");
+		assertThat(main).doesNotContain("href=\"/comparison\"", "予実比較を見る", "top-actions");
+		int title = card.indexOf("<h1>");
+		int meter = card.indexOf("class=\"top-head-meter\"");
+		assertThat(title).as("h1 がカードの中にある").isGreaterThanOrEqualTo(0);
+		assertThat(card).as("「今日は…」は出さない").doesNotContain("top-today", "今日は ");
+		assertThat(meter).as("メーターは h1 のあと").isGreaterThan(title);
+		assertThat(card.substring(meter)).as("季節のメーターと見込みの文がカードの中にある").contains("class=\"top-meter\"", "class=\"top-season-pace\"");
+		assertThat(main.indexOf("class=\"top-section top-head\"")).as("見出しの行のカードは、本文のいちばん上").isLessThan(main.indexOf("top-columns"));
+	}
+
+	/** 見出しの行のカード（&lt;section class="top-section top-head"&gt;）の中身だけを取り出す（issue 036 の段階 5-1） */
+	private static String headCard(String body) {
+		int start = body.indexOf("class=\"top-section top-head\"");
+		assertThat(start).as("見出しの行のカードがある").isGreaterThanOrEqualTo(0);
+		return body.substring(start, body.indexOf("</section>", start));
 	}
 
 	// ---- 季節のメーター ----
 
 	@Test
-	void seasonMeterShowsTheTotalRemainingAndThePercentages() throws Exception {
+	void seasonMeterShowsNoAmountsButTheBudgetNameAndThePercentages() throws Exception {
 		Owner a = createOwner("toplay05");
 		Category food = category(a, "食費", 130_000);
 		spend(a, food, SUNDAY, 84_326);
 
 		String body = topBody(a);
 
-		assertThat(body).contains("この季節に使った合計", "84,326円", "/ 予算 130,000円");
-		// 「残り」は補足の灰色のまま、金額だけを太字（強調）にする（issue 017 の見直し）
-		assertThat(body).contains("<p class=\"top-season-remaining\">残り <strong>45,674円</strong></p>");
+		// issue 036 の段階 5-1：左のまとまり（「この季節に使った合計」「○円 / 予算 ○円」「残り ○円」）は、なくした。予算の額は、棒の下の「予算 ○円」だけ
+		assertThat(body).doesNotContain("この季節に使った合計", "84,326円", "/ 予算 130,000円", "top-season-remaining", "45,674円");
+		assertThat(headCard(body)).doesNotContain("残り").contains("予算 130,000円");
 		assertThat(body).as("メーター上の「予算のうち ○% を使った」は、なくした（下の 2 行の文と同じことのため。issue 024）").doesNotContain("予算のうち", "top-season-labels");
 		assertThat(seasonCard(body)).contains("予算は 65% 使いました。");
 		assertThat(body).as("「今日」の名前は、棒の上（issue 020 の見直し。メーターの上の説明「縦の線は…」は、なくした）").contains("今日（76%）");
@@ -253,7 +273,9 @@ class TopLayoutTest {
 
 		String body = topBody(a);
 
-		assertThat(body).contains("今の季節の予算がまだありません");
+		// issue 036 の段階 5-1：未設定の文とリンクは、見出しの行のカードの右（メーターの場所）に出す
+		String right = headCard(body).substring(headCard(body).indexOf("class=\"top-head-meter\""));
+		assertThat(right).contains("今の季節の予算がまだありません", "href=\"/budgets\"").doesNotContain("class=\"top-meter\"");
 		assertThat(body).doesNotContain("予算のうち").doesNotContain("縦の線は『今日』（季節の");
 		assertThat(body).contains("500円");
 	}
@@ -290,7 +312,7 @@ class TopLayoutTest {
 		assertThat(body.indexOf("今週の進み具合")).as("HTML の順：進み具合 → 円グラフ → ひとこと")
 				.isLessThan(body.indexOf("今週 何に使ったか"));
 		assertThat(body.indexOf("今週 何に使ったか")).isLessThan(body.indexOf("きょうのひとこと</h2>"));
-		assertThat(body.indexOf("この季節に使った合計")).isLessThan(body.indexOf("top-columns"));
+		assertThat(body.indexOf("class=\"top-section top-head\"")).as("見出しの行のカードは、2 列の部分より上").isLessThan(body.indexOf("top-columns"));
 	}
 
 	@Test
@@ -406,6 +428,9 @@ class TopLayoutTest {
 		assertThat(body).contains("<h1>2026年 秋（9月〜11月）</h1>");
 		assertThat(body).contains("先に科目を追加してください", "きょうのひとこと");
 		assertThat(body).doesNotContain("top-columns").doesNotContain("今週の進み具合").doesNotContain("この季節に使った合計");
+		// issue 036 の段階 5-1：見出しの行のカードには、左（h1）だけ。右（メーターも未設定の文も）は出さない
+		assertThat(headCard(body)).contains("<h1>2026年 秋（9月〜11月）</h1>")
+				.doesNotContain("top-head-meter", "class=\"top-meter\"", "今の季節の予算がまだありません");
 	}
 
 	// ---- 安全 ----
@@ -422,12 +447,9 @@ class TopLayoutTest {
 
 	// ---- issue 017（見直し）：季節のメーターの下のペースの一言 ----
 
-	/** 季節のメーターのカード（<section class="… top-season">）の中身だけを取り出す */
+	/** 季節のメーターがあるカード（issue 036 の段階 5-1 で、見出しの行のカードに入れた）の中身だけを取り出す */
 	private static String seasonCard(String body) {
-		int start = body.indexOf("top-season");
-		assertThat(start).isGreaterThanOrEqualTo(0);
-		start = body.lastIndexOf("<section", start);
-		return body.substring(start, body.indexOf("</section>", start));
+		return headCard(body);
 	}
 
 	@Test
@@ -532,7 +554,7 @@ class TopLayoutTest {
 		return n;
 	}
 
-	/** 位置：カードのいちばん下ではなく、右側の棒（top-season-bar）の中の、棒のすぐ下。左側（合計）の中には入らない */
+	/** 位置：カードのいちばん下ではなく、右側（top-head-meter。issue 036 の段階 5-1 で top-season-bar から変えた）の中の、棒のすぐ下。左側（「今日は…」と h1）の中には入らない */
 	@Test
 	void thePaceSentenceIsInTheRightColumnRightBelowTheBar() throws Exception {
 		Owner a = createOwner("toplay27");
@@ -541,15 +563,15 @@ class TopLayoutTest {
 
 		String card = seasonCard(topBody(a));
 
-		int left = card.indexOf("top-season-main");
-		int right = card.indexOf("top-season-bar");
+		int left = card.indexOf("top-head-title");
+		int right = card.indexOf("top-head-meter");
 		int meterEnd = card.indexOf("top-meter-today", right);
 		int pace = card.indexOf("top-season-pace");
 		assertThat(left).isGreaterThanOrEqualTo(0);
 		assertThat(right).as("右側（棒）が左側のあとにある").isGreaterThan(left);
-		assertThat(card.substring(left, right)).as("左側（合計）の中には入らない").doesNotContain("top-season-pace");
+		assertThat(card.substring(left, right)).as("左側（「今日は…」と h1）の中には入らない").doesNotContain("top-season-pace");
 		assertThat(pace).as("棒のすぐ下").isGreaterThan(meterEnd);
-		// 右側（top-season-bar）の始まりから一言までの間に、棒と「今日」の線がある（= 棒のすぐ下）
+		// 右側（top-head-meter）の始まりから一言までの間に、棒と「今日」の線がある（= 棒のすぐ下）
 		assertThat(card.substring(right, pace)).contains("top-meter-bar", "top-meter-today");
 		// 一言が右側の <div> の中にある：右側の <div> を開いてから一言までの間で、開いた <div> が閉じた数より 1 つ多い（右側がまだ閉じていない）
 		String fromRightDiv = card.substring(card.lastIndexOf("<div", right), pace);

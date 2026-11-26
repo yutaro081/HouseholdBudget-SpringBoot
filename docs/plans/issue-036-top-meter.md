@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 036](../issues/036-トップとメーター.md)（メーターを全部赤に、季節のメーターを見出しの右に、列の入れかえ、強調と凡例を減らす）を進めるための手順書です。
 
-> **状態（2026年11月26日）**：◐ **段階 4 まで済んだ**〔段階 3 はコミット済み〕。予算を超えたら棒の全体を赤にし、メーターの 2 本の線に白い縁を付けた〔段階 1〕。予算が 0 円のときは、棒も線も出さない〔段階 2〕。左の列に今週の進み具合、右の列に円グラフときょうのひとことを置いた〔段階 3〕。季節のメーターの予算の線の下を「予算 ○円」にした〔段階 4。季節のカードの左の「/ 予算 ○円」も、段階 5-1 までは残る〕。`.\mvnw clean test` は 3,067 件成功。次は段階 5-1〔見出しの行〕。
+> **状態（2026年11月26日）**：◐ **段階 5-1 まで済んだ**〔段階 4 はコミット済み〕。段階 1〜4〔全部赤と白い縁、0 円は棒なし、左右の列の入れかえ、「予算 ○円」〕のあと、見出しの行と季節のメーターを 1 枚の白いカードにまとめ、「予実比較を見る」と左のまとまりをなくした〔段階 5-1〕。`TopView` の `seasonActual`・`seasonRemaining` は、まだ残っている〔段階 5-2 で消す〕。`.\mvnw clean test` は 3,067 件成功。次は段階 5-2〔値と守り〕。
 
 - ブランチ：`feature/issue-036-top-meter`。秘密情報：パスワード・接続先の値は、どこにも書かない。
 - 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから直す〕。コミットと push は本人。
@@ -191,12 +191,13 @@
 
 - 2026年11月25日：調べもの〔2 章〕。本人が決まったこと 1〜17 を決めた。
 - 2026年11月25日：**段階 0 の途中**：issue とこの手順書を作った。issue 017・020・024 の文書と手順書の、今回変わる決まりの所に「issue 036 で変えた」の 1 行を足した。要件定義書は、まだ変えていない〔直す前と後の案を報告した〕。
-- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、14 章の 036-後-2 を直した。
+- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、15 章の 036-後-2 を直した。
 
 - 2026年11月25日：**段階 1 を行った**〔10 章〕。
 - 2026年11月26日：**段階 2 を行った**〔11 章〕。
 - 2026年11月26日：**段階 3 を行った**〔12 章〕。
 - 2026年11月26日：**段階 4 を行った**〔13 章〕。
+- 2026年11月26日：**段階 5-1 を行った**〔14 章〕。
 - 2026年11月26日：本人が、段階 7-2〔円グラフの一覧の金額に赤〕を足すことを決めた〔決まったこと 18〕。要件定義書 4.5 の 2. の直す前と後の案を報告した。同じ日に本人が承認し、**要件定義書を直した**〔6 章〕。段階 7-2 の先に書くテストの「0 円の科目は赤にしない」を、「予算 0 円で使った科目の金額は赤」に直した〔依頼文の誤り。一覧と行の判定を同じにする決まりに合わせた〕。issue 024 の文書と手順書に「issue 036 で変えた」を足した。後回しに 036-後-3 を足した。
 
 ## 10. 段階 1 の記録〔2026年11月25日〕
@@ -267,7 +268,55 @@
 
 - 戻したあと、`.\mvnw clean test` を全体でもう 1 回流した：3,067 件成功。
 
-## 14. 後回し
+## 14. 段階 5-1 の記録〔2026年11月26日〕
+
+- **作った・直した**：`top/index.html` の見出しの行と季節のカードを、1 枚の白いカード `<section class="top-section top-head">` にまとめた。左 `top-head-title`：「今日は…」と、その下に h1〔今と同じ順・同じ文〕。右 `top-head-meter`〔科目があるときだけ〕：季節のメーター〔部品の呼び方は今のまま〕と、その下に見込みの文〔中身と見た目は今のまま〕。予算が未設定なら、右に未設定の文とリンク。予算が 0 円なら、右は空〔棒は部品が出さない〕。科目が 0 件なら、カードは左だけ。「予実比較を見る」〔`top-actions`〕を外した。左のまとまり〔「この季節に使った合計」、使った額、「/ 予算 ○円」、「残り ○円」〕をテンプレートから外した〔`TopView` の値は 5-2 で消す〕。
+- **CSS**：`.top-head`〔ふだんは縦、992px 以上で左右。`align-items: flex-start`、`gap: 40px`〕、`.top-head-title`〔`flex: 0 0 auto`〕、`.top-head-meter`〔`flex: 1 1 auto; min-width: 0`〕、`.top-today` の下の余白を `--hb-space-2` に。消した規則：`.top-season-grid`〔768px の分も〕、`.top-season-main`、`.top-season-bar`、`.top-season h2`、`.top-numbers`、`.top-numbers strong`、`.top-numbers .top-season-amount`、`.top-season-budget`、`.top-season-remaining`、`.top-season-remaining strong`、`.top-actions`。移した規則：棒の太さ 16px を `.top-season .top-meter` から `.top-head .top-meter` に、`.top-season-unset` の余白を 0 に〔カードの右に出すため〕。`gap: 40px` は、前の季節のカードと同じ数字〔変数がないので、今までどおり直接書いた〕。
+- **文書**：設計書 2.3〔見出しの行・季節のメーター・空のとき、文字の例外の 34px から「トップ」を外した〕、`docs/design/top-mockup-spec.md` の 1〔見出しの行と季節のメーターに「issue 036 で変えた」〕、`docs/features.md`〔トップの説明〕。
+- **テストが先**：テストを先に書いて `.\mvnw clean test` を流すと、28 件が落ちた〔`TopLayoutTest` 11、`MeterMarkupTest` 9、`TopControllerTest` 3、`LayoutStyleSheetTest` 4、`HeaderRegisterButtonTest` 1〕。
+- **直したテスト**：`TopControllerTest.hasOnlyTheComparisonButtonAtTheTop` → `hasNoButtonsInTheMain`、`noCategoriesShowsGuidanceAndNoMetersButKeepsTheButtons` → `noCategoriesShowsGuidanceAndNoMeters`〔ヘッダーに「予実比較」があることも確かめる〕、`showsTheThreePartsWithTheWords…`〔左のまとまりの文がない、「予算 60,000円」〕。`TopLayoutTest.theHeadingRowHasOnlyTheComparisonButtonWithoutAnIcon` → `theHeadingRowIsOneCardWithTheTodayLineTheTitleAndTheMeterInThisOrder`〔カードの中の順：今日は… → h1 → メーター、本文に `/comparison` と `top-actions` がない〕、`seasonMeterShowsTheTotalRemainingAndThePercentages` → `seasonMeterShowsNoAmountsButTheBudgetNameAndThePercentages`、`withoutABudget…`〔未設定の文とリンクが、カードの右にある〕、`withNoCategory…`〔カードに h1 があり、メーターも未設定の文もない〕、`theTwoColumnsKeep…`、`thePaceSentenceIsInTheRightColumnRightBelowTheBar`、手伝いの `seasonCard`〔新しい手伝い `headCard` を使う〕。`HeaderRegisterButtonTest.theTopAndTheListHaveNoRegisterButtonInTheMain`。`LayoutStyleSheetTest` の 3 つ：`theSeasonMeterGivesTheLeftItsOwnWidth…` → `theHeadingCardStacksBelow992pxAndPutsTheMeterRightOfTheHeadingFrom992px`、`theRemainingAmountIsBodyColorBold…` → `theRulesOfTheOldLeftGroupAndTheComparisonButtonAreGone`、`theLeftGroupOfTheSeasonCardIsBigger…` → `theTopNoLongerUsesThe34pxSize`。`barThickness…` は `.top-head .top-meter` に。`MeterMarkupTest` の手伝いの `seasonCard()` は、`top-head-meter` から数える。
+- **テストの件数**：3,067 → **3,067 件**〔書きかえと名前の直しだけで、足したり減らしたりしたテストはない〕。トップの規則に `order` がないことは、段階 3 の `topRulesDoNotReorderWithOrder` が、新しい規則にもそのまま効く。
+- **わざと壊す確かめ**：
+
+| 壊したこと | 落ちたテスト | 戻した |
+|---|---|---|
+| 「予実比較を見る」のボタンをカードに戻す | 4 件〔`TopControllerTest` 2、`TopLayoutTest` 1、`HeaderRegisterButtonTest` 1〕 | ☑ |
+| h1 を「今日は…」より前にする | `TopLayoutTest.theHeadingRowIsOneCardWithTheTodayLineTheTitleAndTheMeterInThisOrder` | ☑ |
+| メーターをカードの外〔閉じタグのあと〕に出す | `TopLayoutTest` 11 件〔失敗 10・エラー 1〕 | ☑ |
+| 992px の切りかえを外して、いつも左右にする | `LayoutStyleSheetTest.theHeadingCardStacksBelow992pxAndPutsTheMeterRightOfTheHeadingFrom992px` | ☑〔戻したとき、空の行が 1 つ多かったので直した。テンプレートと CSS は、壊す前と中身が同じことを確かめた〕 |
+
+- 戻したあと、`.\mvnw clean test` を全体でもう 1 回流した：3,067 件成功。
+- **本人に確かめてほしいこと**〔ブラウザ〕：992px 以上で、h1 と棒の高さがそろって見えるか。せまい画面〔992px 未満・576px 未満〕で、見出しの下にメーターが来るか。
+
+**段階 5-1 の本人の直し〔2026年11月26日〕**
+- **直したこと**：① 見出しのカードの左の「今日は ○月○日（季節の終わりまで、あと ○ 日）」をなくした〔理由〔本人〕：要らない。季節の進みは、棒の上の「今日（○%）」で分かる〕。`.top-today` の規則も消した。`TopView` のこの文のための値〔`seasonDaysLeft` など〕は、まだ残している〔5-2 で、ほかで使っていないかを確かめて消す〕。② 992px 以上の左右のとき、左の h1 をカードの上下の真ん中に置いた〔`.top-head-title { align-self: center; }`。右は上でそろえたまま〕。「今日は…の下の余白を `--hb-space-2`」は、要らなくなったので外した。③ 季節のメーターの棒の太さを 16px から、メーターの元の太さ〔`.top-meter` の 0.75rem ＝ 12px〕にした〔季節だけの太さの規則 `.top-head .top-meter` を消した。理由〔本人〕：ちょっと太い。はじめは 14px〔今週の合計と同じ〕にしたが、もう少し細くていい、として元の太さにした〕。今週の合計〔14px〕・科目の行〔10px〕は変えていない。
+- **要件定義書**：4.5 の 82 行を、本人が承認した「後」の文にした〔「見出しの行は、左に見出し（今日が属する季節の年と名前）、右に季節のメーター（下の 1.）を置き、全体を 1 つの枠に入れる。今日の日付と、季節の終わりまであと何日かは出さない（季節の進みは、メーターの「今日（○%）」で分かる）。」〕。ほかに、トップに今日の日付・あと何日を出すと書いた所はなかった〔79 行は見込みの式の日数、103 行は今週のひとことの「今日を入れて あと ○ 日」で、どちらも別のもの〕。
+- **文書**：設計書 2.3〔見出しの行・季節のメーター〕、`docs/features.md`、`docs/design/top-mockup-spec.md`、issue 036 の決まったこと。
+
+**段階 5-1 で見つかった、ヘッダーの重なりの不具合〔2026年11月26日。本人がブラウザで見つけた〕**
+- **起きたこと**：トップでヘッダーの「設定」を開くと、中の「取引先」が、季節のメーターの棒の下に隠れた。
+- **原因**〔CSS で確かめた〕：`.app-header` には issue 031 の `view-transition-name: app-header` がある。`view-transition-name` が付いた要素は、それだけで重なりの順の区切り〔stacking context〕になる。`.app-header` には `position` も `z-index` もなかったので、区切りの中の `.menu-group-items` の `z-index: 10` は、ヘッダーの外の要素とは比べられない。ヘッダーより後ろの、位置指定の要素〔`.top-meter`〔`position: relative`〕、`.top-meter-bar`〔`position: absolute`〕など〕が、ヘッダーの上に描かれた。**issue 031 からある不具合**で、5-1 でメーターを見出しのカードに上げ、メニューの真下に来たので見えるようになった。相談役の見立てのとおりだった。
+- **直したこと**：`.app-header` に `position: relative` と `z-index: 40` を付けた〔ページのほかの重なり：取引の登録画面の電卓 `.calc` 30、下に固定する帯 `.form-bar` 20、設定の中身 10 より上〕。メニューの 10 は、今のまま。
+- **ほかの画面**〔CSS から確かめた。本人がブラウザでも見る〕：位置指定の要素があるのは、トップ〔メーター、円グラフ〕、予実比較の要約カードのメーター、取引の登録・編集画面〔金額の欄の入れ物、電卓 30、下の帯 20〕だけ。取引一覧と予算設定には、位置指定の要素がない。ヘッダーを 40 にしたので、どの画面でも、開いたメニューはこれらより上に出る。
+- **文書**：設計書 2.3 のヘッダーの所に、重なりの順と理由を書いた。
+- **テストが先**〔本人の直しとヘッダーを、まとめて〕：テストを先に書いて `.\mvnw clean test` を流すと、6 件が落ちた〔`TopLayoutTest` 3：「今日は…」がないこと・カードの中の順〔h1 → メーター〕、`LayoutStyleSheetTest` 3：上下の真ん中・棒の太さ・ヘッダーの重なり〕。
+- **直したテスト**：`TopLayoutTest.headingRowShowsTheSeasonTodayAndTheDaysLeft` → `headingRowShowsTheSeasonButNotTodaysDateOrTheDaysLeft`、`headingRowForWinterAndTheLastDayOfTheSeason` → `headingRowForWinterOnTheLastDayOfTheSeason`、`theHeadingRowIsOneCardWithTheTodayLineTheTitleAndTheMeterInThisOrder` → `theHeadingRowIsOneCardWithTheTitleAndTheMeterInThisOrder`、`withNoCategory…`〔カードに `top-today` を求めない〕。`LayoutStyleSheetTest.theHeadingCardStacksBelow992px…`〔`.top-today` の規則がない、992px 以上で `.top-head-title` が `align-self: center`〕、`barThicknessIs16pxForTheSeason14pxForTheTotalRowAnd10pxForTheCategories` → `barThicknessIsTheBase12pxForTheSeason14pxForTheTotalRowAnd10pxForTheCategories`〔`.top-meter` が 0.75rem で、季節だけの規則 `.top-head .top-meter` がない〕。足したテスト：`LayoutStyleSheetTest.theHeaderIsAboveEveryOtherLayerSoTheSettingsMenuIsNotHidden`〔`.app-header` に `position: relative` と `z-index`。その値が、style.css のほかのどの `z-index` より大きい〕。
+- **テストの件数**：3,067 → **3,068 件**〔+1：`LayoutStyleSheetTest` 19 → 20〕。
+- **わざと壊す確かめ**：
+
+| 壊したこと | 落ちたテスト | 戻した |
+|---|---|---|
+| 「今日は…」の文を戻す | `TopLayoutTest` 4 件〔「今日は…」がないことの 3 件と、`withNoCategory…`〕。`withNoCategory…` が落ちたのは、壊すときの直しで h1 の `th:text` の前の空白が抜けたためで、「今日は…」とは別の理由 | ☑〔抜けた空白も戻し、テンプレートの中身が壊す前と同じことを確かめた〕 |
+| 上下の真ん中のそろえ〔`align-self: center`〕を外す | `LayoutStyleSheetTest.theHeadingCardStacksBelow992px…` | ☑ |
+| ヘッダーの `z-index` を外す | `LayoutStyleSheetTest.theHeaderIsAboveEveryOtherLayerSoTheSettingsMenuIsNotHidden` | ☑ |
+| ヘッダーの `z-index` を電卓〔30〕より小さい 25 にする | 同じテスト〔「ヘッダー（25）は、.calc の z-index（30）より大きい」で落ちた〕 | ☑ |
+
+- 戻したあと、`.\mvnw clean test` を全体でもう 1 回流した：3,068 件成功。
+- **棒の太さの直し**〔2026年11月26日。本人。上の ③ を 14px から変えた〕：テストを先に直す〔`.top-meter` が 0.75rem で、`.top-head .top-meter` の規則がない〕と、1 件が落ちた。季節だけの規則を消して通した。**わざと壊す確かめ**：季節のメーターに太さの指定〔`.top-head .top-meter { height: 14px; }`〕を戻すと、`barThicknessIsTheBase12pxForTheSeason14pxForTheTotalRowAnd10pxForTheCategories` が落ちた〔戻して、CSS の中身が元と同じことを確かめた〕。件数は 3,068 件のまま。全体のテストを流して 3,068 件成功。
+- **見込みの文の上の余白の直し**〔2026年11月26日。本人の直し〕：季節のメーターの下の見込みの文〔`.top-season-pace`〕の上の余白を、`--hb-space-2` から 0 にした。理由〔本人〕：棒と文の間が空きすぎて見える。棒の下の余白〔`.top-meter` の `--hb-space-3`〕と「予算 ○円」の行〔`.top-meter-budget-label`〕は変えていない〔詰めると、予算の文字が棒にくっつくため〕。**テストが先**：`LayoutStyleSheetTest.theLandingSentenceHasNoTopMarginButTheBarKeepsItsSpaceForTheBudgetName` を足す〔見込みの文の上の余白が 0、棒の余白と「予算 ○円」の行は今のまま〕と、1 件が落ちた。余白を 0 にして通した。**わざと壊す確かめ**：余白を `--hb-space-2` に戻すと、このテストが落ちた〔戻して、CSS の中身が元と同じことを確かめた〕。テストの件数は 3,068 → **3,069 件**〔+1：`LayoutStyleSheetTest` 20 → 21〕。全体のテストを流して 3,069 件成功。
+- **本人に確かめてほしいこと**〔ブラウザ〕：トップ・取引一覧・予算設定・予実比較・取引の登録画面で、「設定」を開いたとき、中身が隠れないか。992px 以上で、h1 がカードの上下の真ん中に見えるか。
+
+## 15. 後回し
 
 | 番号 | 内容 | いつ |
 |---|---|---|

@@ -82,19 +82,36 @@ class LayoutStyleSheetTest {
 	}
 
 	/**
-	 * 季節のメーターのカード：左（合計）は中身の幅だけ、右（棒）が残りの幅を全部使う。間は 40px くらい。
-	 * 左右に並べるのは 768px 以上。せまいときは上下。
+	 * 見出しの行のカード（issue 036 の段階 5-1）：ふだんは縦（見出しの下にメーター）、992px 以上で左右。
+	 * 左（h1）は中身の幅だけ、右（季節のメーター）が残りの幅を全部使う。間は 40px（前の季節のカードと同じ）。右は上でそろえ、左の h1 は、カードの上下の真ん中に置く（本人の直し。右の高さとのつり合い）。
+	 * 「今日は…」は、本人の直しでなくしたので、その規則（.top-today）もない。
 	 */
 	@Test
-	void theSeasonMeterGivesTheLeftItsOwnWidthAndTheBarTheRestWithA40pxGap() throws Exception {
+	void theHeadingCardStacksBelow992pxAndPutsTheMeterRightOfTheHeadingFrom992px() throws Exception {
 		String css = css();
 
-		assertThat(rule(css, ".top-season-grid")).contains("display: flex", "flex-direction: column");
-		assertThat(rule(css, ".top-season-main")).as("左は中身の幅だけ").contains("flex: 0 0 auto");
-		assertThat(rule(css, ".top-season-bar")).as("右の棒が残りの幅を全部使う").contains("flex: 1 1 auto", "min-width: 0");
-		String wide = mediaBlocks(css, "(min-width: 768px)").stream().filter(b -> b.contains(".top-season-grid")).findFirst().orElse("");
-		assertThat(wide).as("768px 以上で左右に並べる。上をそろえる（左のまとまりと、メーターの上の位置）").contains("flex-direction: row", "gap: 40px", "align-items: flex-start");
+		assertThat(rule(css, ".top-head")).contains("display: flex", "flex-direction: column");
+		assertThat(rule(css, ".top-head-title")).as("左は中身の幅だけ").contains("flex: 0 0 auto");
+		assertThat(rule(css, ".top-head-meter")).as("右のメーターが残りの幅を全部使う").contains("flex: 1 1 auto", "min-width: 0");
+		assertThat(css).as("「今日は…」の規則はない").doesNotContainPattern("(?m)^\\s*\\.top-today[\\s,{]");
+		String wide = mediaBlocks(css, "(min-width: 992px)").stream().filter(b -> b.contains(".top-head")).findFirst().orElse("");
+		assertThat(wide).as("992px 以上で左右に並べる。右は上をそろえる").contains("flex-direction: row", "gap: 40px", "align-items: flex-start");
 		assertThat(wide).doesNotContain("align-items: center");
+		assertThat(wide).as("992px 以上で、左の h1 はカードの上下の真ん中").containsPattern("\\.top-head-title\\s*\\{[^}]*align-self: center");
+		assertThat(mediaBlocks(css, "(min-width: 768px)")).as("768px では、まだ左右にしない").noneMatch(b -> b.contains(".top-head"));
+	}
+
+	/**
+	 * 見込みの一文の上の余白は 0（issue 036 の段階 5-1、本人の直し。棒と文の間が空きすぎて見えたため。それまでは --hb-space-2）。
+	 * 棒の下の余白（.top-meter の --hb-space-3）と「予算 ○円」の行（.top-meter-budget-label）は変えない（詰めると、予算の文字が棒にくっつくため）
+	 */
+	@Test
+	void theLandingSentenceHasNoTopMarginButTheBarKeepsItsSpaceForTheBudgetName() throws Exception {
+		String css = css();
+
+		assertThat(rule(css, ".top-season-pace")).contains("margin: 0;").doesNotContain("--hb-space-2");
+		assertThat(rule(css, ".top-meter")).as("棒の上下の余白は、そのまま").contains("margin: var(--hb-space-3) 0");
+		assertThat(rule(css, ".top-meter-budget-label")).as("「予算 ○円」の行は、そのまま").contains("margin: calc(-1 * var(--hb-space-2)) 0 0");
 	}
 
 	/** 見込みの一文（issue 018。issue 017 のペースの一言を置きかえた）：濃いターコイズ（#0B6E6B、リンクと同じ色）の太字。赤・青の意味の色は使わない */
@@ -112,16 +129,49 @@ class LayoutStyleSheetTest {
 		assertThat(css).as("リンクの文字と同じ色（--hb-teal-text は #0B6E6B）").contains("--hb-teal-text: #0B6E6B");
 	}
 
-	/** 「残り ○円」：「残り」は補足の灰色のまま、金額だけを本文の色の太字にして、少し目立たせる */
+	/** 季節のカードの左のまとまりと「予実比較を見る」の規則は、なくした（issue 036 の段階 5-1） */
 	@Test
-	void theRemainingAmountIsBodyColorBoldAndTheWordRemainingStaysGray() throws Exception {
+	void theRulesOfTheOldLeftGroupAndTheComparisonButtonAreGone() throws Exception {
 		String css = css();
 
-		assertThat(rule(css, ".top-season-remaining")).contains("color: var(--hb-text-sub)");
-		assertThat(rule(css, ".top-season-remaining strong")).contains("color: var(--hb-text)", "font-weight: 700");
+		for (String selector : new String[] { ".top-season-grid", ".top-season-main", ".top-season-bar", ".top-season h2", ".top-numbers",
+				".top-season-amount", ".top-season-budget", ".top-season-remaining", ".top-actions" }) {
+			assertThat(css).as(selector).doesNotContainPattern("(?m)^\\s*" + Pattern.quote(selector) + "[\\s,{]");
+		}
 	}
 
 	// ---- ヘッダー ----
+
+	/**
+	 * ヘッダーの重なりの順（issue 036 の段階 5-1 で見つけた、issue 031 からの不具合の直し）：ヘッダーには view-transition-name があり、重なりの順の区切りになる。
+	 * そのため、「設定」を開いた中身（.menu-group-items の z-index: 10）は、ヘッダーの中でしか効かず、あとに出てくる位置指定の要素（季節のメーターの棒など）の下に隠れた。
+	 * ヘッダーそのものに position と z-index を付け、その値は、style.css のほかの z-index（電卓 30、下の帯 20 など）より大きくする
+	 */
+	@Test
+	void theHeaderIsAboveEveryOtherLayerSoTheSettingsMenuIsNotHidden() throws Exception {
+		String css = css();
+		String header = rule(css, ".app-header");
+
+		assertThat(header).contains("position: relative");
+		Matcher own = Pattern.compile("z-index:\\s*(\\d+)").matcher(header);
+		assertThat(own.find()).as("ヘッダーに z-index がある").isTrue();
+		int headerZ = Integer.parseInt(own.group(1));
+
+		Matcher all = Pattern.compile("([^{}]*)\\{([^{}]*)\\}").matcher(css);
+		int others = 0;
+		while (all.find()) {
+			if (all.group(1).strip().equals(".app-header")) {
+				continue;
+			}
+			Matcher z = Pattern.compile("z-index:\\s*(\\d+)").matcher(all.group(2));
+			while (z.find()) {
+				others++;
+				assertThat(headerZ).as("ヘッダー（%d）は、%s の z-index（%s）より大きい", headerZ, all.group(1).strip(), z.group(1))
+						.isGreaterThan(Integer.parseInt(z.group(1)));
+			}
+		}
+		assertThat(others).as("比べる相手（電卓・下の帯・設定の中身）がある").isGreaterThanOrEqualTo(3);
+	}
 
 	@Test
 	void theHeaderContentIsAtMost1280pxAndCentered() throws Exception {
@@ -193,10 +243,12 @@ class LayoutStyleSheetTest {
 	// ---- 棒の太さ ----
 
 	@Test
-	void barThicknessIs16pxForTheSeason14pxForTheTotalRowAnd10pxForTheCategories() throws Exception {
+	void barThicknessIsTheBase12pxForTheSeason14pxForTheTotalRowAnd10pxForTheCategories() throws Exception {
 		String css = css();
 
-		assertThat(rule(css, ".top-season .top-meter")).contains("height: 16px");
+		// 季節の棒は、メーターの元の太さ（.top-meter の 0.75rem ＝ 12px）。季節のメーターだけに太さを指定する規則はない（issue 036 の段階 5-1、本人の直し。16px → 14px → 元の太さ）
+		assertThat(rule(css, ".top-meter")).contains("height: 0.75rem");
+		assertThat(css).as("季節のメーターだけの太さの指定はない").doesNotContainPattern("(?m)^\\s*\\.top-head\\s+\\.top-meter\\s*\\{");
 		assertThat(rule(css, ".top-weeks .top-week-total .top-meter")).contains("height: 14px");
 		assertThat(rule(css, ".top-weeks .top-meter")).contains("height: 10px");
 	}
@@ -215,16 +267,18 @@ class LayoutStyleSheetTest {
 	}
 
 
-	/** 季節のカードの左のまとまり（issue 024）：使った額は 34px の太字（ログイン画面の大きな見出しと同じ例外 --hb-font-size-intro-title）、ラベルは 16px、「/ 予算 ○円」と「残り ○円」は 20px */
+	/** トップでは、34px（--hb-font-size-intro-title）を使わない（issue 036 の段階 5-1。左のまとまりの「使った額」をなくした）。変数はログインの画面で使うので残る */
 	@Test
-	void theLeftGroupOfTheSeasonCardIsBiggerWithTheAmountAs34pxBold() throws Exception {
+	void theTopNoLongerUsesThe34pxSize() throws Exception {
 		String css = css();
 
-		assertThat(rule(css, ".top-numbers .top-season-amount")).contains("font-size: var(--hb-font-size-intro-title)", "font-weight: 700");
+		Matcher m = Pattern.compile("([^{}]*)\\{([^{}]*)\\}").matcher(css);
+		while (m.find()) {
+			if (m.group(1).contains(".top-")) {
+				assertThat(m.group(2)).as("規則 %s", m.group(1).strip()).doesNotContain("--hb-font-size-intro-title");
+			}
+		}
 		assertThat(rule(css, ":root")).contains("--hb-font-size-intro-title: 2.125rem");
-		assertThat(rule(css, ".top-season h2")).as("ラベル「この季節に使った合計」").contains("font-size: var(--hb-font-size-body)");
-		assertThat(rule(css, ".top-season-budget")).as("/ 予算 ○円").contains("font-size: var(--hb-font-size-h2)");
-		assertThat(rule(css, ".top-season-remaining")).as("残り ○円").contains("font-size: var(--hb-font-size-h2)");
 	}
 
 	// ---- スクロールバーの場所（issue 031。設計書 2.3「スクロールバーの場所」）----

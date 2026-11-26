@@ -523,8 +523,16 @@ html:has(.form-bar) {
     font-size: var(--hb-font-size-small);
 }
 
-/* ヘッダー（メニュー、ユーザー名、ログアウト）。幅が足りないときは折り返す。メニューの <a> にはクラスを付けない（テストが確かめている） */
+/*
+ * ヘッダー（メニュー、ユーザー名、ログアウト）。幅が足りないときは折り返す。メニューの <a> にはクラスを付けない（テストが確かめている）
+ * 重なりの順（issue 036 の段階 5-1 で見つけた、issue 031 からの不具合の直し）：ヘッダーには view-transition-name（issue 031。下の「画面の切りかえ」）があり、
+ * それだけで重なりの順の区切り（stacking context）になる。区切りの中の「設定」の中身（.menu-group-items の z-index: 10）は、ヘッダーの外の要素とは比べられず、
+ * あとに出てくる位置指定の要素（トップの季節のメーターの棒など）の下に隠れた。そこで、ヘッダーそのものを position: relative と z-index: 40 で、
+ * ページのほかの重なり（取引の登録画面の電卓 30、下に固定する帯 20、設定の中身 10）より上にする。値を変えるときは、ほかの z-index より大きく保つ（テストが確かめる）
+ */
 .app-header {
+    position: relative;
+    z-index: 40;
     padding: 8px 0;
 }
 
@@ -1133,29 +1141,42 @@ table.list th.num {
  * 色：棒と円は --hb-chart-…（ターコイズの濃淡と灰色）。今週の科目ごとの行のチップ（予算超え・使い残し・予算内）は、予実比較と同じ部品・同じ色（意味の色）。
  * 予実比較の規則（.comparison-table …）は流用せず、別のクラス（.top-weeks、week-…）で作る。
  */
+/*
+ * 見出しの行のカード（issue 017。issue 036 の段階 5-1 で、季節のメーターと 1 枚の白いカード〔.top-section〕にまとめた）。
+ * 左（.top-head-title）：h1。中身の幅だけ（flex: 0 0 auto）。右（.top-head-meter）：季節のメーターと見込みの文。残りの幅を全部使う（flex: 1 1 auto）。
+ * ふだんは上下（見出しの下にメーター）、992px 以上で左右。左右の間は 40px（前の季節のカードと同じ）。右は上でそろえ、左の h1 はカードの上下の真ん中に置く（本人の直し。右の高さとのつり合い）。
+ * 「今日は ○月○日（季節の終わりまで、あと ○ 日）」（.top-today）は、本人の直しでなくした（季節の進みは、棒の上の「今日（○%）」で分かる）。
+ * 「予実比較を見る」（.top-actions）は、なくした（ヘッダーの「予実比較」と行き先が同じ）
+ */
 .top-head {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--hb-space-2);
-    margin-bottom: var(--hb-space-4);
+    flex-direction: column;
+    gap: var(--hb-space-4);
+}
+
+.top-head-title {
+    flex: 0 0 auto;
+}
+
+.top-head-meter {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+@media (min-width: 992px) {
+    .top-head {
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 40px;
+    }
+
+    .top-head-title {
+        align-self: center;
+    }
 }
 
 .top-head h1 {
     margin: 0;
-}
-
-.top-today {
-    margin: 0 0 var(--hb-space-1);
-    color: var(--hb-text-sub);
-    font-size: var(--hb-font-size-small);
-}
-
-.top-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--hb-space-2);
 }
 
 .top-section {
@@ -1181,73 +1202,10 @@ table.list th.num {
     color: var(--hb-text-sub);
 }
 
-.top-numbers strong {
-    font-size: var(--hb-font-size-h2);
-}
-
-/*
- * 季節のメーター（issue 017）：左に合計、右に棒と見込みの文（issue 024 で、棒の上の「予算のうち ○% を使った」は、なくした。左右は、上そろえ）。
- * 左は中身の幅だけ（flex: 0 0 auto）、右の棒が残りの幅を全部使う（flex: 1 1 auto）。左右の間は 40px（768px 以上）。せまいときは上下。
- */
-.top-season-grid {
-    display: flex;
-    flex-direction: column;
-    gap: var(--hb-space-4);
-}
-
-.top-season-main {
-    flex: 0 0 auto;
-}
-
-.top-season-bar {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-@media (min-width: 768px) {
-    .top-season-grid {
-        flex-direction: row;
-        align-items: flex-start;
-        gap: 40px;
-    }
-}
-
-/* 左のまとまり（issue 024）：ラベル「この季節に使った合計」は 16px、使った額は 34px の太字（ログイン・登録の大きな見出しと同じ例外 --hb-font-size-intro-title）、「/ 予算 ○円」と「残り ○円」は 20px */
-.top-season h2 {
-    margin-bottom: var(--hb-space-1);
-    color: var(--hb-text-sub);
-    font-size: var(--hb-font-size-body);
-}
-
-.top-numbers .top-season-amount {
-    font-size: var(--hb-font-size-intro-title);
-    font-weight: 700;
-}
-
-.top-season-budget {
-    color: var(--hb-text-sub);
-    font-size: var(--hb-font-size-h2);
-}
-
-.top-numbers {
-    margin-bottom: var(--hb-space-1);
-}
-
-/* 「残り ○円」：「残り」は補足の灰色のまま、金額だけを本文の色の太字にして、少し目立たせる */
-.top-season-remaining {
-    margin: 0;
-    color: var(--hb-text-sub);
-    font-size: var(--hb-font-size-h2);
-}
-
-.top-season-remaining strong {
-    color: var(--hb-text);
-    font-weight: 700;
-}
-
-/* ペースの一言（右側の棒のすぐ下）：濃いターコイズ（#0B6E6B。リンクと同じ色）の太字。ゆっくり／ほぼ同じ／速めのどれでも同じ色。赤・青（予実比較の意味の色）は使わない */
+/* ペースの一言（見出しの行のカードの右、棒のすぐ下）：濃いターコイズ（#0B6E6B。リンクと同じ色）の太字。ゆっくり／ほぼ同じ／速めのどれでも同じ色。赤・青（予実比較の意味の色）は使わない */
+/* 上の余白は 0（issue 036 の段階 5-1、本人の直し：棒と文の間が空きすぎて見えたため。それまでは --hb-space-2）。棒の下の余白（.top-meter の --hb-space-3）と「予算 ○円」の行は変えない（詰めると、予算の文字が棒にくっつくため） */
 .top-season-pace {
-    margin: var(--hb-space-2) 0 0;
+    margin: 0;
     color: var(--hb-teal-text);
     font-weight: 700;
 }
@@ -1267,12 +1225,9 @@ table.list th.num {
     color: var(--hb-over);
 }
 
+/* 予算が未設定のときの文とリンク：見出しの行のカードの右（メーターの場所。issue 036 の段階 5-1） */
 .top-season-unset {
-    margin: var(--hb-space-3) 0 0;
-}
-
-.top-season .top-meter {
-    height: 16px;
+    margin: 0;
 }
 
 /* 2 列の部分（issue 017）：せまいときは縦 1 列（HTML の順：進み具合 → 円グラフ → ひとこと。order は使わない）。992px 以上で、左は残り全部（今週の進み具合）・右 470px（円グラフ → ひとこと）。issue 036 の段階 3 で、左右を入れかえた（それまでは左 470px・右は残り全部） */
@@ -1300,6 +1255,7 @@ table.list th.num {
 }
 
 /* 棒：地は区切り線の色、塗りは --hb-chart-2。「今日」の縦の線は本文の色（棒より少し長く出す） */
+/* 太さ 0.75rem（12px）は、トップの季節のメーターと予実比較のカードでも、そのまま使う（issue 036 の段階 5-1、本人の直し：季節だけの太さの指定〔16px、そのあと 14px〕を外した。もう少し細くていい）。今週の合計（14px）・科目の行（10px）は、下の .top-weeks の規則で変える */
 .top-meter {
     position: relative;
     height: 0.75rem;

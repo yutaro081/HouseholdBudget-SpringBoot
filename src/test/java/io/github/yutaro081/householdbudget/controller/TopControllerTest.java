@@ -158,10 +158,11 @@ class TopControllerTest {
 
 		String body = topBody(a);
 
-		assertThat(body).contains("トップ", "この季節に使った合計", "残り", "今日");
+		assertThat(body).contains("トップ", "今日");
+		// issue 036 の段階 5-1：季節のカードの左のまとまり（「この季節に使った合計」「○円 / 予算 ○円」「残り ○円」）は、なくした
+		assertThat(body).doesNotContain("この季節に使った合計", "1,234円");
 		assertThat(body).contains("今週 何に使ったか", "今週の進み具合", "週の予算");
-		assertThat(body).contains("60,000円");                 // 季節の予算の合計（30,000 × 2）
-		assertThat(body).contains("1,234円");                  // 季節の使った額（切り上げない）
+		assertThat(body).contains("予算 60,000円");            // 季節の予算の合計（30,000 × 2）。季節のメーターの予算の線の下
 		assertThat(body).contains("1,300円");                  // 今週の実績（100 円単位で切り上げ）
 		assertThat(body).contains("2,400円");                  // 週の予算
 		assertThat(body).contains("食費", "交通費", "合計");
@@ -169,13 +170,14 @@ class TopControllerTest {
 	}
 
 	@Test
-	void hasOnlyTheComparisonButtonAtTheTop() throws Exception {
+	void hasNoButtonsInTheMain() throws Exception {
 		Owner a = createOwner("topctl03");
 		category(a, "食費", 30_000);
 
 		String main = main(topBody(a));
 
-		assertThat(main).containsPattern("<a [^>]*href=\"/comparison\"[^>]*>予実比較を見る</a>");
+		// issue 036 の段階 5-1：「予実比較を見る」は外した（ヘッダーの「予実比較」と行き先が同じ）
+		assertThat(main).doesNotContain("href=\"/comparison\"", "予実比較を見る", "top-actions");
 		// 「取引を登録」は、本文には置かない（全画面のヘッダーに置く。issue 029）
 		assertThat(main).doesNotContain("取引を登録", "href=\"/transactions/new\"");
 	}
@@ -210,15 +212,16 @@ class TopControllerTest {
 	// ---- 0 件・未設定 ----
 
 	@Test
-	void noCategoriesShowsGuidanceAndNoMetersButKeepsTheButtons() throws Exception {
+	void noCategoriesShowsGuidanceAndNoMeters() throws Exception {
 		Owner a = createOwner("topctl06");
 
 		String body = topBody(a);
 
 		assertThat(body).contains("先に科目を追加してください").contains("href=\"/categories\"");
 		assertThat(body).doesNotContain("conic-gradient(").doesNotContain("今週の進み具合").doesNotContain("今週 何に使ったか");
-		// 本文には「予実比較を見る」が残る。「取引を登録」は本文にはなく、ヘッダーにある（issue 029）
-		assertThat(main(body)).contains("予実比較を見る").doesNotContain("取引を登録");
+		// 本文には「予実比較を見る」も「取引を登録」もない（issue 036 の段階 5-1、issue 029）。どちらもヘッダーにある
+		assertThat(main(body)).doesNotContain("予実比較を見る", "取引を登録");
+		assertThat(body.substring(body.indexOf("<header"), body.indexOf("</header>"))).contains("予実比較</a>");
 		assertThat(body.substring(body.indexOf("<header"), body.indexOf("</header>"))).contains("取引を登録</a>");
 	}
 

@@ -180,8 +180,8 @@ class HeaderRegisterButtonTest {
 
 			assertThat(main).as(path + "：本文に「取引を登録」はない").doesNotContain("取引を登録", "href=\"/transactions/new\"");
 		}
-		assertThat(main(body(get("/")))).as("トップの見出しの右は「予実比較を見る」だけ")
-				.containsPattern("<div class=\"top-actions\">\\s*<a class=\"btn btn-outline-secondary\" href=\"/comparison\">予実比較を見る</a>\\s*</div>");
+		assertThat(main(body(get("/")))).as("トップの本文には、ボタンを置かない（「予実比較を見る」は issue 036 の段階 5-1 で外した）")
+				.doesNotContain("top-actions", "予実比較を見る", "btn-outline-secondary");
 	}
 
 	// ---- 今の印 ----
