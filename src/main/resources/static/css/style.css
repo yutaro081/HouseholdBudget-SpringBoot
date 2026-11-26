@@ -69,6 +69,8 @@
     --hb-chart-4: #78C2C1;
     --hb-chart-5: #A5D8D7;
     --hb-chart-6: #8A9694;
+    /* メーターの「今日」の線と予算の線の白い縁（issue 036）。赤・緑の棒の上でも線が見えるように（明るさの差：今日の点線と赤 2.43、予算の線と赤 1.13、予算の線と緑 1.61） */
+    --hb-meter-halo: #FFFFFF;
 
     /* 文字：フォントと、大きさ 4 段（rem。ブラウザの文字の大きさの設定に合わせて変わる。標準の 16px で 28px・20px・16px・13px と同じ） */
     --hb-font-family: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
@@ -1316,16 +1318,16 @@ table.list th.num {
     border-radius: 0.375rem;
 }
 
-/* 予算を超えた部分だけ、予算超過の色（赤。意味の色。issue 020）。予算の位置から始まる（left と width は style 属性。縮尺は MeterScale） */
+/* 予算を超えたら、棒の全体を予算超過の色（赤。意味の色）にする（issue 036。issue 020 では、超えた部分だけ赤だった）。棒は 1 本で左端から始まるので、角は .top-meter-bar のまま（幅は style 属性。縮尺は MeterScale） */
 .top-meter-bar.top-meter-over {
     background: var(--hb-over);
-    border-radius: 0 0.375rem 0.375rem 0;
 }
 
 /*
  * 予算の縦線（issue 020）：濃い灰色（補足の文字の色）、幅 2px、上下に 0.125rem ずつはみ出す。位置（left）は style 属性（予算 ＝ 棒の 70％。縮尺は MeterScale だけで決める）。
  * 「今日」の縦線（本文の色、上下に 0.25rem ずつはみ出す）と見分けがつくよう、灰色で短くする。
  * 季節のメーター、予実比較のカード、今週の科目ごとのメーター、すべてのメーターに付く（部品 fragments/meter）。
+ * 白い縁（1px。--hb-meter-halo）：赤・緑の棒の上でも線が見えるように（issue 036）。明るさの差は、予算の線と赤の棒 1.13、緑の棒 1.61 しかない（白と赤 5.62、白と緑 3.93）。
  */
 .top-meter-budget {
     position: absolute;
@@ -1334,6 +1336,7 @@ table.list th.num {
     width: 2px;
     margin-left: -1px;
     background: var(--hb-text-sub);
+    box-shadow: 0 0 0 1px var(--hb-meter-halo);
 }
 
 /* メーターの部品：棒（左）、「+○%」（右の 3.25rem。いつもあけておく。縮尺がメーターによってずれないため）、「予算」（棒の下）をグリッドで並べる */
@@ -1400,6 +1403,7 @@ table.list th.num {
     transform: translateX(-50%);
 }
 
+/* 「今日」の点線。白い縁（1px。--hb-meter-halo）は、赤の棒の上でも見えるように（issue 036。今日の点線と赤の棒の明るさの差は 2.43。予算の線と同じ縁） */
 .top-meter-today {
     position: absolute;
     top: -0.25rem;
@@ -1407,6 +1411,7 @@ table.list th.num {
     width: 0;
     margin-left: -1px;
     border-left: 2px dotted var(--hb-text);
+    box-shadow: 0 0 0 1px var(--hb-meter-halo);
 }
 
 /* 円グラフ：背景は style 属性の conic-gradient。真ん中を白く抜いて、今週の合計を出す。

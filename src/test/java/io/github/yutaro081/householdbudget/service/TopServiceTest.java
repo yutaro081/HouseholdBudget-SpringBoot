@@ -324,7 +324,7 @@ class TopServiceTest {
 		assertThat(unsetRow.budget()).isNull();
 		assertThat(unsetRow.difference()).isNull();
 		assertThat(unsetRow.color()).isEqualTo(BudgetColor.NONE);
-		assertThat(unsetRow.meter().normalPermille()).isZero();
+		assertThat(unsetRow.meter().barPermille()).isZero();
 		assertThat(view.total().budget()).isEqualTo(2_400L);   // 設定済みの科目だけ
 		assertThat(view.total().actual()).isEqualTo(200L);     // 実績は全科目
 	}
@@ -361,7 +361,7 @@ class TopServiceTest {
 		assertThat(view.seasonActual()).isEqualTo(comparison.total().actual()).isEqualTo(19_134L);   // 切り上げない
 		assertThat(view.seasonRemaining()).isEqualTo(comparison.total().difference()).isEqualTo(70_866L);
 		// issue 020：予算（100％）は棒の 70％（700）の位置。縮尺は MeterScale
-		assertThat(view.seasonMeter().normalPermille()).isEqualTo(148);   // 19,134 ÷ 90,000 × 0.7（212 × 0.7）
+		assertThat(view.seasonMeter().barPermille()).isEqualTo(148);   // 19,134 ÷ 90,000 × 0.7（212 × 0.7）
 		assertThat(view.seasonMeter().todayPermille()).isEqualTo(530);    // 91 日のうち 69 日目（758）× 0.7
 		assertThat(view.total().meter().todayPermille()).isEqualTo(99);   // 日曜は 1/7（142）× 0.7
 	}
@@ -375,8 +375,8 @@ class TopServiceTest {
 
 		TopView view = top(a, SUNDAY);
 
-		assertThat(view.seasonMeter().normalPermille()).as("予算（100％）までは通常色").isEqualTo(700);
-		assertThat(view.seasonMeter().overPermille()).as("150％ → 1050 → 右端で止まる。赤は 300").isEqualTo(300);
+		assertThat(view.seasonMeter().barPermille()).as("150％ → 1050 → 右端（1000）で止まる").isEqualTo(1000);
+		assertThat(view.seasonMeter().over()).as("超えたので、棒の全体が赤（issue 036）").isTrue();
 		assertThat(view.seasonMeter().overflowPercent()).isEqualTo(50);
 		assertThat(view.seasonRemaining()).isEqualTo(-500L);
 	}
@@ -546,8 +546,7 @@ class TopServiceTest {
 
 		spend(a, food, LocalDate.of(2026, 9, 4), 26_000);
 		assertThat(top(a, SUNDAY).seasonUsedPercent()).isEqualTo(120);        // 36,000 / 30,000
-		assertThat(top(a, SUNDAY).seasonMeter().normalPermille()).isEqualTo(700);    // 120％：通常色は予算（70％）まで
-		assertThat(top(a, SUNDAY).seasonMeter().overPermille()).isEqualTo(140);      // 赤は 840 − 700
+		assertThat(top(a, SUNDAY).seasonMeter().barPermille()).isEqualTo(840);      // 120％ → 棒の長さ 840（全体が赤。issue 036）
 	}
 
 	@Test

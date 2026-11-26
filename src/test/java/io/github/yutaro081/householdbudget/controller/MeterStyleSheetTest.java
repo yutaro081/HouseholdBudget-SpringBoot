@@ -78,9 +78,26 @@ class MeterStyleSheetTest {
 	}
 
 	/** 予算を超えた部分だけが、予算超過の色（赤。変数 --hb-over。issue 021） */
+	/** 予算を超えたら、棒の全体が赤（issue 036）。棒は 1 本で左端から始まるので、「右だけ丸める」指定はない（角は .top-meter-bar のまま） */
 	@Test
-	void theExceededPartIsRed() throws Exception {
-		assertThat(rule(css(), ".top-meter-bar.top-meter-over")).contains("background: var(--hb-over)");
+	void theWholeBarIsRedWhenOverWithTheSameRoundCorners() throws Exception {
+		String over = rule(css(), ".top-meter-bar.top-meter-over");
+
+		assertThat(over).contains("background: var(--hb-over)");
+		assertThat(over).as("右だけ丸める指定は、なくした").doesNotContain("border-radius");
+	}
+
+	/**
+	 * 「今日」の線と予算の線に、1px の白い縁（issue 036）。赤や緑の棒の上でも、線が見えるように
+	 * （明るさの差：今日の点線と赤 2.43、予算の線と赤 1.13、予算の線と緑 1.61。白と赤 5.62、白と緑 3.93）。色は :root の変数
+	 */
+	@Test
+	void bothLinesHaveAThinWhiteHalo() throws Exception {
+		String css = css();
+
+		assertThat(rule(css, ".top-meter-today")).contains("box-shadow: 0 0 0 1px var(--hb-meter-halo)");
+		assertThat(rule(css, ".top-meter-budget")).contains("box-shadow: 0 0 0 1px var(--hb-meter-halo)");
+		assertThat(rule(css, ":root")).contains("--hb-meter-halo: #FFFFFF");
 	}
 
 	@Test

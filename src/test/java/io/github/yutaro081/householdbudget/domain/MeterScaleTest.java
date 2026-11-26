@@ -21,28 +21,34 @@ class MeterScaleTest {
 		assertThat(MeterScale.of(2_400L, 0, 0).budgetPermille()).isEqualTo(700);
 	}
 
-	/** 予算 2,400 円：実績 1,200（50％）→ 棒の 35％。超えていない */
-	@ParameterizedTest(name = "予算 {0}・実績 {1} → 通常色 {2}、赤 {3}")
+	/**
+	 * 棒は 1 本（issue 036）。長さ ＝ 実績 × 700 ÷ 予算（切り捨て）で、右端の 1000 で止まる。超えたら（over）、棒の全体が赤。
+	 * 予算 2,400 円：実績 1,200（50％）→ 棒の 35％。超えていない
+	 */
+	@ParameterizedTest(name = "予算 {0}・実績 {1} → 棒の長さ {2}、超えた {3}")
 	@CsvSource({
-			"2400,    0,     0,   0",
-			"2400,    1200,  350, 0",
-			"2400,    2399,  699, 0",
-			"2400,    2400,  700, 0",       // ちょうど予算：超えていない
-			"2400,    3000,  700, 175",     // 125％ → 875。赤は 700 から 875 まで（175）
-			"2400,    3600,  700, 300",     // 150％ → 1050 → 1000 で止まる。赤は 300
-			"2400,    24000, 700, 300"       // 10 倍でも、右端で止まる
+			"2400,    0,     0,    false",
+			"2400,    1200,  350,  false",
+			"2400,    2399,  699,  false",
+			"2400,    2400,  700,  false",     // ちょうど予算：超えていない
+			"2400,    3000,  875,  true",      // 125％ → 875。棒の全体が赤
+			"2400,    3600,  1000, true",      // 150％ → 1050 → 右端の 1000 で止まる
+			"2400,    24000, 1000, true"       // 10 倍でも、右端で止まる
 	})
-	void barSplitsIntoTheNormalPartAndTheRedPart(long budget, long actual, int normal, int over) {
+	void theBarIsOneLengthAndStopsAtTheRightEnd(long budget, long actual, int bar, boolean over) {
 		Meter m = MeterScale.of(budget, actual, 0);
 
-		assertThat(m.normalPermille()).isEqualTo(normal);
-		assertThat(m.overPermille()).isEqualTo(over);
+		assertThat(m.barPermille()).isEqualTo(bar);
+		assertThat(m.over()).isEqualTo(over);
 	}
 
-	/** 予算があるときの赤は、予算の位置（70％）から始まる */
+	/** 1 円超えただけなら、棒の長さは予算の位置（700）のまま。超えたことは、棒の全体の赤で分かる（issue 036） */
 	@Test
-	void theRedPartStartsAtTheBudgetPositionWhenThereIsABudget() {
-		assertThat(MeterScale.of(2_400L, 3_000, 0).overStartPermille()).isEqualTo(700);
+	void justOverTheBudgetKeepsTheLengthAtTheBudgetButTurnsRed() {
+		Meter m = MeterScale.of(2_400L, 2_401, 0);
+
+		assertThat(m.barPermille()).isEqualTo(700);
+		assertThat(m.over()).isTrue();
 	}
 
 	@Test
@@ -84,24 +90,20 @@ class MeterScaleTest {
 	void anUnsetBudgetGivesAnEmptyMeter() {
 		Meter m = MeterScale.of(null, 5_000, 500);
 
-		assertThat(m.normalPermille()).isZero();
-		assertThat(m.overPermille()).isZero();
+		assertThat(m.barPermille()).isZero();
 		assertThat(m.over()).isFalse();
 		assertThat(m.overflowPercent()).isNull();
 	}
 
-	/** 予算 0 円：実績がなければ空。あれば、使った分は全部が予算超えなので、棒の全体（左端から右端まで）を赤にする（割合が決められないので「+○%」は出さない） */
+	/** 予算 0 円：実績がなければ空。あれば、使った分は全部が予算超えなので、棒の全体（左端から右端まで）を赤にする（割合が決められないので「+○%」は出さない。棒を出さなくするのは、issue 036 の段階 2） */
 	@Test
 	void aZeroBudgetMakesTheWholeBarRedWhenThereIsSpending() {
 		Meter none = MeterScale.of(0L, 0, 0);
 		Meter some = MeterScale.of(0L, 500, 0);
 
-		assertThat(none.normalPermille()).isZero();
-		assertThat(none.overPermille()).isZero();
+		assertThat(none.barPermille()).isZero();
 		assertThat(none.over()).isFalse();
-		assertThat(some.normalPermille()).as("通常色の部分はない").isZero();
-		assertThat(some.overStartPermille()).as("赤は左端から").isZero();
-		assertThat(some.overPermille()).as("右端まで").isEqualTo(1000);
+		assertThat(some.barPermille()).as("左端から右端まで").isEqualTo(1000);
 		assertThat(some.over()).isTrue();
 		assertThat(some.overflowPercent()).isNull();
 	}
@@ -110,8 +112,8 @@ class MeterScaleTest {
 	void hugeAmountsDoNotOverflow() {
 		Meter m = MeterScale.of(3_000_000L, 700_000_000_000L, 1000);
 
-		assertThat(m.normalPermille()).isEqualTo(700);
-		assertThat(m.overPermille()).isEqualTo(300);
+		assertThat(m.barPermille()).isEqualTo(1000);
+		assertThat(m.over()).isTrue();
 		assertThat(m.overflowPercent()).isEqualTo(23_333_233);
 	}
 

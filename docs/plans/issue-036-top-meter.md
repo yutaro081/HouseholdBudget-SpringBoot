@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 036](../issues/036-トップとメーター.md)（メーターを全部赤に、季節のメーターを見出しの右に、列の入れかえ、強調と凡例を減らす）を進めるための手順書です。
 
-> **状態（2026年11月25日）**：◐ **段階 0〔文書〕の途中**。issue とこの手順書を作り、issue 017・020・024 に 1 行ずつ足した。要件定義書は、本人の承認を受けて直した〔6 章〕。
+> **状態（2026年11月25日）**：◐ **段階 1 まで済んだ**〔段階 0 はコミット済み〕。予算を超えたら棒の全体を赤にし、メーターの 2 本の線に白い縁を付けた〔4 か所〕。`.\mvnw clean test` は 3,059 件成功。次は段階 2〔予算 0 円は棒を出さない〕。
 
 - ブランチ：`feature/issue-036-top-meter`。秘密情報：パスワード・接続先の値は、どこにも書かない。
 - 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから直す〕。コミットと push は本人。
@@ -186,9 +186,28 @@
 
 - 2026年11月25日：調べもの〔2 章〕。本人が決まったこと 1〜17 を決めた。
 - 2026年11月25日：**段階 0 の途中**：issue とこの手順書を作った。issue 017・020・024 の文書と手順書の、今回変わる決まりの所に「issue 036 で変えた」の 1 行を足した。要件定義書は、まだ変えていない〔直す前と後の案を報告した〕。
-- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、10 章の 036-後-2 を直した。
+- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、11 章の 036-後-2 を直した。
 
-## 10. 後回し
+- 2026年11月25日：**段階 1 を行った**〔10 章〕。
+
+## 10. 段階 1 の記録〔2026年11月25日〕
+
+- **作った・直した**：`MeterScale.Meter` を (budgetPermille, barPermille, over, todayPermille, overflowPercent) にした〔`overStartPermille`・`overPermille` を消し、`normalPermille` を `barPermille` に〕。`barPermille` は、前の通常色 ＋ 赤の長さと同じ値〔右端の 1000 で止まる〕。予算 0 円で使ったときは、今と同じく 1000・over〔棒を出さなくするのは段階 2〕。`fragments/meter.html` の棒を 1 本にし、超えたら `top-meter-over` を足すだけにした。CSS：`.top-meter-bar.top-meter-over` の「右だけ丸める」をなくした。「今日」の線と予算の線に `box-shadow: 0 0 0 1px var(--hb-meter-halo)`、`:root` に `--hb-meter-halo: #FFFFFF`。
+- **文書**：設計書 2.3「メーターの見た目」〔棒は 1 本、全体の赤、白い縁と明るさの差〕、色の表に「メーターの線の白い縁」の行、2.3 のトップの「状態」〔「棒の色は、いつもターコイズ」を直した〕、5.11「棒の長さ」。
+- **テストが先**：テストを先に直して `.\mvnw clean test` を流すと、テストのコンパイルで失敗した〔`barPermille` がまだない。`MeterScaleTest` 6 か所、`TopServiceTest` 4 か所〕。コンパイルの失敗では、画面と CSS のテストが動かないので、次の 2 つで補った：① Java とテンプレートを直し、CSS を直す前に流すと、`MeterStyleSheetTest` の 2 件が落ちた。② テンプレートから `top-meter-over` を足す所を一時的に外すと、`MeterMarkupTest` の 7 件が落ちた〔すぐ戻した〕。
+- **見落とし**：`TopLayoutTest.whenOverTheBudgetThePercentageGoesPastOneHundred…` も、前の 2 本の棒〔`left: 70.0%; width: 14.0%`〕を確かめていたのに、先に直すテストに入れていなかった。実装のあとに落ちたので、期待を全体の赤〔`width: 84.0%`〕に直し、名前を `…AndTheWholeBarIsRed` にした。
+- **テストの件数**：3,057 → **3,059 件**〔+2〕。`MeterMarkupTest` 15 → 16〔+1：`everyMeterHasExactlyOneBar`〕、`MeterStyleSheetTest` 10 → 11〔+1：`bothLinesHaveAThinWhiteHalo`〕、`MeterScaleTest` 30 → 30〔−1：`theRedPartStartsAtTheBudgetPosition…`、+1：`justOverTheBudgetKeepsTheLengthAtTheBudgetButTurnsRed`〕。
+- **わざと壊す確かめ**：
+
+| 壊したこと | 落ちたテスト | 戻した |
+|---|---|---|
+| 「超えたか」の判定を `>` から `>=` に | `MeterScaleTest` 2 件〔`overIsTrueOnlyWhenTheActualExceedsTheBudget`、棒の長さの表の 4 行目「ちょうど予算」〕 | ☑ |
+| 1000 で止める所を外す | `MeterScaleTest` 3 件〔`hugeAmountsDoNotOverflow`、棒の長さの表の 6・7 行目「右端」〕 | ☑ |
+| 予算の線の `box-shadow` を消す | `MeterStyleSheetTest.bothLinesHaveAThinWhiteHalo` | ☑ |
+
+- **本人に確かめてほしいこと**〔ブラウザ〕：白い縁を付けたあと、点線〔今日〕と実線〔予算〕が見分けられるか。赤の棒の上で、2 本の線が見えるか。
+
+## 11. 後回し
 
 | 番号 | 内容 | いつ |
 |---|---|---|

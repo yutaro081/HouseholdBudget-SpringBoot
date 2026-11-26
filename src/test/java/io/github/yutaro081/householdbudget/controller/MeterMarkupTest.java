@@ -37,6 +37,7 @@ import jakarta.persistence.EntityManager;
  * メーターの HTML のテスト（設計書 2.3「メーターの見た目」、issue 020）。
  * ・「予算」の小さな文字は、トップの季節のメーターと予実比較のカードだけ。今週の科目ごとのメーターには付けない。
  * ・予算を超えたとき（実績 ＞ 予算）だけ、棒に top-meter-over（赤）が付く。トップの季節、今週（科目と合計）、予実比較のカード。
+ * ・棒は 1 本（issue 036）。超えたら、棒の全体が赤（その棒に top-meter-over を足すだけ）。長さは MeterScale の barPermille。
  * 「今日」は 2026-11-11（水曜。秋の 72 日目。今週は 11/8〜11/14）に固定する（FixedClock20261111Config。ほかのテストと共有する）。
  */
 @SpringBootTest
@@ -215,16 +216,17 @@ class MeterMarkupTest {
 		assertThat(card).as("超えていないので、赤い部分はない").doesNotContain("top-meter-over");
 	}
 
-	/** 予算 10,000・実績 12,000（120％ → 840）：通常色は 70.0％ まで、赤は 70.0％ から 14.0％ だけ。「+○%」は出ない（棒が右端に届いていない） */
+	/** 予算 10,000・実績 12,000（120％ → 840）：棒は 1 本で、全体が赤（issue 036）。「+○%」は出ない（棒が右端に届いていない） */
 	@Test
-	void onlyTheExceededPartIsRedAndTheOverflowPercentIsNotShownYet() throws Exception {
+	void theWholeBarIsRedWhenOverAndTheOverflowPercentIsNotShownYet() throws Exception {
 		Category food = category("食費", 10_000);
 		spend(food, 12_000);
 
 		String card = seasonCard(page("/"));
 
-		assertThat(card).contains("class=\"top-meter-bar\" style=\"width: 70.0%\"");
-		assertThat(card).contains("class=\"top-meter-bar top-meter-over\" style=\"left: 70.0%; width: 14.0%\"");
+		assertThat(card).contains("class=\"top-meter-bar top-meter-over\" style=\"width: 84.0%\"");
+		assertThat(count(card, "top-meter-bar")).as("棒は 1 本").isEqualTo(1);
+		assertThat(card).doesNotContain("left: 70.0%; width");
 		assertThat(card).contains("<span class=\"top-meter-excess\"></span>");
 	}
 
@@ -236,12 +238,12 @@ class MeterMarkupTest {
 
 		String card = seasonCard(page("/"));
 
-		assertThat(card).contains("class=\"top-meter-bar\" style=\"width: 0.0%\"");
-		assertThat(card).contains("class=\"top-meter-bar top-meter-over\" style=\"left: 0.0%; width: 100.0%\"");
+		assertThat(card).contains("class=\"top-meter-bar top-meter-over\" style=\"width: 100.0%\"");
+		assertThat(count(card, "top-meter-bar")).as("棒は 1 本").isEqualTo(1);
 		assertThat(card).contains("<span class=\"top-meter-excess\"></span>");
 	}
 
-	/** 予算 10,000・実績 20,000（200％ → 1400 で右端に止まる）：赤は 70.0％ から 30.0％（右端まで）。棒の右に「+100%」 */
+	/** 予算 10,000・実績 20,000（200％ → 1400 で右端に止まる）：赤い棒が右端まで（100.0％）。棒の右に「+100%」 */
 	@Test
 	void theBarStopsAtTheRightEndAndShowsThePercentOverTheBudget() throws Exception {
 		Category food = category("食費", 10_000);
@@ -249,7 +251,7 @@ class MeterMarkupTest {
 
 		String card = seasonCard(page("/"));
 
-		assertThat(card).contains("class=\"top-meter-bar top-meter-over\" style=\"left: 70.0%; width: 30.0%\"");
+		assertThat(card).contains("class=\"top-meter-bar top-meter-over\" style=\"width: 100.0%\"");
 		assertThat(card).contains("<span class=\"top-meter-excess\">+100%</span>");
 	}
 
@@ -266,7 +268,8 @@ class MeterMarkupTest {
 		for (String r : new String[] { row, total }) {
 			assertThat(r).contains("class=\"top-meter-budget\" style=\"left: 70.0%\"");
 			assertThat(r).contains("class=\"top-meter-today\" style=\"left: 39.9%\"");
-			assertThat(r).contains("class=\"top-meter-bar top-meter-over\" style=\"left: 70.0%; width: 30.0%\"");
+			assertThat(r).contains("class=\"top-meter-bar top-meter-over\" style=\"width: 100.0%\"");
+			assertThat(count(r, "top-meter-bar")).as("棒は 1 本").isEqualTo(1);
 			assertThat(r).contains("<span class=\"top-meter-excess\">+100%</span>");
 			assertThat(r).doesNotContain("top-meter-budget-label");
 		}
@@ -281,8 +284,8 @@ class MeterMarkupTest {
 		String body = page("/comparison");
 		String card = body.substring(body.indexOf("class=\"comparison-card\""), body.indexOf("<table"));
 
-		assertThat(card).contains("class=\"top-meter-bar\" style=\"width: 70.0%\"");
-		assertThat(card).contains("class=\"top-meter-bar top-meter-over\" style=\"left: 70.0%; width: 14.0%\"");
+		assertThat(card).contains("class=\"top-meter-bar top-meter-over\" style=\"width: 84.0%\"");
+		assertThat(count(card, "top-meter-bar")).as("棒は 1 本").isEqualTo(1);
 		assertThat(card).contains("class=\"top-meter-budget\" style=\"left: 70.0%\"");
 		assertThat(card).contains("class=\"top-meter-today\" style=\"left: 55.3%\"");
 		assertThat(card).contains("class=\"top-meter-budget-label\" style=\"margin-left: 70.0%\">予算</p>");
@@ -301,6 +304,22 @@ class MeterMarkupTest {
 	}
 
 	// ---- 予算を超えたときだけ、棒が赤 ----
+
+	/** どのメーターも、棒の要素は 1 本（issue 036。超えたときも、赤い部分を別の要素にしない）。超えないときは top-meter-over がない */
+	@Test
+	void everyMeterHasExactlyOneBar() throws Exception {
+		Category food = category("食費", 130_000);
+		Category transport = category("交通費", 130_000);
+		spend(food, 20_000);                      // 週の予算 10,000 円を超える
+		spend(transport, 1_000);                  // 超えない
+
+		String top = page("/");
+		String comparison = page("/comparison");
+
+		assertThat(count(top, "top-meter-bar")).as("季節・今週の合計・科目 2 つ").isEqualTo(count(top, "class=\"top-meter\"")).isEqualTo(4);
+		assertThat(count(comparison, "top-meter-bar")).as("予実比較のカード").isEqualTo(count(comparison, "class=\"top-meter\"")).isEqualTo(1);
+		assertThat(weekRow(top, "交通費")).contains("class=\"top-meter-bar\" style=").doesNotContain("top-meter-over");
+	}
 
 	@Test
 	void noBarIsRedWhenNothingIsOverTheBudget() throws Exception {

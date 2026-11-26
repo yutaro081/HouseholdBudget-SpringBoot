@@ -232,7 +232,7 @@ class TopLayoutTest {
 	}
 
 	@Test
-	void whenOverTheBudgetThePercentageGoesPastOneHundredAndTheBarShowsTheRedPartPastTheBudget() throws Exception {
+	void whenOverTheBudgetThePercentageGoesPastOneHundredAndTheWholeBarIsRed() throws Exception {
 		Owner a = createOwner("toplay06");
 		Category food = category(a, "食費", 30_000);
 		spend(a, food, LocalDate.of(2026, 9, 3), 36_000);
@@ -240,8 +240,8 @@ class TopLayoutTest {
 		String body = topBody(a);
 
 		assertThat(seasonCard(body)).contains("予算は 120% 使いました。");
-		// issue 020：予算（100％）は棒の 70％ の位置。120％ → 通常色は 70.0％ まで、赤は 70.0％ から 14.0％（棒は 100％ で止まらず、右端の約 143％ まで伸びる）
-		assertThat(body).contains("style=\"width: 70.0%\"", "style=\"left: 70.0%; width: 14.0%\"");
+		// issue 020：予算（100％）は棒の 70％ の位置。120％ → 棒の長さは 84.0％（右端の約 143％ まで伸びる）。issue 036：超えたら、棒の全体が赤（棒は 1 本）
+		assertThat(seasonCard(body)).contains("class=\"top-meter-bar top-meter-over\" style=\"width: 84.0%\"").doesNotContain("left: 70.0%; width");
 	}
 
 	@Test
