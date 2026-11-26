@@ -230,17 +230,67 @@ class MeterMarkupTest {
 		assertThat(card).contains("<span class=\"top-meter-excess\"></span>");
 	}
 
-	/** 予算 0 円で使った：使った分は全部が予算超え。棒の全体（左端から右端まで）が赤。通常色の部分は長さ 0。「+○%」は出ない */
+	/** 季節の予算が 0 円：使っていても、季節のメーターの部品（棒・線・「+○%」・名前の文字）を出さない（issue 036 の段階 2。文とリンクは段階 5-2） */
 	@Test
-	void aZeroBudgetWithSpendingMakesTheWholeBarRed() throws Exception {
+	void aZeroSeasonBudgetShowsNoMeterEvenWithSpending() throws Exception {
 		Category food = category("食費", 0);
 		spend(food, 500);
 
 		String card = seasonCard(page("/"));
 
-		assertThat(card).contains("class=\"top-meter-bar top-meter-over\" style=\"width: 100.0%\"");
-		assertThat(count(card, "top-meter-bar")).as("棒は 1 本").isEqualTo(1);
-		assertThat(card).contains("<span class=\"top-meter-excess\"></span>");
+		assertThat(card).doesNotContain("class=\"top-meter\"", "top-meter-bar", "top-meter-budget", "top-meter-today", "top-meter-excess");
+	}
+
+	// ---- 予算が 0 円のとき（issue 036 の段階 2）：棒も線も出さない。チップと金額は今までどおり ----
+
+	/** 週の予算が 0 円の科目の行：使っていても、使っていなくても、メーターを出さない。使っていれば「予算超え ＋○円」、使っていなければチップなし。「0円 / 0円」のような金額は今のまま */
+	@Test
+	void zeroBudgetRowsHaveNoMeterButKeepTheChipAndTheAmounts() throws Exception {
+		category("食費", 130_000);
+		Category used = category("交際費", 0);
+		category("娯楽", 0);
+		spend(used, 500);
+
+		String body = page("/");
+		String usedRow = weekRow(body, "交際費");
+		String unusedRow = weekRow(body, "娯楽");
+
+		assertThat(usedRow).doesNotContain("class=\"top-meter\"").contains("<span class=\"chip chip-over\">予算超え ＋500円</span>");
+		assertThat(usedRow).containsPattern("500円</span>\\s*/\\s*<span>0円</span>");
+		assertThat(unusedRow).doesNotContain("class=\"top-meter\"", "chip-");
+		assertThat(unusedRow).containsPattern("0円</span>\\s*/\\s*<span>0円</span>");
+		assertThat(weekRow(body, "食費")).as("予算のある科目には棒がある").contains("class=\"top-meter\"");
+	}
+
+	/** 週の予算の合計が 0 円（予算のある科目が全部 0 円）：合計の行にもメーターを出さない */
+	@Test
+	void theTotalRowHasNoMeterWhenTheWeeklyBudgetTotalIsZero() throws Exception {
+		Category food = category("食費", 0);
+		category("娯楽", 0);
+		spend(food, 500);
+
+		String total = weekRow(page("/"), "合計");
+
+		assertThat(total).doesNotContain("class=\"top-meter\"").contains("予算超え ＋500円");
+	}
+
+	/** 合計と行の約束：予算が全部 0 円か未設定なら、今週の部分に棒が 1 本もない。1 行でも 0 円より大きい予算があれば、合計に棒がある */
+	@Test
+	void theTotalAndTheRowsFollowTheSameRuleForShowingTheMeter() throws Exception {
+		Category zero = category("食費", 0);
+		Category unset = categoryRepository.save(new Category(userId, "未設定の科目"));
+		spend(zero, 500);
+		spend(unset, 300);
+
+		assertThat(weeks(page("/"))).as("全部 0 円か未設定").doesNotContain("class=\"top-meter\"");
+
+		category("交通費", 130_000);
+
+		String body = page("/");
+		assertThat(weekRow(body, "合計")).as("0 円より大きい予算が 1 つある").contains("class=\"top-meter\"");
+		assertThat(weekRow(body, "交通費")).contains("class=\"top-meter\"");
+		assertThat(weekRow(body, "食費")).doesNotContain("class=\"top-meter\"");
+		assertThat(weekRow(body, "未設定の科目")).doesNotContain("class=\"top-meter\"");
 	}
 
 	/** 予算 10,000・実績 20,000（200％ → 1400 で右端に止まる）：赤い棒が右端まで（100.0％）。棒の右に「+100%」 */

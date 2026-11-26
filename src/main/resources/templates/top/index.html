@@ -130,7 +130,8 @@
                                 <span th:text="${top.total.budget != null} ? |${#numbers.formatInteger(top.total.budget, 1, 'COMMA')}円| : '未設定'">7,200円</span>
                             </span>
                         </div>
-                        <th:block th:if="${top.total.budget != null}"><th:block th:replace="~{fragments/meter :: meter(${top.total.meter}, false, null)}"></th:block></th:block>
+                        <!--/* メーターを出すかは、部品が m.shown で決める（予算が 0 円より大きいときだけ。科目の行と同じ 1 つの判定。issue 036 の段階 2） */-->
+                        <th:block th:replace="~{fragments/meter :: meter(${top.total.meter}, false, null)}"></th:block>
                     </li>
                     <li class="top-week-separator" aria-hidden="true"></li>
                     <li class="top-week-row" th:each="row : ${top.rows}">
@@ -143,7 +144,7 @@
                                 <span th:text="${row.budget != null} ? |${#numbers.formatInteger(row.budget, 1, 'COMMA')}円| : '未設定'">2,400円</span>
                             </span>
                         </div>
-                        <th:block th:if="${row.budget != null}"><th:block th:replace="~{fragments/meter :: meter(${row.meter}, false, null)}"></th:block></th:block>
+                        <th:block th:replace="~{fragments/meter :: meter(${row.meter}, false, null)}"></th:block>
                     </li>
                 </ul>
                 <p class="legend">チップ：予算超え（赤）／使い残し（青。週の予算の1/3以下）／予算内（週の予算の1/3を超え、週の予算以下）／点線：今日／実線：予算</p>

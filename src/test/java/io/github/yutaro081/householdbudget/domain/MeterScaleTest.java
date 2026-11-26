@@ -108,6 +108,16 @@ class MeterScaleTest {
 		assertThat(some.overflowPercent()).isNull();
 	}
 
+	/** 棒を出すかは、ここの 1 か所で決める（issue 036 の段階 2）：予算が 0 円より大きいときだけ。未設定・0 円は、使っていても出さない */
+	@Test
+	void theMeterIsShownOnlyWhenTheBudgetIsAboveZero() {
+		assertThat(MeterScale.of(null, 500, 0).shown()).as("未設定").isFalse();
+		assertThat(MeterScale.of(0L, 0, 0).shown()).as("0 円・使っていない").isFalse();
+		assertThat(MeterScale.of(0L, 500, 0).shown()).as("0 円・使っている").isFalse();
+		assertThat(MeterScale.of(1L, 0, 0).shown()).as("1 円・使っていない").isTrue();
+		assertThat(MeterScale.of(2_400L, 3_600, 0).shown()).as("超えていても出す").isTrue();
+	}
+
 	@Test
 	void hugeAmountsDoNotOverflow() {
 		Meter m = MeterScale.of(3_000_000L, 700_000_000_000L, 1000);

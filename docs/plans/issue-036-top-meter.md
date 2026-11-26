@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 036](../issues/036-トップとメーター.md)（メーターを全部赤に、季節のメーターを見出しの右に、列の入れかえ、強調と凡例を減らす）を進めるための手順書です。
 
-> **状態（2026年11月25日）**：◐ **段階 1 まで済んだ**〔段階 0 はコミット済み〕。予算を超えたら棒の全体を赤にし、メーターの 2 本の線に白い縁を付けた〔4 か所〕。`.\mvnw clean test` は 3,059 件成功。次は段階 2〔予算 0 円は棒を出さない〕。
+> **状態（2026年11月26日）**：◐ **段階 2 まで済んだ**〔段階 1 はコミット済み〕。予算を超えたら棒の全体を赤にし、メーターの 2 本の線に白い縁を付けた〔段階 1〕。予算が 0 円のときは、棒も線も出さない〔段階 2〕。`.\mvnw clean test` は 3,063 件成功。次は段階 3〔左右の列の入れかえ〕。
 
 - ブランチ：`feature/issue-036-top-meter`。秘密情報：パスワード・接続先の値は、どこにも書かない。
 - 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから直す〕。コミットと push は本人。
@@ -186,9 +186,10 @@
 
 - 2026年11月25日：調べもの〔2 章〕。本人が決まったこと 1〜17 を決めた。
 - 2026年11月25日：**段階 0 の途中**：issue とこの手順書を作った。issue 017・020・024 の文書と手順書の、今回変わる決まりの所に「issue 036 で変えた」の 1 行を足した。要件定義書は、まだ変えていない〔直す前と後の案を報告した〕。
-- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、11 章の 036-後-2 を直した。
+- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、12 章の 036-後-2 を直した。
 
 - 2026年11月25日：**段階 1 を行った**〔10 章〕。
+- 2026年11月26日：**段階 2 を行った**〔11 章〕。
 
 ## 10. 段階 1 の記録〔2026年11月25日〕
 
@@ -207,7 +208,24 @@
 
 - **本人に確かめてほしいこと**〔ブラウザ〕：白い縁を付けたあと、点線〔今日〕と実線〔予算〕が見分けられるか。赤の棒の上で、2 本の線が見えるか。
 
-## 11. 後回し
+## 11. 段階 2 の記録〔2026年11月26日〕
+
+- **作りの選び方**：「棒を出すか」は、`MeterScale.Meter` に `shown`〔予算が 0 円より大きいときだけ true〕を足して、`MeterScale.of` の 1 か所で決めた。部品 `fragments/meter.html` は、`th:if="${m.shown}"` で丸ごと出す・出さないを決める〔式ではなく、決まった値を見るだけ〕。今週の行・合計の行の呼び出しにあった `th:if="${row.budget != null}"`・`th:if="${top.total.budget != null}"` は外した〔判定を 1 つにするため。未設定も `shown` が false〕。
+  - 選んだ理由：① 縮尺と同じく、メーターの決まりは `MeterScale` だけで決める〔設計書 2.3〕。② 季節・今週の合計・今週の科目の 3 か所が、同じ 1 つの判定を使う。Service が棒を渡さない〔null にする〕作りだと、`TopService` の 2 か所〔季節と行〕で判定することになる。③ `Meter` の値〔予算 0 円で使えば長さ 1000・over〕はそのままで、出すかどうかだけを分けられる。
+  - 予実比較のカードは、予算 0 円ではもともと出ないので変えていない〔カードでは、いつも `shown` が true〕。季節のメーターの外側の `th:if="${top.seasonBudget != null}"` は、見込みの文と未設定の文のために残した〔0 円の文とリンクは段階 5-2〕。
+- **文書**：設計書 2.3「メーターの見た目」〔0 円は出さない、`shown`〕、トップの季節のメーター〔0 円は棒も文も出さない〕・今週の進み具合〔0 円の科目と合計の行〕、5.11「棒の長さ」。部品のコメント。
+- **テストが先**：テストを先に書いて `.\mvnw clean test` を流すと、テストのコンパイルで失敗した〔`shown` がまだない。`MeterScaleTest` の 5 か所〕。補うため、`MeterScale` に `shown` だけを足し、テンプレートを直す前に流すと、`MeterMarkupTest` の 4 件が落ちた〔0 円の行・合計の行・季節・約束〕。
+- **テストの件数**：3,059 → **3,063 件**〔+4〕。`MeterScaleTest` 30 → 31〔+1：`theMeterIsShownOnlyWhenTheBudgetIsAboveZero`〕、`MeterMarkupTest` 16 → 19〔+3：`zeroBudgetRowsHaveNoMeterButKeepTheChipAndTheAmounts`、`theTotalRowHasNoMeterWhenTheWeeklyBudgetTotalIsZero`、`theTotalAndTheRowsFollowTheSameRuleForShowingTheMeter`。`aZeroBudgetWithSpendingMakesTheWholeBarRed` は、仕様が変わったので `aZeroSeasonBudgetShowsNoMeterEvenWithSpending` に書きかえた〔件数は同じ〕〕。
+- **わざと壊す確かめ**：
+
+| 壊したこと | 落ちたテスト | 戻した |
+|---|---|---|
+| 判定を「null でない」だけに戻す〔予算 0 円でも `shown` を true に〕 | `MeterScaleTest.theMeterIsShownOnlyWhenTheBudgetIsAboveZero`、`MeterMarkupTest` 4 件〔0 円の行・合計の行・季節・約束〕 | ☑ |
+| 合計の行だけ、「null でない」の判定にする〔`TopService.row` で、合計の行の `shown` を置きかえる〕 | `MeterMarkupTest` 2 件〔`theTotalRowHasNoMeterWhenTheWeeklyBudgetTotalIsZero`、`theTotalAndTheRowsFollowTheSameRuleForShowingTheMeter`〕 | ☑ |
+
+- 戻したあと、`.\mvnw clean test` を全体でもう 1 回流した：3,063 件成功。
+
+## 12. 後回し
 
 | 番号 | 内容 | いつ |
 |---|---|---|

@@ -10,9 +10,10 @@
   ・todayText：null でないとき、棒の上の専用の行に、「今日」の名前（「今日（79%）」と「▼」。線の位置を中心にそろえる）。今週のメーターは null（文字を置かず、線の形だけで区別する：点線 ＝ 今日、実線 ＝ 予算）。
     「予算」は棒の下なので、今日と予算の線が同じ位置（季節の最終日など）でも、文字は重ならない。
   ・棒は飾り（aria-hidden）。数字と文は、画面のほかの所に文字で出ている。
+  ・m.shown が false のとき（予算が未設定・0 円。issue 036 の段階 2）は、部品を丸ごと出さない（棒・予算の線・今日の線・「+○%」・名前の文字）。出すかどうかは MeterScale の 1 か所で決め、呼ぶ側のテンプレートには式を書かない。
 */-->
 <th:block th:fragment="meter(m, withLabel, todayText)">
-<div class="top-meter-box">
+<div class="top-meter-box" th:if="${m.shown}">
     <div class="top-meter-today-label" th:if="${todayText != null}" th:style="|--today: ${m.todayPermille / 10}.${m.todayPermille % 10}%|"><span class="top-meter-today-text" th:text="${todayText}">今日（79%）</span><span class="top-meter-today-arrow">▼</span></div>
     <div class="top-meter" aria-hidden="true">
         <div class="top-meter-bar" th:classappend="${m.over} ? 'top-meter-over'" th:style="|width: ${m.barPermille / 10}.${m.barPermille % 10}%|"></div>
