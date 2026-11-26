@@ -93,7 +93,7 @@ class TopStyleSheetTest {
 	}
 
 	/**
-	 * 円グラフの一覧は、円の右に並べる（issue 024）：円は 180px。左の列（470px）の中で、円と一覧が横に並ぶ。幅が足りないときは、一覧が円の下に回り込む（flex-wrap）。
+	 * 円グラフの一覧は、円の右に並べる（issue 024）：円は 180px。右の列（470px。issue 036 で左から移した）の中で、円と一覧が横に並ぶ。幅が足りないときは、一覧が円の下に回り込む（flex-wrap）。
 	 * 一覧は、残りの幅を使う（flex: 1 1 13rem）。一覧の中身（金額と割合だけ）は変えない
 	 */
 	@Test
@@ -105,7 +105,7 @@ class TopStyleSheetTest {
 		assertThat(rule(css, ".top-pie-list")).as("一覧は、残りの幅を使う。入りきらないときは、下に回り込む").contains("flex: 1 1 13rem", "min-width: 0");
 		assertThat(rule(css, ".top-pie-list td.num")).as("狭くなった一覧でも、金額と割合は折り返さない（「4,200 / 円」にならない）").contains("white-space: nowrap");
 		assertThat(rule(css, ".top-pie-list td")).as("横の余白を詰める").contains("padding-left: 0.25rem", "padding-right: 0.25rem");
-		// 円（180px）＋ すきま（16px）＋ 一覧の最小の幅（13rem ＝ 208px）が、左の列の中の幅（470px − 左右の余白 48px − 枠 2px ＝ 420px）に収まる
+		// 円（180px）＋ すきま（16px）＋ 一覧の最小の幅（13rem ＝ 208px）が、右の列の中の幅（470px − 左右の余白 48px − 枠 2px ＝ 420px）に収まる
 		assertThat(180 + 16 + 13 * 16).isLessThanOrEqualTo(470 - 2 * 24 - 2);
 	}
 

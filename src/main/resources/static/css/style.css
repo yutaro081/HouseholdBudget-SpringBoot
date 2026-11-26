@@ -201,7 +201,7 @@ main.narrow {
     max-width: 600px;
 }
 
-/* トップの本体の幅（issue 017。issue 020 で 1120px から 1280px に広げた）。2 列（左 440px + 右）が入る。ほかの画面は 960px のまま */
+/* トップの本体の幅（issue 017。issue 020 で 1120px から 1280px に広げた）。2 列（左は残りの幅 + 右 470px。issue 036 で左右を入れかえた）が入る。ほかの画面は 960px のまま */
 main.top-wide {
     max-width: 1280px;
 }
@@ -1275,7 +1275,7 @@ table.list th.num {
     height: 16px;
 }
 
-/* 2 列の部分（issue 017）：せまいときは縦 1 列（HTML の順：円グラフ → ひとこと → 進み具合）。992px 以上で、左 440px（issue 017 の見直し。360px から広げた）・右は残り全部 */
+/* 2 列の部分（issue 017）：せまいときは縦 1 列（HTML の順：進み具合 → 円グラフ → ひとこと。order は使わない）。992px 以上で、左は残り全部（今週の進み具合）・右 470px（円グラフ → ひとこと）。issue 036 の段階 3 で、左右を入れかえた（それまでは左 470px・右は残り全部） */
 .top-columns {
     display: grid;
     grid-template-columns: 1fr;
@@ -1289,7 +1289,7 @@ table.list th.num {
 
 @media (min-width: 992px) {
     .top-columns {
-        grid-template-columns: 470px minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) 470px;
         align-items: start;
     }
 }
@@ -1415,7 +1415,7 @@ table.list th.num {
 }
 
 /* 円グラフ：背景は style 属性の conic-gradient。真ん中を白く抜いて、今週の合計を出す。
-   円（180px）の右に、一覧を並べる（issue 024）。左の列（470px）の中で横に並ぶ。幅が足りないときは、一覧が円の下に回り込む（円は真ん中） */
+   円（180px）の右に、一覧を並べる（issue 024）。右の列（470px。issue 036 で左から移した）の中で横に並ぶ。幅が足りないときは、一覧が円の下に回り込む（円は真ん中） */
 .top-pie-box {
     display: flex;
     flex-direction: row;

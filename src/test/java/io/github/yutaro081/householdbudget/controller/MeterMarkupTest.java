@@ -104,11 +104,11 @@ class MeterMarkupTest {
 		return n;
 	}
 
-	/** 今週の科目ごとのメーターの部分（&lt;section class="top-weeks …"&gt; の中） */
+	/** 今週の科目ごとのメーターの部分（&lt;section class="top-weeks …"&gt; の中。その &lt;/section&gt; まで。issue 036 の段階 3 で、あとに円グラフとひとことが来るようになったので、区切る） */
 	private static String weeks(String body) {
 		int start = body.indexOf("top-weeks");
 		assertThat(start).as("今週の科目ごとのメーターがある").isGreaterThanOrEqualTo(0);
-		return body.substring(start);
+		return body.substring(start, body.indexOf("</section>", start));
 	}
 
 	/** 季節のメーター（&lt;section class="top-section top-season"&gt; の中） */

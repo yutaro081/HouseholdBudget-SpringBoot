@@ -153,7 +153,7 @@ class TopHitokotoControllerTest {
 	// ---- 位置・見出し ----
 
 	@Test
-	void theFrameIsBetweenThePieAndTheWeeklyMeters() throws Exception {
+	void theFrameComesAfterThePieAndTheWeeklyMetersComeFirst() throws Exception {
 		Owner a = createOwner("hitokoto01");
 		Category food = category(a, "食費", 30_000);
 		spend(a, food, LocalDate.of(2026, 11, 8), 1_234);
@@ -163,9 +163,10 @@ class TopHitokotoControllerTest {
 		int pie = body.indexOf("今週 何に使ったか");
 		int frame = body.indexOf(HEADING);
 		int weeks = body.indexOf("今週の進み具合");
-		assertThat(pie).isGreaterThanOrEqualTo(0);
+		// issue 036 の段階 3：HTML の順は、今週の進み具合 → 円グラフ → きょうのひとこと
+		assertThat(weeks).isGreaterThanOrEqualTo(0);
+		assertThat(pie).isGreaterThan(weeks);
 		assertThat(frame).isGreaterThan(pie);
-		assertThat(weeks).isGreaterThan(frame);
 		assertThat(frame(body)).contains("<h2");
 	}
 

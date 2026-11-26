@@ -59,50 +59,10 @@
         <p class="top-season-unset" th:if="${top.seasonBudget == null}">今の季節の予算がまだありません。<a th:href="@{/budgets}">予算の画面で設定してください</a></p>
     </section>
 
-    <!--/* 2 列の部分（992px 以上で 2 列。左 470px、右は残り。せまいときは縦 1 列で、HTML の順に並ぶ）。
-         左の列：今週 何に使ったか → きょうのひとこと。右の列：今週の進み具合 */-->
+    <!--/* 2 列の部分（992px 以上で 2 列。左は残りの幅〔広い列〕、右は 470px。せまいときは縦 1 列で、HTML の順に並ぶ。CSS の order は使わない）。
+         左の列：今週の進み具合。右の列：今週 何に使ったか → きょうのひとこと（issue 036 の段階 3 で、左右を入れかえた。数字・チップ・棒がいちばん多い所を、目が最初に下りる左上に置くため） */-->
     <div class="top-columns">
         <div class="top-col-left">
-
-            <!--/* 今週 何に使ったか：使った科目だけ（100円単位で切り上げた額）。7科目以上は上位5科目＋その他。色はターコイズの濃淡と灰色だけ。 */-->
-            <section class="top-section top-pie-section">
-                <!--/* 見出しの右に、小さい文字で期間（せまいときだけ下に回る。issue 017 の見直し） */-->
-                <div class="top-pie-head">
-                    <h2>今週 何に使ったか</h2>
-                    <p class="top-note" th:text="|${top.weekStart.monthValue}月${top.weekStart.dayOfMonth}日（#{weekday.__${top.weekStart.dayOfWeek.value}__}）〜 ${top.weekEnd.monthValue}月${top.weekEnd.dayOfMonth}日（#{weekday.__${top.weekEnd.dayOfWeek.value}__}）|">11月8日（日）〜 11月14日（土）</p>
-                </div>
-                <p th:if="${#lists.isEmpty(top.slices)}">今週はまだ使っていません</p>
-                <div class="top-pie-box" th:unless="${#lists.isEmpty(top.slices)}">
-                    <div class="top-pie" role="img" aria-label="今週 何に使ったかの円グラフ。科目ごとの金額と割合は、下の一覧にあります"
-                         th:style="|background: conic-gradient(${top.pieStops})|">
-                        <div class="top-pie-center">
-                            <span class="top-pie-label">今週の合計</span>
-                            <strong th:text="|${#numbers.formatInteger(top.pieTotal, 1, 'COMMA')}円|">2,800円</strong>
-                        </div>
-                    </div>
-                    <!--/* 頭の行（科目・金額・割合）は出さない。読み上げ用に aria-label を付ける。判定（赤・青の金額の色、予算内の印、状態の文）は出さない（issue 024）：金額と割合だけ。判定は、隣の「今週の進み具合」のチップだけで見せる。行の背景は付けない */-->
-                    <table class="list top-pie-list table align-middle" aria-label="今週の科目ごとの金額と割合">
-                        <tbody>
-                        <tr th:each="slice : ${top.slices}">
-                            <td><span class="top-chip" th:classappend="|chart-${slice.colorNumber}|" aria-hidden="true"></span></td>
-                            <td>
-                                <span th:text="${slice.name}">食費</span>
-                                <span class="top-note" th:if="${slice.mergedCount > 1}" th:text="|（${slice.mergedCount}科目）|">（2科目）</span>
-                            </td>
-                            <td class="num" th:text="|${#numbers.formatInteger(slice.amount, 1, 'COMMA')}円|">1,200円</td>
-                            <td class="num" th:text="|${slice.percent}%|">24%</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <p class="top-note top-pie-note">金額は 100円単位で切り上げ。今週まだ使っていない科目は出ません。</p>
-            </section>
-
-            <!--/* きょうのひとこと：左の列の、円グラフの下。暦のひとこと + グラフへのひとこと。文はアプリの中のファイルの文。style 属性は使わない（設計書 5.12、7.5） */-->
-            <th:block th:replace="~{top/hitokoto :: frame(${top.hitokoto})}"></th:block>
-
-        </div>
-        <div class="top-col-right">
 
             <!--/* 今週の進み具合：いちばん上に合計の行、そのあと科目の登録順に全科目。1科目が2行（1行目：科目名・状態の短い文・実績 / 週の予算、2行目：棒と「今日」の線）。
                  状態は、予実比較と同じ決まり（週の予算と切り上げた実績で判定済み）のチップ（予算超え・使い残し・予算内）で、科目名の横に出す（issue 024）。予算超えは金額つき。週の予算が未設定の科目は、チップなしで、金額の所に「未設定」だけ（issue 021 で「予算なし」の文字をなくした）。行の色・背景はない。 */-->
@@ -149,6 +109,46 @@
                 </ul>
                 <p class="legend">チップ：予算超え（赤）／使い残し（青。週の予算の1/3以下）／予算内（週の予算の1/3を超え、週の予算以下）／点線：今日／実線：予算</p>
             </section>
+
+        </div>
+        <div class="top-col-right">
+
+            <!--/* 今週 何に使ったか：使った科目だけ（100円単位で切り上げた額）。7科目以上は上位5科目＋その他。色はターコイズの濃淡と灰色だけ。 */-->
+            <section class="top-section top-pie-section">
+                <!--/* 見出しの右に、小さい文字で期間（せまいときだけ下に回る。issue 017 の見直し） */-->
+                <div class="top-pie-head">
+                    <h2>今週 何に使ったか</h2>
+                    <p class="top-note" th:text="|${top.weekStart.monthValue}月${top.weekStart.dayOfMonth}日（#{weekday.__${top.weekStart.dayOfWeek.value}__}）〜 ${top.weekEnd.monthValue}月${top.weekEnd.dayOfMonth}日（#{weekday.__${top.weekEnd.dayOfWeek.value}__}）|">11月8日（日）〜 11月14日（土）</p>
+                </div>
+                <p th:if="${#lists.isEmpty(top.slices)}">今週はまだ使っていません</p>
+                <div class="top-pie-box" th:unless="${#lists.isEmpty(top.slices)}">
+                    <div class="top-pie" role="img" aria-label="今週 何に使ったかの円グラフ。科目ごとの金額と割合は、下の一覧にあります"
+                         th:style="|background: conic-gradient(${top.pieStops})|">
+                        <div class="top-pie-center">
+                            <span class="top-pie-label">今週の合計</span>
+                            <strong th:text="|${#numbers.formatInteger(top.pieTotal, 1, 'COMMA')}円|">2,800円</strong>
+                        </div>
+                    </div>
+                    <!--/* 頭の行（科目・金額・割合）は出さない。読み上げ用に aria-label を付ける。判定（赤・青の金額の色、予算内の印、状態の文）は出さない（issue 024）：金額と割合だけ。判定は、左の列の「今週の進み具合」のチップだけで見せる。行の背景は付けない */-->
+                    <table class="list top-pie-list table align-middle" aria-label="今週の科目ごとの金額と割合">
+                        <tbody>
+                        <tr th:each="slice : ${top.slices}">
+                            <td><span class="top-chip" th:classappend="|chart-${slice.colorNumber}|" aria-hidden="true"></span></td>
+                            <td>
+                                <span th:text="${slice.name}">食費</span>
+                                <span class="top-note" th:if="${slice.mergedCount > 1}" th:text="|（${slice.mergedCount}科目）|">（2科目）</span>
+                            </td>
+                            <td class="num" th:text="|${#numbers.formatInteger(slice.amount, 1, 'COMMA')}円|">1,200円</td>
+                            <td class="num" th:text="|${slice.percent}%|">24%</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="top-note top-pie-note">金額は 100円単位で切り上げ。今週まだ使っていない科目は出ません。</p>
+            </section>
+
+            <!--/* きょうのひとこと：右の列の、円グラフの下。暦のひとこと + グラフへのひとこと。文はアプリの中のファイルの文。style 属性は使わない（設計書 5.12、7.5） */-->
+            <th:block th:replace="~{top/hitokoto :: frame(${top.hitokoto})}"></th:block>
 
         </div>
     </div>

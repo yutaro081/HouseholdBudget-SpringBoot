@@ -149,8 +149,8 @@ class TopLayoutTest {
 				.andReturn().getResponse().getContentAsString();
 	}
 
-	/** 左右の列の中身を取り出す */
-	private static String leftColumn(String body) {
+	/** 左の列（広い列）の中身：今週の進み具合（issue 036 の段階 3 で、右の列から移した） */
+	private static String progressColumn(String body) {
 		int left = body.indexOf("top-col-left");
 		int right = body.indexOf("top-col-right");
 		assertThat(left).as("左の列がある").isGreaterThanOrEqualTo(0);
@@ -158,10 +158,11 @@ class TopLayoutTest {
 		return body.substring(left, right);
 	}
 
-	private static String rightColumn(String body) {
+	/** 右の列（470px）の中身：今週 何に使ったか（円グラフ）ときょうのひとこと（issue 036 の段階 3 で、左の列から移した） */
+	private static String pieColumn(String body) {
 		int right = body.indexOf("top-col-right");
 		assertThat(right).as("右の列がある").isGreaterThanOrEqualTo(0);
-		return body.substring(right);
+		return body.substring(right, body.indexOf("</main>", right));
 	}
 
 	// ---- 本体の幅・見出しの行 ----
@@ -272,19 +273,23 @@ class TopLayoutTest {
 	// ---- 2 列 ----
 
 	@Test
-	void theTwoColumnsKeepTheOrderPieThenHitokotoThenProgress() throws Exception {
+	void theTwoColumnsKeepTheOrderProgressThenPieThenHitokoto() throws Exception {
 		Owner a = createOwner("toplay09");
 		Category food = category(a, "食費", 30_000);
 		spend(a, food, SUNDAY, 1_234);
 
 		String body = topBody(a);
 
+		// issue 036 の段階 3：左の列（広い列）に今週の進み具合、右の列（470px）に円グラフ → きょうのひとこと。HTML の順も同じ（せまい画面では、この順に縦に並ぶ）
 		assertThat(body).contains("top-columns");
-		String left = leftColumn(body);
-		String right = rightColumn(body);
-		assertThat(left).contains("今週 何に使ったか", "きょうのひとこと").doesNotContain("今週の進み具合");
-		assertThat(left.indexOf("今週 何に使ったか")).isLessThan(left.indexOf("きょうのひとこと"));
-		assertThat(right).contains("今週の進み具合").doesNotContain("きょうのひとこと").doesNotContain("今週 何に使ったか");
+		String left = progressColumn(body);
+		String right = pieColumn(body);
+		assertThat(left).contains("今週の進み具合").doesNotContain("きょうのひとこと").doesNotContain("今週 何に使ったか");
+		assertThat(right).contains("今週 何に使ったか", "きょうのひとこと").doesNotContain("今週の進み具合");
+		assertThat(right.indexOf("今週 何に使ったか")).isLessThan(right.indexOf("きょうのひとこと"));
+		assertThat(body.indexOf("今週の進み具合")).as("HTML の順：進み具合 → 円グラフ → ひとこと")
+				.isLessThan(body.indexOf("今週 何に使ったか"));
+		assertThat(body.indexOf("今週 何に使ったか")).isLessThan(body.indexOf("きょうのひとこと</h2>"));
 		assertThat(body.indexOf("この季節に使った合計")).isLessThan(body.indexOf("top-columns"));
 	}
 
@@ -294,12 +299,12 @@ class TopLayoutTest {
 		Category food = category(a, "食費", 30_000);
 		spend(a, food, SUNDAY, 1_234);
 
-		String left = leftColumn(topBody(a));
+		String pie = pieColumn(topBody(a));
 
-		assertThat(left).contains("11月8日（日）〜 11月14日（土）");
-		assertThat(left).contains("今週の合計", "1,300円", "食費");
-		assertThat(left).contains("金額は 100円単位で切り上げ。今週まだ使っていない科目は出ません。");
-		assertThat(left).contains("conic-gradient(");
+		assertThat(pie).contains("11月8日（日）〜 11月14日（土）");
+		assertThat(pie).contains("今週の合計", "1,300円", "食費");
+		assertThat(pie).contains("金額は 100円単位で切り上げ。今週まだ使っていない科目は出ません。");
+		assertThat(pie).contains("conic-gradient(");
 	}
 
 	@Test
@@ -307,9 +312,9 @@ class TopLayoutTest {
 		Owner a = createOwner("toplay11");
 		category(a, "食費", 30_000);
 
-		String left = leftColumn(topBody(a));
+		String pie = pieColumn(topBody(a));
 
-		assertThat(left).contains("今週はまだ使っていません").doesNotContain("conic-gradient(");
+		assertThat(pie).contains("今週はまだ使っていません").doesNotContain("conic-gradient(");
 	}
 
 	// ---- 今週の進み具合 ----
@@ -321,17 +326,17 @@ class TopLayoutTest {
 		category(a, "交通費", 30_000);
 		spend(a, food, SUNDAY, 1_234);
 
-		String right = rightColumn(topBody(a));
+		String progress = progressColumn(topBody(a));
 
-		assertThat(right).contains("<ul class=\"top-weeks");
-		assertThat(right).doesNotContain("<table");
-		assertThat(right).contains("点線は『今日』（週の 1 日目）").doesNotContain("縦の線は『今日』");
-		assertThat(right).contains("週の予算＝今日が入っている季節の予算 ÷ 13（100円単位で切り上げ）");
-		int total = right.indexOf("top-week-total");
+		assertThat(progress).contains("<ul class=\"top-weeks");
+		assertThat(progress).doesNotContain("<table");
+		assertThat(progress).contains("点線は『今日』（週の 1 日目）").doesNotContain("縦の線は『今日』");
+		assertThat(progress).contains("週の予算＝今日が入っている季節の予算 ÷ 13（100円単位で切り上げ）");
+		int total = progress.indexOf("top-week-total");
 		assertThat(total).isGreaterThanOrEqualTo(0);
-		assertThat(total).isLessThan(right.indexOf(">食費<"));          // 科目の行の名前（今週のひとことの文は、メーターの上に移ったので、名前の形で探す）
-		assertThat(right.indexOf(">食費<")).isLessThan(right.indexOf(">交通費<"));
-		assertThat(right).contains("1,300円", "2,400円", "合計");
+		assertThat(total).isLessThan(progress.indexOf(">食費<"));          // 科目の行の名前（今週のひとことの文は、メーターの上に移ったので、名前の形で探す）
+		assertThat(progress.indexOf(">食費<")).isLessThan(progress.indexOf(">交通費<"));
+		assertThat(progress).contains("1,300円", "2,400円", "合計");
 	}
 
 	/**
@@ -348,19 +353,19 @@ class TopLayoutTest {
 		spend(a, over, SUNDAY, 2_401);       // 2,500 > 2,400 → 100 円超え
 		spend(a, within, SUNDAY, 2_000);
 
-		String right = rightColumn(topBody(a));
+		String progress = progressColumn(topBody(a));
 
-		assertThat(right).contains("<span class=\"chip chip-over\">予算超え ＋100円</span>", "<span class=\"chip chip-low\">使い残し</span>", "chip chip-within");
-		assertThat(right).doesNotContain("week-over", "week-low", "week-within", "💮", "visually-hidden", "赤：", "青：", "オーバー", "予算を超えています");
-		int row = right.indexOf(">超過<");
+		assertThat(progress).contains("<span class=\"chip chip-over\">予算超え ＋100円</span>", "<span class=\"chip chip-low\">使い残し</span>", "chip chip-within");
+		assertThat(progress).doesNotContain("week-over", "week-low", "week-within", "💮", "visually-hidden", "赤：", "青：", "オーバー", "予算を超えています");
+		int row = progress.indexOf(">超過<");
 		assertThat(row).isGreaterThanOrEqualTo(0);
-		assertThat(row).as("科目名の横（名前のあと）").isLessThan(right.indexOf("chip-over", row));
-		assertThat(right.indexOf("chip-over", row)).as("金額（実績 / 週の予算）より前").isLessThan(right.indexOf("2,500円", row));
-		int unset = right.indexOf(">設定なし<");
+		assertThat(row).as("科目名の横（名前のあと）").isLessThan(progress.indexOf("chip-over", row));
+		assertThat(progress.indexOf("chip-over", row)).as("金額（実績 / 週の予算）より前").isLessThan(progress.indexOf("2,500円", row));
+		int unset = progress.indexOf(">設定なし<");
 		assertThat(unset).isGreaterThanOrEqualTo(0);
-		assertThat(right.substring(unset, right.indexOf("</li>", unset))).as("予算が未設定の科目は、チップなし。金額の所の「/ 未設定」だけ")
+		assertThat(progress.substring(unset, progress.indexOf("</li>", unset))).as("予算が未設定の科目は、チップなし。金額の所の「/ 未設定」だけ")
 				.containsPattern("円</span>\\s*/\\s*<span>未設定</span>").doesNotContain("予算なし", "chip-");
-		assertThat(right).as("「予算なし」の文字は、どの行にも出ない").doesNotContain("予算なし");
+		assertThat(progress).as("「予算なし」の文字は、どの行にも出ない").doesNotContain("予算なし");
 	}
 
 	/** 合計の行も、同じチップ（予算超えは金額つき）。注記は、チップの言葉に変わった */
@@ -369,12 +374,12 @@ class TopLayoutTest {
 		Owner a = createOwner("toplay14");
 		spend(a, category(a, "食費", 30_000), SUNDAY, 3_000);        // 3,000 > 2,400 → 600 円超え
 
-		String right = rightColumn(topBody(a));
-		String total = right.substring(right.indexOf("top-week-total"), right.indexOf("top-week-separator"));
+		String progress = progressColumn(topBody(a));
+		String total = progress.substring(progress.indexOf("top-week-total"), progress.indexOf("top-week-separator"));
 
 		assertThat(total).contains("<span class=\"chip chip-over\">予算超え ＋600円</span>");
-		assertThat(right).contains("チップ：予算超え（赤）／使い残し（青。週の予算の1/3以下）／予算内（週の予算の1/3を超え、週の予算以下）／点線：今日／実線：予算");
-		assertThat(right).doesNotContain("赤：週の予算を超過", "💮");
+		assertThat(progress).contains("チップ：予算超え（赤）／使い残し（青。週の予算の1/3以下）／予算内（週の予算の1/3を超え、週の予算以下）／点線：今日／実線：予算");
+		assertThat(progress).doesNotContain("赤：週の予算を超過", "💮");
 	}
 
 	/** issue 021：どの科目にも週の予算がないときは、合計の行も、チップなしで「/ 未設定」だけ。「予算なし」の文字は出さない */
@@ -383,11 +388,11 @@ class TopLayoutTest {
 		Owner a = createOwner("toplay40");
 		spend(a, category(a, "食費", null), SUNDAY, 1_000);
 
-		String right = rightColumn(topBody(a));
-		String total = right.substring(right.indexOf("top-week-total"), right.indexOf("top-week-separator"));
+		String progress = progressColumn(topBody(a));
+		String total = progress.substring(progress.indexOf("top-week-total"), progress.indexOf("top-week-separator"));
 
 		assertThat(total).containsPattern("1,000円</span>\\s*/\\s*<span>未設定</span>").doesNotContain("予算なし", "chip-");
-		assertThat(right).doesNotContain("予算なし");
+		assertThat(progress).doesNotContain("予算なし");
 	}
 
 	// ---- 科目が 0 件 ----
@@ -444,10 +449,10 @@ class TopLayoutTest {
 
 	/** 円グラフの一覧の表（頭の行なし）を取り出す */
 	private static String pieTable(String body) {
-		String left = leftColumn(body);
-		int start = left.indexOf("<table");
+		String pie = pieColumn(body);
+		int start = pie.indexOf("<table");
 		assertThat(start).as("一覧の表がある").isGreaterThanOrEqualTo(0);
-		return left.substring(start, left.indexOf("</table>", start));
+		return pie.substring(start, pie.indexOf("</table>", start));
 	}
 
 	/** 一覧の 1 行（科目名を含む <tr> から </tr> まで） */
@@ -465,9 +470,9 @@ class TopLayoutTest {
 		spend(a, category(a, "食費", 30_000), SUNDAY, 1_234);
 
 		String body = topBody(a);
-		String left = leftColumn(body);
+		String pie = pieColumn(body);
 
-		assertThat(left).containsPattern("<div class=\"top-pie-head\">\\s*<h2>今週 何に使ったか</h2>\\s*<p class=\"top-note\">11月8日（日）〜 11月14日（土）</p>\\s*</div>");
+		assertThat(pie).containsPattern("<div class=\"top-pie-head\">\\s*<h2>今週 何に使ったか</h2>\\s*<p class=\"top-note\">11月8日（日）〜 11月14日（土）</p>\\s*</div>");
 		String table = pieTable(body);
 		assertThat(table).doesNotContain("<thead", "<th", "visually-hidden\">色");
 		assertThat(table).as("頭の行の代わりに、読み上げ用の名前").contains("aria-label=\"今週の科目ごとの金額と割合\"");
@@ -478,10 +483,10 @@ class TopLayoutTest {
 		Owner a = createOwner("toplay31");
 		category(a, "食費", 30_000);
 
-		String left = leftColumn(topBody(a));
+		String pie = pieColumn(topBody(a));
 
-		assertThat(left).containsPattern("<div class=\"top-pie-head\">\\s*<h2>今週 何に使ったか</h2>");
-		assertThat(left).contains("今週はまだ使っていません").doesNotContain("<table");
+		assertThat(pie).containsPattern("<div class=\"top-pie-head\">\\s*<h2>今週 何に使ったか</h2>");
+		assertThat(pie).contains("今週はまだ使っていません").doesNotContain("<table");
 	}
 
 	/** 円グラフの一覧には、判定を出さない（issue 024）：赤・青の金額の色、予算内のチップ・💮、状態の文はない。金額と割合だけ。判定は、隣の「今週の進み具合」のチップだけ */
@@ -501,7 +506,7 @@ class TopLayoutTest {
 		assertThat(pieRow(body, "食費")).contains("<td class=\"num\">4,200円</td>", "<td class=\"num\">");
 		assertThat(pieRow(body, "雑費")).contains("<td class=\"num\">2,000円</td>");
 		assertThat(pieTable(body)).as("判定は、右の「今週の進み具合」のチップにある").doesNotContain("予算超え", "使い残し");
-		assertThat(rightColumn(body)).contains("chip-over", "chip-low", "chip-within");
+		assertThat(progressColumn(body)).contains("chip-over", "chip-low", "chip-within");
 	}
 
 	@Test

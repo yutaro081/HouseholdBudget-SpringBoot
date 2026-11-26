@@ -60,13 +60,25 @@ class LayoutStyleSheetTest {
 	}
 
 	@Test
-	void twoColumnsStartAt992pxWithAFixed470pxLeftColumn() throws Exception {
+	void twoColumnsStartAt992pxWithAWideLeftColumnAndAFixed470pxRightColumn() throws Exception {
 		String css = css();
 
 		assertThat(rule(css, ".top-columns")).as("せまいときは 1 列").contains("grid-template-columns: 1fr");
 		List<String> blocks = mediaBlocks(css, "(min-width: 992px)");
 		String twoColumns = blocks.stream().filter(b -> b.contains(".top-columns")).findFirst().orElse("");
-		assertThat(twoColumns).as("992px 以上で 2 列").contains("grid-template-columns: 470px minmax(0, 1fr)");
+		// issue 036 の段階 3：左が今週の進み具合（広い列）、右が円グラフときょうのひとこと（470px）
+		assertThat(twoColumns).as("992px 以上で 2 列").contains("grid-template-columns: minmax(0, 1fr) 470px");
+	}
+
+	/** トップの規則では、CSS の order で見た目の順を入れかえない（せまい画面でも、HTML の順に並ぶ。issue 036 の段階 3） */
+	@Test
+	void topRulesDoNotReorderWithOrder() throws Exception {
+		Matcher m = Pattern.compile("([^{}]*)\\{([^{}]*)\\}").matcher(css());
+		while (m.find()) {
+			if (m.group(1).contains(".top-")) {
+				assertThat(m.group(2)).as("規則 %s", m.group(1).strip()).doesNotContainPattern("(^|[;\\s])order\\s*:");
+			}
+		}
 	}
 
 	/**

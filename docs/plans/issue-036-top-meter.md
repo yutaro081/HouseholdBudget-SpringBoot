@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 036](../issues/036-トップとメーター.md)（メーターを全部赤に、季節のメーターを見出しの右に、列の入れかえ、強調と凡例を減らす）を進めるための手順書です。
 
-> **状態（2026年11月26日）**：◐ **段階 2 まで済んだ**〔段階 1 はコミット済み〕。予算を超えたら棒の全体を赤にし、メーターの 2 本の線に白い縁を付けた〔段階 1〕。予算が 0 円のときは、棒も線も出さない〔段階 2〕。`.\mvnw clean test` は 3,063 件成功。次は段階 3〔左右の列の入れかえ〕。
+> **状態（2026年11月26日）**：◐ **段階 3 まで済んだ**〔段階 2 はコミット済み〕。予算を超えたら棒の全体を赤にし、メーターの 2 本の線に白い縁を付けた〔段階 1〕。予算が 0 円のときは、棒も線も出さない〔段階 2〕。左の列に今週の進み具合、右の列に円グラフときょうのひとことを置いた〔段階 3〕。`.\mvnw clean test` は 3,064 件成功。次は段階 4〔予算の線の文字に金額〕。
 
 - ブランチ：`feature/issue-036-top-meter`。秘密情報：パスワード・接続先の値は、どこにも書かない。
 - 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから直す〕。コミットと push は本人。
@@ -186,10 +186,11 @@
 
 - 2026年11月25日：調べもの〔2 章〕。本人が決まったこと 1〜17 を決めた。
 - 2026年11月25日：**段階 0 の途中**：issue とこの手順書を作った。issue 017・020・024 の文書と手順書の、今回変わる決まりの所に「issue 036 で変えた」の 1 行を足した。要件定義書は、まだ変えていない〔直す前と後の案を報告した〕。
-- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、12 章の 036-後-2 を直した。
+- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、13 章の 036-後-2 を直した。
 
 - 2026年11月25日：**段階 1 を行った**〔10 章〕。
 - 2026年11月26日：**段階 2 を行った**〔11 章〕。
+- 2026年11月26日：**段階 3 を行った**〔12 章〕。
 
 ## 10. 段階 1 の記録〔2026年11月25日〕
 
@@ -225,7 +226,25 @@
 
 - 戻したあと、`.\mvnw clean test` を全体でもう 1 回流した：3,063 件成功。
 
-## 12. 後回し
+## 12. 段階 3 の記録〔2026年11月26日〕
+
+- **作った・直した**：`top/index.html` の 2 列の中身を入れかえた〔左の列 `top-col-left` に今週の進み具合、右の列 `top-col-right` に今週 何に使ったか → きょうのひとこと。クラス名はそのまま〕。HTML の順も入れかえたので、せまい画面では、見出し → 今週の進み具合 → 円グラフ → きょうのひとこと〔CSS の `order` は使わない〕。`style.css` の `.top-columns`〔992px 以上〕を `grid-template-columns: minmax(0, 1fr) 470px` にした〔列の間の余白は今のまま〕。古い注釈〔本体の幅の「左 440px」、2 列の部分、円グラフの「左の列（470px）」〕を直した。ほかのもの〔見出しの行、季節のカード、凡例、注記、ひとことの中身〕は変えていない。
+- **文書**：設計書 2.3〔「今週 何に使ったか」・「きょうのひとこと」・「今週の進み具合」の置き場所、レイアウト〕、`docs/features.md`〔トップの説明に、広い画面とせまい画面の並び〕。
+- **テスト**：`TopLayoutTest` の手伝いのメソッドを、中身の名前にした〔`leftColumn` → `pieColumn`〔右の列〕、`rightColumn` → `progressColumn`〔左の列〕。`pieColumn` は `</main>` までに区切った。呼んでいる 12 か所〔順のテストの 2 か所を含む〕の、変数の名前 `left`／`right` も `pie`／`progress` に直した〕。名前と中身が合わなくなったテストは、名前も直した：`TopLayoutTest.theTwoColumnsKeepTheOrderPieThenHitokotoThenProgress` → `…ProgressThenPieThenHitokoto`、`LayoutStyleSheetTest.twoColumnsStartAt992pxWithAFixed470pxLeftColumn` → `…WithAWideLeftColumnAndAFixed470pxRightColumn`、`TopHitokotoControllerTest.theFrameIsBetweenThePieAndTheWeeklyMeters` → `theFrameComesAfterThePieAndTheWeeklyMetersComeFirst`。`MeterMarkupTest` の `weeks()` は、今週の進み具合の `</section>` までに区切った。`TopStyleSheetTest` の注釈〔円グラフは「左の列（470px）」〕も直した。
+- **テストが先**：テストを先に書いて `.\mvnw clean test` を流すと、13 件が落ちた〔失敗 11・エラー 2。`TopLayoutTest` 11、`TopHitokotoControllerTest` 1、`LayoutStyleSheetTest` 1〕。
+- **テストの件数**：3,063 → **3,064 件**〔+1〕。`LayoutStyleSheetTest` 18 → 19〔+1：`topRulesDoNotReorderWithOrder`〕。ほかは、名前と中身を直しただけで件数は同じ。
+- **わざと壊す確かめ**：
+
+| 壊したこと | 落ちたテスト | 戻した |
+|---|---|---|
+| HTML を元の順〔円グラフ → ひとこと → 進み具合〕に戻す | `TopLayoutTest` 11 件〔順のテストと、列の中身を見るテスト〕、`TopHitokotoControllerTest.theFrameComesAfter…` | ☑〔戻したあと、ファイルの中身が元と同じことを確かめた〕 |
+| CSS を `470px minmax(0, 1fr)` に戻す | `LayoutStyleSheetTest.twoColumnsStartAt992pxWithAWideLeftColumnAndAFixed470pxRightColumn` | ☑ |
+| トップの規則〔`.top-col-left, .top-col-right`〕に `order: 2` を足す | `LayoutStyleSheetTest.topRulesDoNotReorderWithOrder` | ☑ |
+| 円グラフのカードの中に、今週のメーターのテストが見る文字〔`今日（テスト）`〕を一時的に置く | 落ちない〔`MeterMarkupTest` 19 件成功。`weeks()` は円グラフを含まない〕。比べるため、`weeks()` を前の形〔ページの最後まで〕に一時的に戻すと、`theWeeklyMetersHaveNoTextAndTheLegendExplainsTheLines` が落ちた | ☑〔両方戻した〕 |
+
+- 戻したあと、`.\mvnw clean test` を全体でもう 1 回流した：3,064 件成功。
+
+## 13. 後回し
 
 | 番号 | 内容 | いつ |
 |---|---|---|
