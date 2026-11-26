@@ -12,6 +12,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yutaro081.householdbudget.domain.BudgetColor;
+import io.github.yutaro081.householdbudget.domain.LandingForecast;
+import io.github.yutaro081.householdbudget.domain.MeterScale;
+import io.github.yutaro081.householdbudget.domain.PeriodProgress;
 import io.github.yutaro081.householdbudget.domain.PieSlices;
 import io.github.yutaro081.householdbudget.domain.Season;
 import io.github.yutaro081.householdbudget.domain.SeasonPeriod;
@@ -257,9 +260,10 @@ class TopServiceTest {
 		assertThat(row.budget()).isEqualTo(1_000L);                // 冬の予算
 		assertThat(row.actual()).isEqualTo(1_500L);                // 秋の取引も入る
 		assertThat(row.color()).isEqualTo(BudgetColor.RED);
-		// 季節のメーターは今の季節（冬）だけ
-		assertThat(onWednesday.seasonActual()).isEqualTo(500L);
+		// 季節のメーターは今の季節（冬）だけ：冬の 500 円 ÷ 冬の予算 13,000 円。秋の 1,000 円が入ると、使った割合は 12%、棒は 80 になる（issue 036 の段階 5-2 で、画面に出ない seasonActual の代わりに、画面に出る値で確かめる）
 		assertThat(onWednesday.seasonBudget()).isEqualTo(13_000L);
+		assertThat(onWednesday.seasonUsedPercent()).isEqualTo(4);               // 500 ÷ 13,000 ＝ 3.8% → 4%
+		assertThat(onWednesday.seasonMeter().barPermille()).isEqualTo(26);      // 500 × 700 ÷ 13,000 ＝ 26.9 → 26
 
 		TopView onMonday = top(a, LocalDate.of(2026, 11, 30));     // 同じ週の月曜。今日は秋
 		assertThat(onMonday.rows().get(0).budget()).isEqualTo(2_400L);   // 日付が変わると、週の予算も変わる
@@ -340,8 +344,9 @@ class TopServiceTest {
 		assertThat(view.total().budget()).isNull();
 		assertThat(view.total().color()).isEqualTo(BudgetColor.NONE);
 		assertThat(view.seasonBudget()).isNull();
-		assertThat(view.seasonRemaining()).isNull();
-		assertThat(view.seasonActual()).isEqualTo(150L);   // 秋の取引（切り上げない）
+		assertThat(view.seasonBudgetState()).isEqualTo(TopView.SeasonBudgetState.UNSET);
+		assertThat(view.seasonUsedPercent()).isNull();
+		assertThat(view.seasonMeter().shown()).as("季節のメーターは出さない").isFalse();
 	}
 
 	// ---- 季節のメーター ----
@@ -358,8 +363,9 @@ class TopServiceTest {
 
 		assertThat(view.season()).isEqualTo(AUTUMN_2026);
 		assertThat(view.seasonBudget()).isEqualTo(comparison.total().budget()).isEqualTo(90_000L);
-		assertThat(view.seasonActual()).isEqualTo(comparison.total().actual()).isEqualTo(19_134L);   // 切り上げない
-		assertThat(view.seasonRemaining()).isEqualTo(comparison.total().difference()).isEqualTo(70_866L);
+		// 画面に出る値（使った割合・棒）が、予実比較の合計行の予算・実績から求めた値と同じ（issue 036 の段階 5-2：seasonActual・seasonRemaining は画面に出ないので消した）
+		assertThat(view.seasonUsedPercent()).isEqualTo(PeriodProgress.usedPercent(comparison.total().budget(), comparison.total().actual())).isEqualTo(21);   // 19,134 ÷ 90,000
+		assertThat(view.seasonMeter()).isEqualTo(MeterScale.of(comparison.total().budget(), comparison.total().actual(), PeriodProgress.seasonElapsedPermille(AUTUMN_2026, SUNDAY)));
 		// issue 020：予算（100％）は棒の 70％（700）の位置。縮尺は MeterScale
 		assertThat(view.seasonMeter().barPermille()).isEqualTo(148);   // 19,134 ÷ 90,000 × 0.7（212 × 0.7）
 		assertThat(view.seasonMeter().todayPermille()).isEqualTo(530);    // 91 日のうち 69 日目（758）× 0.7
@@ -367,7 +373,7 @@ class TopServiceTest {
 	}
 
 	@Test
-	void overBudgetSeasonFillsTheBarWithTheRedPartAndTheRemainingIsNegative() {
+	void overBudgetSeasonFillsTheWholeBarRedAndTheUsedPercentGoesPast100() {
 		Owner a = createOwner("toptest10");
 		Category food = category(a, "食費");
 		budget(a, food, AUTUMN_2026, 1_000);
@@ -378,7 +384,7 @@ class TopServiceTest {
 		assertThat(view.seasonMeter().barPermille()).as("150％ → 1050 → 右端（1000）で止まる").isEqualTo(1000);
 		assertThat(view.seasonMeter().over()).as("超えたので、棒の全体が赤（issue 036）").isTrue();
 		assertThat(view.seasonMeter().overflowPercent()).isEqualTo(50);
-		assertThat(view.seasonRemaining()).isEqualTo(-500L);
+		assertThat(view.seasonUsedPercent()).isEqualTo(150);
 	}
 
 	@Test
@@ -481,6 +487,26 @@ class TopServiceTest {
 		assertThat(view.slices().get(5).mergedCount()).isEqualTo(3);
 	}
 
+	// ---- 季節の予算の状態（issue 036 の段階 5-2）：未設定・0 円・それ以外を、Service の 1 か所で決める ----
+
+	@Test
+	void seasonBudgetStateIsUnsetZeroOrSet() {
+		Owner unset = createOwner("toptest95");
+		category(unset, "食費");
+		assertThat(top(unset, SUNDAY).seasonBudgetState()).isEqualTo(TopView.SeasonBudgetState.UNSET);
+
+		Owner zero = createOwner("toptest96");
+		Category z = category(zero, "食費");
+		budget(zero, z, AUTUMN_2026, 0);
+		spend(zero, z, SUNDAY, 500);
+		assertThat(top(zero, SUNDAY).seasonBudgetState()).as("使っていても 0 円").isEqualTo(TopView.SeasonBudgetState.ZERO);
+
+		Owner set = createOwner("toptest97");
+		Category s1 = category(set, "食費");
+		budget(set, s1, AUTUMN_2026, 1);
+		assertThat(top(set, SUNDAY).seasonBudgetState()).as("1 円でも、予算がある").isEqualTo(TopView.SeasonBudgetState.SET);
+	}
+
 	// ---- 他の人のデータ ----
 
 	@Test
@@ -493,15 +519,28 @@ class TopServiceTest {
 		budget(b, bFood, AUTUMN_2026, 99_000);
 		spend(a, aFood, SUNDAY, 100);
 		spend(b, bFood, SUNDAY, 50_000);
+		// issue 036 の段階 5-2：B の取引を、A の科目の ID で 1 件入れる（DB の外部キーは科目の ID だけなので、入れられる）。
+		// 科目の ID で集めるだけでは混ざってしまう形にして、検索の user_id の絞りが外れたら、必ず A の値が変わるようにする
+		spend(b, aFood, SUNDAY, 7_000);
 
 		TopView view = top(a, SUNDAY);
 
 		assertThat(view.rows()).extracting(WeekRow::categoryName).containsExactly("食費");
+		assertThat(view.rows().get(0).actual()).as("今週の行：自分の 100 円だけ（B の 7,000 円が混ざると 7,100 円）").isEqualTo(100L);
 		assertThat(view.total().actual()).isEqualTo(100L);
 		assertThat(view.total().budget()).isEqualTo(2_400L);
 		assertThat(view.seasonBudget()).isEqualTo(30_000L);
-		assertThat(view.seasonActual()).isEqualTo(100L);
+		// 季節の実績（issue 036 の段階 5-2：画面に出ない seasonActual の代わりに、画面に出る値で確かめる）。自分の 100 円 ÷ 予算 30,000 円。
+		// B の 50,000 円が混ざると、棒は 1000（右端で止まる）・over・「+67%」、使った割合は 167% になるので、必ず違う値になる
+		assertThat(view.seasonMeter().barPermille()).isEqualTo(2);              // 100 × 700 ÷ 30,000 ＝ 2.3 → 2
+		assertThat(view.seasonMeter().over()).isFalse();
+		assertThat(view.seasonMeter().overflowPercent()).isNull();
+		assertThat(view.seasonUsedPercent()).isZero();                          // 100 ÷ 30,000 ＝ 0.3% → 0%
+		// 見込み（季節の実績から作る）も、自分の 100 円と予算 30,000 円だけから求めた値と同じ（数え始めの日も、自分の取引だけで決まる）
+		assertThat(view.landingAmount()).isEqualTo(LandingForecast.of(30_000L, 100L, AUTUMN_2026, SUNDAY,
+				comparisonService.countingStart(a.id(), AUTUMN_2026, SUNDAY)).orElseThrow().amount());
 		assertThat(view.slices()).extracting(s -> s.name()).containsExactly("食費");
+		assertThat(view.pieTotal()).as("円グラフの合計も、自分の 100 円だけ").isEqualTo(100L);
 	}
 
 	// ---- issue 017：見出しの行、季節のメーターの %、状態の短い文 ----
@@ -513,10 +552,9 @@ class TopServiceTest {
 
 		TopView view = top(a, SUNDAY);
 
-		assertThat(view.today()).isEqualTo(SUNDAY);
+		// issue 036 の段階 5-1・5-2：「今日は ○月○日（季節の終わりまで、あと ○ 日）」をなくしたので、today・seasonDaysLeft は TopView にない
 		assertThat(view.seasonFirstMonth()).isEqualTo(9);
 		assertThat(view.seasonLastMonth()).isEqualTo(11);
-		assertThat(view.seasonDaysLeft()).isEqualTo(23);
 		assertThat(view.seasonElapsedPercent()).isEqualTo(76);
 	}
 
@@ -531,7 +569,6 @@ class TopServiceTest {
 		assertThat(december.seasonFirstMonth()).isEqualTo(12);
 		assertThat(december.seasonLastMonth()).isEqualTo(2);
 		assertThat(february.season()).isEqualTo(WINTER_2026);
-		assertThat(february.seasonDaysLeft()).isEqualTo(1);
 		assertThat(february.seasonElapsedPercent()).isEqualTo(100);
 	}
 
@@ -653,7 +690,7 @@ class TopServiceTest {
 
 		// 予算 100,000、実績 81,000：（81,000 × 91 × 113 ＋ 100,000 × 484）÷ 8,281 ＝ 106,427.12… → 106,500
 		assertThat(view.seasonBudget()).isEqualTo(100_000L);
-		assertThat(view.seasonActual()).isEqualTo(81_000L);
+		assertThat(view.seasonUsedPercent()).as("実績 81,000 円（予算がない科目の 5,000 円も入る。入らなければ 76%）").isEqualTo(81);
 		assertThat(view.landingAmount()).isEqualTo(106_500L);
 		assertThat(view.landingPercent()).isEqualTo(107);
 	}
@@ -717,7 +754,8 @@ class TopServiceTest {
 		TopView view = top(a, SUNDAY);
 
 		// 実績 500,000,000、予算 3,000,000、D ＝ 91、L ＝ 22：（5 億 × 91 × 113 ＋ 300 万 × 484）÷ 8,281 ＝ 621,054,462.02… → 切り上げて 621,054,500 円
-		assertThat(view.seasonActual()).isEqualTo(500_000_000L);
+		assertThat(view.seasonUsedPercent()).isEqualTo(16_667);         // 500,000,000 ÷ 3,000,000 ＝ 16,666.7% → 16,667%
+		assertThat(view.seasonMeter().overflowPercent()).isEqualTo(16_567);   // （5 億 − 300 万）÷ 300 万 ＝ 16,566.7% → 16,567%
 		assertThat(view.landingAmount()).isEqualTo(621_054_500L);
 		assertThat(view.landingPercent()).isEqualTo(20_702);           // 予算の約 207 倍（％は 100% をこえてもそのまま）
 	}

@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 036](../issues/036-トップとメーター.md)（メーターを全部赤に、季節のメーターを見出しの右に、列の入れかえ、強調と凡例を減らす）を進めるための手順書です。
 
-> **状態（2026年11月26日）**：◐ **段階 5-1 まで済んだ**〔段階 4 はコミット済み〕。段階 1〜4〔全部赤と白い縁、0 円は棒なし、左右の列の入れかえ、「予算 ○円」〕のあと、見出しの行と季節のメーターを 1 枚の白いカードにまとめ、「予実比較を見る」と左のまとまりをなくした〔段階 5-1〕。`TopView` の `seasonActual`・`seasonRemaining` は、まだ残っている〔段階 5-2 で消す〕。`.\mvnw clean test` は 3,067 件成功。次は段階 5-2〔値と守り〕。
+> **状態（2026年11月27日）**：◐ **段階 5-2 まで済んだ**〔段階 5-1 はコミット済み。5-2 は、相談役が差分を読んでから本人がコミットする〕。`TopView` から画面が読まなくなった値〔`seasonActual`・`seasonRemaining`・`today`・`seasonDaysLeft`〕を消し、他人のデータのテストを画面に出る値で確かめる形に直した。季節の予算が 0 円のときの文とリンクを出す。`.\mvnw clean test` は 3,072 件成功。次は段階 6〔強調をしぼる〕。
 
 - ブランチ：`feature/issue-036-top-meter`。秘密情報：パスワード・接続先の値は、どこにも書かない。
 - 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから直す〕。コミットと push は本人。
@@ -191,13 +191,14 @@
 
 - 2026年11月25日：調べもの〔2 章〕。本人が決まったこと 1〜17 を決めた。
 - 2026年11月25日：**段階 0 の途中**：issue とこの手順書を作った。issue 017・020・024 の文書と手順書の、今回変わる決まりの所に「issue 036 で変えた」の 1 行を足した。要件定義書は、まだ変えていない〔直す前と後の案を報告した〕。
-- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、15 章の 036-後-2 を直した。
+- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、16 章の 036-後-2 を直した。
 
 - 2026年11月25日：**段階 1 を行った**〔10 章〕。
 - 2026年11月26日：**段階 2 を行った**〔11 章〕。
 - 2026年11月26日：**段階 3 を行った**〔12 章〕。
 - 2026年11月26日：**段階 4 を行った**〔13 章〕。
 - 2026年11月26日：**段階 5-1 を行った**〔14 章〕。
+- 2026年11月27日：**段階 5-2 を行った**〔15 章〕。
 - 2026年11月26日：本人が、段階 7-2〔円グラフの一覧の金額に赤〕を足すことを決めた〔決まったこと 18〕。要件定義書 4.5 の 2. の直す前と後の案を報告した。同じ日に本人が承認し、**要件定義書を直した**〔6 章〕。段階 7-2 の先に書くテストの「0 円の科目は赤にしない」を、「予算 0 円で使った科目の金額は赤」に直した〔依頼文の誤り。一覧と行の判定を同じにする決まりに合わせた〕。issue 024 の文書と手順書に「issue 036 で変えた」を足した。後回しに 036-後-3 を足した。
 
 ## 10. 段階 1 の記録〔2026年11月25日〕
@@ -316,7 +317,58 @@
 - **見込みの文の上の余白の直し**〔2026年11月26日。本人の直し〕：季節のメーターの下の見込みの文〔`.top-season-pace`〕の上の余白を、`--hb-space-2` から 0 にした。理由〔本人〕：棒と文の間が空きすぎて見える。棒の下の余白〔`.top-meter` の `--hb-space-3`〕と「予算 ○円」の行〔`.top-meter-budget-label`〕は変えていない〔詰めると、予算の文字が棒にくっつくため〕。**テストが先**：`LayoutStyleSheetTest.theLandingSentenceHasNoTopMarginButTheBarKeepsItsSpaceForTheBudgetName` を足す〔見込みの文の上の余白が 0、棒の余白と「予算 ○円」の行は今のまま〕と、1 件が落ちた。余白を 0 にして通した。**わざと壊す確かめ**：余白を `--hb-space-2` に戻すと、このテストが落ちた〔戻して、CSS の中身が元と同じことを確かめた〕。テストの件数は 3,068 → **3,069 件**〔+1：`LayoutStyleSheetTest` 20 → 21〕。全体のテストを流して 3,069 件成功。
 - **本人に確かめてほしいこと**〔ブラウザ〕：トップ・取引一覧・予算設定・予実比較・取引の登録画面で、「設定」を開いたとき、中身が隠れないか。992px 以上で、h1 がカードの上下の真ん中に見えるか。
 
-## 15. 後回し
+## 15. 段階 5-2 の記録〔2026年11月27日〕
+
+**消した値と、使っていた所**〔テンプレート・ほかの Java・テストを調べてから消した〕
+
+| `TopView` の値 | 使っていた所〔消す前〕 | どうしたか |
+|---|---|---|
+| `seasonActual` | テンプレートはなし〔5-1 で外した〕。`TopServiceTest` の 6 か所 | 消した。テストは、画面に出る値に置きかえた〔下の表〕 |
+| `seasonRemaining` | テンプレートはなし〔5-1 で外した〕。`TopServiceTest` の 3 か所 | 消した |
+| `today` | テンプレートはなし〔「今日は…」は 5-1 で外した〕。`TopServiceTest.headingRowValuesForAutumn` の 1 か所 | 消した〔`AutoBudgetServiceTest` の `view.today()` は、別の入れ物 `AutoBudgetView` のもので、関係ない〕 |
+| `seasonDaysLeft` | テンプレートはなし。`TopServiceTest` の 2 か所 | 消した。計算の `PeriodProgress.seasonDaysLeft` は、自分のテスト〔`PeriodProgressTest`〕があり、見込みの説明にも出てくるので残した |
+| 残したもの | `seasonFirstMonth`・`seasonLastMonth`〔h1〕、`seasonElapsedPercent`〔「今日（○%）」と見込みの文〕、`seasonUsedPercent`〔見込みの文の 1 行目〕、`seasonBudget`〔「予算 ○円」〕、`weekDayNumber`〔「点線は『今日』（週の ○ 日目）」。段階 7 でなくす〕 | 画面が読んでいるので残した |
+
+- **足した値**：`seasonBudgetState`〔`TopView.SeasonBudgetState`：`UNSET` 未設定・`ZERO` 0 円・`SET` それ以外〕。決めるのは `SeasonBudgetState.of(予算の合計)` の 1 か所〔`TopService` が呼ぶ〕。テンプレートは `top.seasonBudgetState.name() == 'SET'` などの名前を見るだけで、数字を比べない〔チップの `color.name() == 'RED'` と同じ形〕。置き場所を `TopView` の中の enum にした理由：季節の予算の状態は、トップの画面だけが使う値で、`TopView` の値〔`seasonBudget`〕から決まるため。段階 2 の「棒を出すか」〔`MeterScale.Meter.shown`〕と同じく、値を持つ入れ物の近くに 1 か所で置いた。
+- **0 円の文**：見出しのカードの右に「今の季節の予算が 0 円です。予算の画面で設定してください」〔後ろの半分が `/budgets` へのリンク〕。棒も見込みの文も出さない。未設定の文も、テンプレートに直接書いていたので `messages.properties` に移した〔`top.season.unset`・`top.season.zero`・`top.season.budgetLink`。画面の文は前と同じ〕。CSS は、`.top-season-unset` と `.top-season-zero` で同じ規則〔余白 0〕。
+- **文書**：設計書 2.3〔見出しの行・季節のメーター・空のとき〕、4.7〔`TopView` の値の説明〕。
+
+**守りのテストの、前と後**〔`TopServiceTest.otherUsersDataIsNeverMixedIn`。A の 100 円・予算 30,000 円。B の 50,000 円・予算 99,000 円〕
+
+| 確かめること | 前 | 後 |
+|---|---|---|
+| 今週の行の科目 | A の科目だけ〔`rows` の名前〕 | 同じ |
+| 今週の行の実績 | 〔確かめていなかった〕 | **足した**：A の行の実績が 100 円 |
+| 今週の合計 | 実績 100 円、週の予算 2,400 円 | 同じ |
+| 円グラフ | A の科目の名前だけ | 同じ。**足した**：円の真ん中の合計 `pieTotal` が 100 円 |
+| 季節の予算 | `seasonBudget` が 30,000 円 | 同じ |
+| 季節の実績 | `seasonActual` が 100 円〔画面に出ない値〕 | **画面に出る値で**：棒の長さ `barPermille` が 2、`over` が false、`overflowPercent` が null、使った割合 `seasonUsedPercent` が 0%。B の 50,000 円が混ざると、棒 1000・over・「+67%」・167% になるので、必ず違う値になる |
+| 見込み | 〔このテストでは確かめていなかった。別のテスト `otherUsersDataIsNeverMixedIntoTheLanding` が確かめている〕 | **足した**：`landingAmount` が、A の 100 円と予算 30,000 円だけから求めた値と同じ |
+| テストのデータ | B の取引は、B の科目だけ | **足した**：B の取引を、A の科目の ID で 1 件〔7,000 円〕。DB の外部キーは科目の ID だけなので入れられる。科目の ID で集めるだけでは混ざる形にして、検索の `user_id` の絞りが外れたら、必ず A の値が変わるようにした〔下の「わざと壊す確かめ」の 2 つ目〕 |
+
+**ほかの、`seasonActual` などを見ていたテストの置きかえ**
+- `aWeekAcrossSeasons…`：冬の 500 円 ÷ 冬の予算 13,000 円 → 使った割合 4%・棒 26〔秋の 1,000 円が混ざると 12%・80〕。
+- `whenEveryBudgetIsUnset…`：`seasonBudgetState` が UNSET、使った割合が null、季節のメーターを出さない。
+- `seasonMeterMatchesTheTotalRowOfTheComparison`：使った割合と季節のメーターが、予実比較の合計行の予算・実績から求めた値と同じ〔21%、`MeterScale.of(…)` と同じ〕。
+- `overBudgetSeasonFillsTheBarWithTheRedPartAndTheRemainingIsNegative` → `overBudgetSeasonFillsTheWholeBarRedAndTheUsedPercentGoesPast100`：残り −500 円の代わりに、使った割合 150%。
+- `landingUsesTheSameTotalsAsTheComparisonTotalRow`：使った割合 81%〔予算のない科目の 5,000 円が入らなければ 76%〕。
+- `manyLargeTransactionsAreCalculatedExactly`：使った割合 16,667%、「+16,567%」。
+- `headingRowValuesForAutumn`・`…Winter…`：`today`・`seasonDaysLeft` の確かめを外した。
+
+- **テストが先**：テストを先に書いて `.\mvnw clean test` を流すと、テストのコンパイルで失敗した〔`seasonBudgetState` がまだない〕。補うため、Java〔`TopView`・`TopService`〕だけを直し、テンプレートを直す前に流すと、`TopLayoutTest.aZeroSeasonBudgetShowsTheZeroMessageWithALinkInTheCard` が落ちた。置きかえた `TopServiceTest` のテストは、もとの動きを、画面に出る値で確かめ直したものなので、コードの前から通る。
+- **テストの件数**：3,069 → **3,072 件**〔+3〕。`TopServiceTest` 42 → 43〔+1：`seasonBudgetStateIsUnsetZeroOrSet`〕、`TopLayoutTest` 29 → 31〔+2：`aZeroSeasonBudgetShowsTheZeroMessageWithALinkInTheCard`、`aBudgetedSeasonShowsNeitherTheZeroNorTheUnsetMessage`〕。未設定のテスト `withoutABudget…` は、文とリンクの形と、0 円の文がないことを足した。
+- **わざと壊す確かめ**：
+
+| 壊したこと | 落ちたテスト | 戻した |
+|---|---|---|
+| **守り**：`TopService` で、季節の実績に他人の 50,000 円を足す〔使った割合・見込み・季節のメーターの 3 か所〕 | `TopServiceTest` 15 件〔`otherUsersDataIsNeverMixedIn`、`otherUsersDataIsNeverMixedIntoTheLanding` ほか〕 | ☑〔`sed` で戻したとき、改行の形〔CRLF〕が LF に変わったので、CRLF に戻し、中身が壊す前と同じことを確かめた〕 |
+| **守り**：今週の行の実績の検索〔`sumByCategoryAndDate`〕の `user_id` の絞りを外す〔`(t.userId = :userId or 1 = 1)`。名前つきの引数が使われないと動かないので、この形にした〕 | `TopServiceTest.otherUsersDataIsNeverMixedIn` | ☑ |
+| 〔比べるため〕上の 2 つ目のまま、テストの「B の取引を A の科目で 1 件」を一時的に外す | 落ちない〔A の行は A の科目の ID で集めるので、B の科目の取引は、絞りがなくても A の行に入らない。このため、テストのデータに 1 件足した〕 | ☑ |
+| 0 円と未設定の分かれ道を入れかえる〔`SeasonBudgetState.of`〕 | 5 件〔`TopServiceTest` 2、`TopLayoutTest` 2、`TopControllerTest.allBudgetsUnsetShowsAMessageWithALinkToBudgets`〕 | ☑ |
+
+- 戻したあと、`TopView`・`TopService`・`TransactionRepository` の中身が壊す前と同じことを確かめ、`.\mvnw clean test` を全体でもう 1 回流した：3,072 件成功。
+
+## 16. 後回し
 
 | 番号 | 内容 | いつ |
 |---|---|---|

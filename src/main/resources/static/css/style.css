@@ -1225,8 +1225,9 @@ table.list th.num {
     color: var(--hb-over);
 }
 
-/* 予算が未設定のときの文とリンク：見出しの行のカードの右（メーターの場所。issue 036 の段階 5-1） */
-.top-season-unset {
+/* 予算が未設定・0 円のときの文とリンク：見出しの行のカードの右（メーターの場所。未設定は issue 036 の段階 5-1、0 円は段階 5-2） */
+.top-season-unset,
+.top-season-zero {
     margin: 0;
 }
 

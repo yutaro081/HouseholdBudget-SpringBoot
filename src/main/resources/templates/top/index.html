@@ -17,20 +17,22 @@
          右：季節のメーター（棒の上に「今日（○%）」、予算の線の下に「予算 ○円」）と、その下に見込みの文。
          992px 以上で左右、せまいときは上下（HTML の順：h1 → メーター。CSS の order は使わない）。
          「予実比較を見る」は外した（ヘッダーの「予実比較」と行き先が同じ）。「取引を登録」も、全画面のヘッダー（issue 029）。
-         予算が未設定のときは、右に未設定の文とリンク。予算が 0 円のときは、右は空（棒は部品が出さない。0 円の文は段階 5-2）。科目が 0 件のときは、左だけ（右は出さない） */-->
+         右に出すものは、季節の予算の状態（top.seasonBudgetState。Service が 1 か所で決めた値。issue 036 の段階 5-2。ここでは数字を比べない）で選ぶ：
+         SET ＝ メーターと見込みの文、ZERO ＝ 「今の季節の予算が 0 円です。」とリンク、UNSET ＝ 「今の季節の予算がまだありません。」とリンク（文は messages.properties）。科目が 0 件のときは、左だけ（右は出さない） */-->
     <section class="top-section top-head">
         <div class="top-head-title">
             <h1 th:text="|${top.season.year}年 #{season.__${top.season.season.urlName}__}（${top.seasonFirstMonth}月〜${top.seasonLastMonth}月）|">2026年 秋（9月〜11月）</h1>
         </div>
         <div class="top-head-meter" th:if="${top.hasCategories}">
-            <th:block th:if="${top.seasonBudget != null}">
-                <!--/* メーター（issue 020。部品 fragments/meter。縮尺は MeterScale：予算 ＝ 棒の 70％。予算の線の下に「予算 ○円」。予算が 0 円なら、部品が出さない） */-->
+            <th:block th:if="${top.seasonBudgetState.name() == 'SET'}">
+                <!--/* メーター（issue 020。部品 fragments/meter。縮尺は MeterScale：予算 ＝ 棒の 70％。予算の線の下に「予算 ○円」） */-->
                 <th:block th:replace="~{fragments/meter :: meter(${top.seasonMeter}, #{meter.budget(${#numbers.formatInteger(top.seasonBudget, 1, 'COMMA')})}, #{meter.today(${top.seasonElapsedPercent})})}"></th:block>
                 <!--/* 見込みの一文（issue 018。issue 017 のペースの一言を置きかえた）：事実の文〔季節の％と使った割合。メーターと同じ値〕と、着地見込み〔予実比較の合計と同じ値。100円単位に切り上げ〕。
                      棒のすぐ下。予算が未設定・0円のときは出さない。濃いターコイズの太字（赤・青は使わない）。数字を述べるだけ */-->
                 <p class="top-season-pace" th:if="${top.landingAmount != null}"><span class="top-season-pace-line" th:text="#{top.landing.line1(${top.seasonElapsedPercent}, ${top.seasonUsedPercent})}">季節は 79% 過ぎて、予算は 62% 使いました。</span><span class="top-season-pace-line"><span th:text="#{top.landing.line2.before}">このペースだと、季節の終わりには</span> <span class="top-season-pace-big"><span th:text="#{top.landing.big.before(${top.landingAmount})}">約 142,000円（</span><span class="top-season-pace-percent" th:classappend="${top.landingOverBudget} ? 'top-season-pace-over'" th:text="#{top.landing.percent(${top.landingPercent})}">予算の 81%</span><span th:text="#{top.landing.big.after}">）</span></span><span th:text="#{top.landing.line2.after}">の見込みです。</span></span></p>
             </th:block>
-            <p class="top-season-unset" th:if="${top.seasonBudget == null}">今の季節の予算がまだありません。<a th:href="@{/budgets}">予算の画面で設定してください</a></p>
+            <p class="top-season-zero" th:if="${top.seasonBudgetState.name() == 'ZERO'}"><th:block th:text="#{top.season.zero}">今の季節の予算が 0 円です。</th:block><a th:href="@{/budgets}" th:text="#{top.season.budgetLink}">予算の画面で設定してください</a></p>
+            <p class="top-season-unset" th:if="${top.seasonBudgetState.name() == 'UNSET'}"><th:block th:text="#{top.season.unset}">今の季節の予算がまだありません。</th:block><a th:href="@{/budgets}" th:text="#{top.season.budgetLink}">予算の画面で設定してください</a></p>
         </div>
     </section>
 

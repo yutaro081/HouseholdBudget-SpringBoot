@@ -276,8 +276,36 @@ class TopLayoutTest {
 		// issue 036 の段階 5-1：未設定の文とリンクは、見出しの行のカードの右（メーターの場所）に出す
 		String right = headCard(body).substring(headCard(body).indexOf("class=\"top-head-meter\""));
 		assertThat(right).contains("今の季節の予算がまだありません", "href=\"/budgets\"").doesNotContain("class=\"top-meter\"");
+		// issue 036 の段階 5-2：文は messages.properties から出す（前と同じ文）。0 円の文は出さない
+		assertThat(right).containsPattern("今の季節の予算がまだありません。\\s*<a href=\"/budgets\">予算の画面で設定してください</a>").doesNotContain("0 円です");
 		assertThat(body).doesNotContain("予算のうち").doesNotContain("縦の線は『今日』（季節の");
 		assertThat(body).contains("500円");
+	}
+
+	/** 季節の予算が 0 円（issue 036 の段階 5-2）：見出しのカードの右に「今の季節の予算が 0 円です。予算の画面で設定してください」（後ろの半分が予算の画面へのリンク）。棒も見込みの文も出さない */
+	@Test
+	void aZeroSeasonBudgetShowsTheZeroMessageWithALinkInTheCard() throws Exception {
+		Owner a = createOwner("toplay30");
+		Category food = category(a, "食費", 0);
+		spend(a, food, SUNDAY, 500);
+
+		String card = headCard(topBody(a));
+		String right = card.substring(card.indexOf("class=\"top-head-meter\""));
+
+		assertThat(right).containsPattern("今の季節の予算が 0 円です。\\s*<a href=\"/budgets\">予算の画面で設定してください</a>");
+		assertThat(right).doesNotContain("class=\"top-meter\"", "top-season-pace", "今の季節の予算がまだありません");
+	}
+
+	/** 季節の予算があるとき：0 円の文も未設定の文も出さない（issue 036 の段階 5-2） */
+	@Test
+	void aBudgetedSeasonShowsNeitherTheZeroNorTheUnsetMessage() throws Exception {
+		Owner a = createOwner("toplay31");
+		Category food = category(a, "食費", 30_000);
+		spend(a, food, SUNDAY, 500);
+
+		String card = headCard(topBody(a));
+
+		assertThat(card).contains("class=\"top-meter\"").doesNotContain("今の季節の予算が 0 円です", "今の季節の予算がまだありません", "href=\"/budgets\"");
 	}
 
 	@Test

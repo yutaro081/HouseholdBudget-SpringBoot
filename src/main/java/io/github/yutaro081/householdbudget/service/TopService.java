@@ -144,12 +144,12 @@ public class TopService {
 
 		WeekPickView weekPick = weekPick(rows, seasonComparison, season, today, countFrom);
 
-		return new TopView(season, seasonTotal.budget(), seasonTotal.actual(), seasonTotal.difference(),
+		return new TopView(season, seasonTotal.budget(), TopView.SeasonBudgetState.of(seasonTotal.budget()),
 				MeterScale.of(seasonTotal.budget(), seasonTotal.actual(), PeriodProgress.seasonElapsedPermille(season, today)),
 				week.start(), week.endDate(),
 				!categories.isEmpty(), slices, pieTotal, PieSlices.cssStops(slices), rows, total, hitokoto,
-				today, season.startDate().getMonthValue(), season.endDateExclusive().minusDays(1).getMonthValue(),
-				PeriodProgress.seasonDaysLeft(season, today), usedPercent, elapsedPercent, week.dayNumber(today),
+				season.startDate().getMonthValue(), season.endDateExclusive().minusDays(1).getMonthValue(),
+				usedPercent, elapsedPercent, week.dayNumber(today),
 				landing.map(LandingForecast.Result::amount).orElse(null),
 				landing.map(LandingForecast.Result::percentOfBudget).orElse(null),
 				landing.map(LandingForecast.Result::overBudget).orElse(false), weekPick);
