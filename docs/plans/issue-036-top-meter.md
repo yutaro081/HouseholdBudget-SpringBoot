@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 036](../issues/036-トップとメーター.md)（メーターを全部赤に、季節のメーターを見出しの右に、列の入れかえ、強調と凡例を減らす）を進めるための手順書です。
 
-> **状態（2026年11月27日）**：◐ **段階 6 まで済んだ**〔段階 5-2 はコミット済み〕。強調をしぼった：季節の見込みの文の 1 行目は 13px の灰色、2 行目と今週の科目のひとことは 16px・本文の色・太字なし。2 行目の 1.25rem の部分はなくした。超えるときの「予算の ○%」の赤は残る。`.\mvnw clean test` は 3,073 件成功。次は段階 7〔凡例をやめる＋案 A〕。
+> **状態（2026年11月27日）**：◐ **段階 7 まで済んだ**〔段階 6 はコミット済み〕。トップの今週の進み具合の凡例と「点線は『今日』（週の ○ 日目）」をなくし、注記を 1 行にした。今週の合計のメーターにだけ「今日（水）」と「週の予算」を出す〔案 A〕。`.\mvnw clean test` は 3,078 件成功。次は段階 7-2〔円グラフの一覧の金額に赤〕。
 
 - ブランチ：`feature/issue-036-top-meter`。秘密情報：パスワード・接続先の値は、どこにも書かない。
 - 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから直す〕。コミットと push は本人。
@@ -191,7 +191,7 @@
 
 - 2026年11月25日：調べもの〔2 章〕。本人が決まったこと 1〜17 を決めた。
 - 2026年11月25日：**段階 0 の途中**：issue とこの手順書を作った。issue 017・020・024 の文書と手順書の、今回変わる決まりの所に「issue 036 で変えた」の 1 行を足した。要件定義書は、まだ変えていない〔直す前と後の案を報告した〕。
-- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、17 章の 036-後-2 を直した。
+- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、18 章の 036-後-2 を直した。
 
 - 2026年11月25日：**段階 1 を行った**〔10 章〕。
 - 2026年11月26日：**段階 2 を行った**〔11 章〕。
@@ -200,6 +200,7 @@
 - 2026年11月26日：**段階 5-1 を行った**〔14 章〕。
 - 2026年11月27日：**段階 5-2 を行った**〔15 章〕。
 - 2026年11月27日：**段階 6 を行った**〔16 章〕。
+- 2026年11月27日：**段階 7 を行った**〔17 章〕。
 - 2026年11月26日：本人が、段階 7-2〔円グラフの一覧の金額に赤〕を足すことを決めた〔決まったこと 18〕。要件定義書 4.5 の 2. の直す前と後の案を報告した。同じ日に本人が承認し、**要件定義書を直した**〔6 章〕。段階 7-2 の先に書くテストの「0 円の科目は赤にしない」を、「予算 0 円で使った科目の金額は赤」に直した〔依頼文の誤り。一覧と行の判定を同じにする決まりに合わせた〕。issue 024 の文書と手順書に「issue 036 で変えた」を足した。後回しに 036-後-3 を足した。
 
 ## 10. 段階 1 の記録〔2026年11月25日〕
@@ -390,7 +391,33 @@
 - 戻したあと、テンプレートの中身が壊す前と同じことを確かめ、`.\mvnw clean test` を全体でもう 1 回流した：3,073 件成功。
 - **本人に確かめてほしいこと**〔ブラウザ〕：見込みの文の 1 行目〔灰色の小さい字〕と 2 行目の見え方、今週の科目のひとことの見え方。
 
-## 17. 後回し
+## 17. 段階 7 の記録〔2026年11月27日〕
+
+- **作った・直した**：
+  - トップの「今週の進み具合」の表の下の凡例〔`<p class="legend">チップ：予算超え（赤）…／点線：今日／実線：予算</p>`〕をなくした。予実比較の画面の凡例は変えていない。
+  - 見出しの右の「点線は『今日』（週の ○ 日目）」をなくした。
+  - 見出しのすぐ下の注記を、1 行「週の予算＝季節の予算 ÷ 13（100円単位で切り上げ）。使い残し＝週の予算の 1/3 以下」にした〔テンプレートに直接書いていたので、`messages.properties` の `top.weeks.note` に移した〕。
+  - 案 A：今週の合計のメーターにだけ、棒の上に「今日（○）」と「▼」、予算の線の下に「週の予算」〔部品の `todayText`・`budgetText`。`meter.today.week=今日（{0}）`、`meter.budget.week=週の予算`〕。科目の行は今のまま〔文字なし〕。
+  - **曜日**：今日の `DayOfWeek` を `TopService` の 1 か所〔`today.getDayOfWeek()`〕で決めて、`TopView.todayDayOfWeek` で渡す。画面は、円グラフの期間と同じく `#{weekday.__${top.todayDayOfWeek.value}__}`〔月曜＝1、日曜＝7〕で引く。部品の呼び出し〔`th:replace`〕より `th:with` が後に効くので、曜日の名前は、外側の `th:block` の `th:with` で作ってから渡した。
+  - `weekDayNumber`〔日曜＝1〕を `TopView` から消した〔使っていたのは、なくした「点線は『今日』（週の ○ 日目）」の 1 か所だけで、テストは使っていなかった〕。`TopService` の中の「週の進み」の計算〔`week.dayNumber(today)` から `weekElapsedPermille`〕は、今週のメーターの「今日」の線に使うので、そのまま。
+  - CSS：今週の合計のメーター〔`.top-weeks .top-week-total .top-meter`〕の上下の余白を `--hb-space-3` にした〔季節のメーターと同じ。「週の予算」の文字が棒に重ならないように〕。
+- **文書**：設計書 2.3〔メーターの見た目、今週の進み具合の凡例・注記・合計のメーターの文字、状態〕、4.7〔`TopView` の値〕。メーターの部品のコメント〔`fragments/meter.html`〕。
+- **テストが先**：テストを先に書いて `.\mvnw clean test` を流すと、11 件が落ちた〔`MeterMarkupTest` 5、`TopLayoutTest` 5〔曜日の 3 件を含む〕、`LayoutStyleSheetTest` 1〕。
+- **直したテスト**：`MeterMarkupTest.theSeasonMeterOnTheTopHasTheBudgetLabelAndTheWeeklyMetersDoNot` → `theSeasonMeterAndOnlyTheWeeklyTotalHaveABudgetName`〔文字の数 1 → 2〕、`theWeeklyMetersHaveNoTextAndTheLegendExplainsTheLines` → `onlyTheWeeklyTotalHasTheTodayNameAndThereIsNoLegend`〔「今日（水）」〕、`theWeeklyMetersUseTheSameScaleAndHaveNoBudgetLabel` → `theWeeklyMetersUseTheSameScaleAndOnlyTheTotalHasTheBudgetName`、`theWeeklyMetersHaveNoBudgetLineName`〔段階 4〕→ `onlyTheWeeklyTotalNamesTheBudgetLine`、`theTotalAndTheRowsFollowTheSameRuleForShowingTheMeter`〔全部 0 円か未設定なら、合計の名前もない〕。`TopLayoutTest.progressCardHasTheTotalRowFirst…`〔「点線は『今日』」がない、注記の 1 行が見出しのすぐ下〕、`theTotalRowHasTheChipAndTheLegendNamesTheChips` → `theTotalRowHasTheChipAndThereIsNoLegend`。`TopWeekPickTest.theSentenceIsRightBelow…`〔注記の文を新しい文に。凡例の位置を目印にしていた 1 行を外した〕。
+- **足したテスト**：`MeterMarkupTest.theNamesOnTheWeeklyTotalAndTheLinesOfEveryRowAreAtTheSamePlace`〔右端で止まる行・超える行・予算内・0 円・未設定の行を作り、今週の「今日」の線と予算の線が全部同じ位置、合計の名前も同じ位置〕、`TopLayoutTest.theWeeklyTotalNamesTodayWithTheDayOfTheWeek`〔日曜・水曜・土曜の 3 件〕、`LayoutStyleSheetTest.theWeeklyTotalMeterHasTheSameRoomAsTheSeasonMeterForItsNames`。
+- **テストの件数**：3,073 → **3,078 件**〔+5：`MeterMarkupTest` 22 → 23、`TopLayoutTest` 31 → 34、`LayoutStyleSheetTest` 22 → 23〕。
+- **わざと壊す確かめ**〔確かめたい所だけを変えた〕：
+
+| 壊したこと | 落ちたテスト | 戻した |
+|---|---|---|
+| **正しさ**：合計の行にだけ、違う「今日」の位置を渡す〔`TopService` で、合計の行の週の進みに 100 を足す〕 | `MeterMarkupTest` 2 件〔`theNamesOnTheWeeklyTotalAndTheLinesOfEveryRowAreAtTheSamePlace`、`theWeeklyMetersUseTheSameScaleAndOnlyTheTotalHasTheBudgetName`〕 | ☑ |
+| **正しさ**：曜日を、週の何日目〔日曜＝1〕で引く〔`DayOfWeek.of(week.dayNumber(today))`〕 | 4 件〔`TopLayoutTest` の曜日の 3 件、`MeterMarkupTest.onlyTheWeeklyTotalHasTheTodayNameAndThereIsNoLegend`〕 | ☑ |
+| **正しさ**：合計の棒の出し方を、行と違う条件にする〔合計の行だけ「予算が null でない」〕 | `MeterMarkupTest` 2 件〔`theTotalRowHasNoMeterWhenTheWeeklyBudgetTotalIsZero`、`theTotalAndTheRowsFollowTheSameRuleForShowingTheMeter`〕 | ☑ |
+
+- 戻したあと、`TopService` とテンプレートの中身が壊す前と同じことを確かめ、`.\mvnw clean test` を全体でもう 1 回流した：3,078 件成功。
+- **本人に確かめてほしいこと**〔ブラウザ〕：今週の合計のメーターの「今日（○）」と「週の予算」の見え方〔上の行の文字や、区切りの線に近すぎないか。近ければ、合計の `.top-meter-box` に `margin-top: var(--hb-space-1)` を足す案がある〕。曜日が今日の曜日か。
+
+## 18. 後回し
 
 | 番号 | 内容 | いつ |
 |---|---|---|

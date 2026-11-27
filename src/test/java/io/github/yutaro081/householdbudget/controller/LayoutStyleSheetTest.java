@@ -129,6 +129,15 @@ class LayoutStyleSheetTest {
 		assertThat(css).as("リンクの文字と同じ色（--hb-teal-text は #0B6E6B）").contains("--hb-teal-text: #0B6E6B");
 	}
 
+	/** 今週の合計のメーターの上下の余白は --hb-space-3（issue 036 の段階 7、案 A。季節のメーターと同じ。「週の予算」の文字が棒に重ならないように） */
+	@Test
+	void theWeeklyTotalMeterHasTheSameRoomAsTheSeasonMeterForItsNames() throws Exception {
+		String css = css();
+
+		assertThat(rule(css, ".top-weeks .top-week-total .top-meter")).contains("height: 14px", "margin: var(--hb-space-3) 0");
+		assertThat(rule(css, ".top-meter")).as("季節のメーター（元の規則）と同じ余白").contains("margin: var(--hb-space-3) 0");
+	}
+
 	/** トップには、濃いターコイズの太字の文の規則を残さない（issue 036 の段階 6：強調をしぼる。目立たせるのは季節のメーターだけ）。リンクの色など、ほかの所の濃いターコイズはそのまま */
 	@Test
 	void noTopRuleIsDarkTealBold() throws Exception {

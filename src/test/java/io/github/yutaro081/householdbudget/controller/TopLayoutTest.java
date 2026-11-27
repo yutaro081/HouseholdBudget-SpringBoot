@@ -13,6 +13,8 @@ import java.time.ZoneId;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -380,8 +382,10 @@ class TopLayoutTest {
 
 		assertThat(progress).contains("<ul class=\"top-weeks");
 		assertThat(progress).doesNotContain("<table");
-		assertThat(progress).contains("点線は『今日』（週の 1 日目）").doesNotContain("縦の線は『今日』");
-		assertThat(progress).contains("週の予算＝今日が入っている季節の予算 ÷ 13（100円単位で切り上げ）");
+		// issue 036 の段階 7：見出しの右の「点線は『今日』（週の ○ 日目）」はなくした。注記は 1 行（使い残しの決まりを足した）
+		assertThat(progress).doesNotContain("点線は『今日』", "縦の線は『今日』");
+		assertThat(progress).contains("<p class=\"top-note\">週の予算＝季節の予算 ÷ 13（100円単位で切り上げ）。使い残し＝週の予算の 1/3 以下</p>");
+		assertThat(progress.indexOf("週の予算＝季節の予算")).as("注記は見出しのすぐ下（メーターより上）").isLessThan(progress.indexOf("<ul class=\"top-weeks"));
 		int total = progress.indexOf("top-week-total");
 		assertThat(total).isGreaterThanOrEqualTo(0);
 		assertThat(total).isLessThan(progress.indexOf(">食費<"));          // 科目の行の名前（今週のひとことの文は、メーターの上に移ったので、名前の形で探す）
@@ -418,9 +422,9 @@ class TopLayoutTest {
 		assertThat(progress).as("「予算なし」の文字は、どの行にも出ない").doesNotContain("予算なし");
 	}
 
-	/** 合計の行も、同じチップ（予算超えは金額つき）。注記は、チップの言葉に変わった */
+	/** 合計の行も、同じチップ（予算超えは金額つき）。表の下の凡例（チップの色の説明）は、なくした（issue 036 の段階 7） */
 	@Test
-	void theTotalRowHasTheChipAndTheLegendNamesTheChips() throws Exception {
+	void theTotalRowHasTheChipAndThereIsNoLegend() throws Exception {
 		Owner a = createOwner("toplay14");
 		spend(a, category(a, "食費", 30_000), SUNDAY, 3_000);        // 3,000 > 2,400 → 600 円超え
 
@@ -428,8 +432,27 @@ class TopLayoutTest {
 		String total = progress.substring(progress.indexOf("top-week-total"), progress.indexOf("top-week-separator"));
 
 		assertThat(total).contains("<span class=\"chip chip-over\">予算超え ＋600円</span>");
-		assertThat(progress).contains("チップ：予算超え（赤）／使い残し（青。週の予算の1/3以下）／予算内（週の予算の1/3を超え、週の予算以下）／点線：今日／実線：予算");
+		assertThat(progress).doesNotContain("class=\"legend\"", "チップ：", "点線：今日／実線：予算");
 		assertThat(progress).doesNotContain("赤：週の予算を超過", "💮");
+	}
+
+	/**
+	 * 今週の合計のメーターの「今日」の名前は、今日の曜日（issue 036 の段階 7、案 A）。曜日は、円グラフの期間と同じ引き方（DayOfWeek の値〔月曜＝1、日曜＝7〕で weekday.N）。
+	 * 週の何日目（日曜＝1）で引くと、ずれる。いちばんずれやすい日曜・土曜と、水曜で確かめる
+	 */
+	@ParameterizedTest(name = "{0} は「今日（{1}）」")
+	@CsvSource({ "2026-11-08, 日", "2026-11-11, 水", "2026-11-14, 土" })
+	void theWeeklyTotalNamesTodayWithTheDayOfTheWeek(LocalDate today, String day) throws Exception {
+		clock.set(today);
+		Owner a = createOwner("toplay4" + today.getDayOfMonth());
+		category(a, "食費", 30_000);
+
+		String progress = progressColumn(topBody(a));
+		String total = progress.substring(progress.indexOf("top-week-total"), progress.indexOf("top-week-separator"));
+
+		assertThat(total).contains("<span class=\"top-meter-today-text\">今日（" + day + "）</span>", "<span class=\"top-meter-today-arrow\">▼</span>");
+		assertThat(total).contains(">週の予算</p>");
+		assertThat(progress).as("曜日つきの名前は、合計の行だけ").containsOnlyOnce("top-meter-today-text");
 	}
 
 	/** issue 021：どの科目にも週の予算がないときは、合計の行も、チップなしで「/ 未設定」だけ。「予算なし」の文字は出さない */

@@ -62,9 +62,9 @@
             <section class="top-section top-weeks-section">
                 <div class="top-weeks-head">
                     <h2>今週の進み具合</h2>
-                    <span class="top-note" th:text="|点線は『今日』（週の ${top.weekDayNumber} 日目）|">点線は『今日』（週の 1 日目）</span>
                 </div>
-                <p class="top-note">週の予算＝今日が入っている季節の予算 ÷ 13（100円単位で切り上げ）</p>
+                <!--/* 注記は 1 行（issue 036 の段階 7）：週の予算の決め方と、使い残しの決まり。見出しの右の「点線は『今日』（週の ○ 日目）」と、表の下の凡例は、なくした（線の意味は、合計のメーターの名前で分かる。title は、マウスでしか見えないので使わない） */-->
+                <p class="top-note" th:text="#{top.weeks.note}">週の予算＝季節の予算 ÷ 13（100円単位で切り上げ）。使い残し＝週の予算の 1/3 以下</p>
                 <!--/* 今週の科目のひとこと（issue 020。要件4.5、設計書 5.15）：今週の進み具合の見出しと、週の予算の説明の行のすぐ下（メーターより上。issue 024 で、メーターの下から移した）。今週いちばん進んでいる科目の、季節の見込み。「きょうのひとこと」の行と同じように、左に小さなアイコンの四角（hitokoto-icon）。文は 3 つの部分（前・「予算の ○%」・あと）。見込みが予算を超えるときだけ、「予算の ○%」を赤（Service が決めた weekPick.overBudget）。選び方と見込みは Service が決めた値（weekPick）。出さないときは null。科目名は th:text（th:utext は使わない。7.5）。赤・青は使わない */-->
                 <div class="top-week-pick-row hitokoto-row" th:if="${top.weekPick != null}">
                     <span class="hitokoto-icon"><th:block th:replace="~{fragments/icons :: icon('comparison', 20, 2)}"></th:block></span>
@@ -84,7 +84,9 @@
                             </span>
                         </div>
                         <!--/* メーターを出すかは、部品が m.shown で決める（予算が 0 円より大きいときだけ。科目の行と同じ 1 つの判定。issue 036 の段階 2） */-->
-                        <th:block th:replace="~{fragments/meter :: meter(${top.total.meter}, null, null)}"></th:block>
+                        <!--/* 案 A（issue 036 の段階 7）：合計のメーターにだけ、棒の上に「今日（水）」と「▼」、予算の線の下に「週の予算」。科目の行は線だけ（線の横の位置は、合計と同じ）。
+                             曜日は、円グラフの期間と同じ引き方（今日の DayOfWeek の value〔月曜＝1、日曜＝7〕で weekday.N）。th:with は、th:replace より後に効くので、外側の th:block に置く */-->
+                        <th:block th:with="todayName=#{weekday.__${top.todayDayOfWeek.value}__}"><th:block th:replace="~{fragments/meter :: meter(${top.total.meter}, #{meter.budget.week}, #{meter.today.week(${todayName})})}"></th:block></th:block>
                     </li>
                     <li class="top-week-separator" aria-hidden="true"></li>
                     <li class="top-week-row" th:each="row : ${top.rows}">
@@ -100,7 +102,6 @@
                         <th:block th:replace="~{fragments/meter :: meter(${row.meter}, null, null)}"></th:block>
                     </li>
                 </ul>
-                <p class="legend">チップ：予算超え（赤）／使い残し（青。週の予算の1/3以下）／予算内（週の予算の1/3を超え、週の予算以下）／点線：今日／実線：予算</p>
             </section>
 
         </div>

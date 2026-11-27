@@ -149,7 +149,7 @@ class TopWeekPickTest {
 		String body = page("/");
 		int sentence = body.indexOf("class=\"top-week-pick\"");
 		int heading = body.indexOf("今週の進み具合</h2>");
-		int note = body.indexOf("週の予算＝今日が入っている季節の予算 ÷ 13");
+		int note = body.indexOf("週の予算＝季節の予算 ÷ 13");
 		int meters = body.indexOf("<ul class=\"top-weeks");
 
 		assertThat(sentence).isGreaterThanOrEqualTo(0);
@@ -157,7 +157,6 @@ class TopWeekPickTest {
 		assertThat(sentence).as("見出しの下").isGreaterThan(heading);
 		assertThat(sentence).as("週の予算の説明の行の下").isGreaterThan(note);
 		assertThat(sentence).as("メーター（合計・科目の行）より上").isLessThan(meters);
-		assertThat(sentence).as("注記より上").isLessThan(body.indexOf("点線：今日／実線：予算"));
 		assertThat(body.split("class=\"top-week-pick\"", -1).length - 1).as("1 つだけ").isEqualTo(1);
 	}
 

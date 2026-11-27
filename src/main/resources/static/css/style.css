@@ -1560,8 +1560,10 @@ table.list th.num {
     margin: var(--hb-space-2) 0 0;
 }
 
+/* 今週の合計のメーター（issue 036 の段階 7、案 A）：棒の上に「今日（水）」、予算の線の下に「週の予算」の文字を置くので、上下の余白を季節のメーターと同じ --hb-space-3 にする（「週の予算」の文字が棒に重ならないように。上下が同じなので「+○%」も棒の真ん中にそろう） */
 .top-weeks .top-week-total .top-meter {
     height: 14px;
+    margin: var(--hb-space-3) 0;
 }
 
 @media (max-width: 575.98px) {

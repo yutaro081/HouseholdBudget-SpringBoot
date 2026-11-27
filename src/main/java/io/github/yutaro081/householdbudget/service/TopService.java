@@ -149,7 +149,7 @@ public class TopService {
 				week.start(), week.endDate(),
 				!categories.isEmpty(), slices, pieTotal, PieSlices.cssStops(slices), rows, total, hitokoto,
 				season.startDate().getMonthValue(), season.endDateExclusive().minusDays(1).getMonthValue(),
-				usedPercent, elapsedPercent, week.dayNumber(today),
+				usedPercent, elapsedPercent, today.getDayOfWeek(),
 				landing.map(LandingForecast.Result::amount).orElse(null),
 				landing.map(LandingForecast.Result::percentOfBudget).orElse(null),
 				landing.map(LandingForecast.Result::overBudget).orElse(false), weekPick);
