@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 036](../issues/036-トップとメーター.md)（メーターを全部赤に、季節のメーターを見出しの右に、列の入れかえ、強調と凡例を減らす）を進めるための手順書です。
 
-> **状態（2026年11月27日）**：◐ **段階 5-2 まで済んだ**〔段階 5-1 はコミット済み。5-2 は、相談役が差分を読んでから本人がコミットする〕。`TopView` から画面が読まなくなった値〔`seasonActual`・`seasonRemaining`・`today`・`seasonDaysLeft`〕を消し、他人のデータのテストを画面に出る値で確かめる形に直した。季節の予算が 0 円のときの文とリンクを出す。`.\mvnw clean test` は 3,072 件成功。次は段階 6〔強調をしぼる〕。
+> **状態（2026年11月27日）**：◐ **段階 6 まで済んだ**〔段階 5-2 はコミット済み〕。強調をしぼった：季節の見込みの文の 1 行目は 13px の灰色、2 行目と今週の科目のひとことは 16px・本文の色・太字なし。2 行目の 1.25rem の部分はなくした。超えるときの「予算の ○%」の赤は残る。`.\mvnw clean test` は 3,073 件成功。次は段階 7〔凡例をやめる＋案 A〕。
 
 - ブランチ：`feature/issue-036-top-meter`。秘密情報：パスワード・接続先の値は、どこにも書かない。
 - 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから直す〕。コミットと push は本人。
@@ -191,7 +191,7 @@
 
 - 2026年11月25日：調べもの〔2 章〕。本人が決まったこと 1〜17 を決めた。
 - 2026年11月25日：**段階 0 の途中**：issue とこの手順書を作った。issue 017・020・024 の文書と手順書の、今回変わる決まりの所に「issue 036 で変えた」の 1 行を足した。要件定義書は、まだ変えていない〔直す前と後の案を報告した〕。
-- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、16 章の 036-後-2 を直した。
+- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、17 章の 036-後-2 を直した。
 
 - 2026年11月25日：**段階 1 を行った**〔10 章〕。
 - 2026年11月26日：**段階 2 を行った**〔11 章〕。
@@ -199,6 +199,7 @@
 - 2026年11月26日：**段階 4 を行った**〔13 章〕。
 - 2026年11月26日：**段階 5-1 を行った**〔14 章〕。
 - 2026年11月27日：**段階 5-2 を行った**〔15 章〕。
+- 2026年11月27日：**段階 6 を行った**〔16 章〕。
 - 2026年11月26日：本人が、段階 7-2〔円グラフの一覧の金額に赤〕を足すことを決めた〔決まったこと 18〕。要件定義書 4.5 の 2. の直す前と後の案を報告した。同じ日に本人が承認し、**要件定義書を直した**〔6 章〕。段階 7-2 の先に書くテストの「0 円の科目は赤にしない」を、「予算 0 円で使った科目の金額は赤」に直した〔依頼文の誤り。一覧と行の判定を同じにする決まりに合わせた〕。issue 024 の文書と手順書に「issue 036 で変えた」を足した。後回しに 036-後-3 を足した。
 
 ## 10. 段階 1 の記録〔2026年11月25日〕
@@ -368,7 +369,28 @@
 
 - 戻したあと、`TopView`・`TopService`・`TransactionRepository` の中身が壊す前と同じことを確かめ、`.\mvnw clean test` を全体でもう 1 回流した：3,072 件成功。
 
-## 16. 後回し
+## 16. 段階 6 の記録〔2026年11月27日〕
+
+- **作った・直した**：
+  - 季節の見込みの文〔`.top-season-pace`〕：文全体を 16px〔`--hb-font-size-body`〕・本文の色〔`--hb-text`〕・太字なし〔400〕にした。1 行目「季節は ○% 過ぎて、予算は ○% 使いました。」に `top-season-pace-fact` を足し、13px〔`--hb-font-size-small`〕の灰色〔`--hb-text-sub`〕にした。2 行目の「約 ○円（予算の ○%）」だけを大きくしていた `.top-season-pace-big`〔1.25rem〕の規則と、そのための span を外した〔中の 3 つの span〔前・「予算の ○%」・あと〕は残る。メッセージのキー `top.landing.big.before`・`.after` は、名前に big が残るが、文はそのまま使う〕。超えるときの赤 `.top-season-pace-over` は残した。
+  - 今週の科目のひとこと〔`.top-week-pick`〕：16px・本文の色・太字なし。超えるときの赤 `.top-week-pick-over` は残した。
+  - トップに、濃いターコイズの太字の文の規則は残っていない〔テストで確かめる〕。リンクやメニューなど、ほかの所の濃いターコイズはそのまま。
+- **文書**：設計書 2.3〔色の表の「文字（ターコイズ）」の行、季節のメーターの文、今週の科目のひとこと〕、5.11〔見込みの一文〕、5.15〔見せ方。issue 024 から古くなっていた置き場所の文も直した：見出しと週の予算の説明の行のすぐ下、メーターより上〕。
+- **テストが先**：テストを先に書いて `.\mvnw clean test` を流すと、6 件が落ちた〔`TopSeasonSentenceTest` 3、`LayoutStyleSheetTest` 2、`TopWeekPickStyleSheetTest` 1〕。
+- **直したテスト**：`TopSeasonSentenceTest.theSentenceIsSplitIntoTwoLines`〔1 行目は `top-season-pace-line top-season-pace-fact`〕、`onlyTheForecastPartOfTheSecondLineIsBig` → `theSecondLineHasNoBigPartButKeepsThePercentPart`、`theForecastPartIs125remAndLargerThanTheWeeklySentence` → `theFirstLineIsSmallGrayAndTheSecondLineIsBodyTextWithoutBold`〔1.25rem は、見込みの文の規則だけを見る。CSS のほかの所〔予実比較の表など〕には 1.25rem が残っているため〕。`TopWeekPickStyleSheetTest.theSentenceIsDarkTealBoldAndSlightlyLargerLikeTheSeasonSentence` → `theSentenceIsBodyTextWithoutBoldLikeTheSecondLineOfTheSeasonSentence`。`LayoutStyleSheetTest.theLandingSentenceIsDarkTealBoldWithNoMeaningColor` → `theLandingSentenceIsBodyTextWithNoBoldAndNoMeaningColor`。足したテスト：`LayoutStyleSheetTest.noTopRuleIsDarkTealBold`〔`.top-` の規則に、`--hb-teal-text` と `font-weight: 700` の両方を持つものがない〕。超えるときの赤のクラスのテスト〔季節の文・今週の科目のひとことの両方。超える・超えない・ちょうど〕は、もとからあるものがそのまま効く。
+- **テストの件数**：3,072 → **3,073 件**〔+1：`LayoutStyleSheetTest` 21 → 22〕。
+- **わざと壊す確かめ**：
+
+| 壊したこと | 落ちたテスト | 戻した |
+|---|---|---|
+| **守り**：今週の科目のひとことの科目名を出す所〔`top.weekPick.before`〕を `th:utext` にする | 3 件〔`TopWeekPickTest.theCategoryNameIsEscaped`、`TopControllerTest.categoryNamesAreEscapedAndNeverPutIntoTheStyleAttribute`、`TemplateSafetyTest.noTemplateUsesUnescapedOutput`〕 | ☑ |
+| **正しさ**：「予算の ○%」をいつも赤にする〔季節の文・今週の科目のひとことの両方〕 | 5 件〔超えないとき・ちょうどのときのテスト〕 | ☑ |
+| **正しさ**：「予算の ○%」をいつも赤でなくする〔同じ 2 か所〕 | 4 件〔超えるときのテスト 2 件ほか。残りの 2 件は、壊すときに足した目印の属性で span の形が変わったため〕 | ☑ |
+
+- 戻したあと、テンプレートの中身が壊す前と同じことを確かめ、`.\mvnw clean test` を全体でもう 1 回流した：3,073 件成功。
+- **本人に確かめてほしいこと**〔ブラウザ〕：見込みの文の 1 行目〔灰色の小さい字〕と 2 行目の見え方、今週の科目のひとことの見え方。
+
+## 17. 後回し
 
 | 番号 | 内容 | いつ |
 |---|---|---|

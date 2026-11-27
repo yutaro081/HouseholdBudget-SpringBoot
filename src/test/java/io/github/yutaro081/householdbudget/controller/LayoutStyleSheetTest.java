@@ -114,19 +114,31 @@ class LayoutStyleSheetTest {
 		assertThat(rule(css, ".top-meter-budget-label")).as("「予算 ○円」の行は、そのまま").contains("margin: calc(-1 * var(--hb-space-2)) 0 0");
 	}
 
-	/** 見込みの一文（issue 018。issue 017 のペースの一言を置きかえた）：濃いターコイズ（#0B6E6B、リンクと同じ色）の太字。赤・青の意味の色は使わない */
+	/** 見込みの一文（issue 018。issue 017 のペースの一言を置きかえた）：本文の色・太字にしない（issue 036 の段階 6。それまでは濃いターコイズの太字）。赤・青の意味の色は、文全体には使わない */
 	@Test
-	void theLandingSentenceIsDarkTealBoldWithNoMeaningColor() throws Exception {
+	void theLandingSentenceIsBodyTextWithNoBoldAndNoMeaningColor() throws Exception {
 		String css = css();
 		String pace = rule(css, ".top-season-pace");
 
-		assertThat(pace).contains("color: var(--hb-teal-text)", "font-weight: 700");
+		assertThat(pace).contains("color: var(--hb-text)", "font-weight: 400").doesNotContain("--hb-teal-text", "font-weight: 700");
 		// 意味の色は、値で書いても変数で書いても見つける（issue 021：#c62828 を var(--hb-over) に書きかえたため）
 		assertThat(pace).doesNotContainIgnoringCase("#c62828").doesNotContainIgnoringCase("#1565c0").doesNotContain("--hb-over").doesNotContain("--hb-low")
 				.doesNotContain("--hb-apricot").doesNotContain("--hb-danger");
 		assertThat(css).as("見込みの大きさ（予算を上回るかどうか）で色を変える規則を作らない。issue 017 の判定ごとのクラスも残さない").doesNotContain("top-season-pace.").doesNotContain("pace-slow")
 				.doesNotContain("pace-fast").doesNotContain("pace-same");
 		assertThat(css).as("リンクの文字と同じ色（--hb-teal-text は #0B6E6B）").contains("--hb-teal-text: #0B6E6B");
+	}
+
+	/** トップには、濃いターコイズの太字の文の規則を残さない（issue 036 の段階 6：強調をしぼる。目立たせるのは季節のメーターだけ）。リンクの色など、ほかの所の濃いターコイズはそのまま */
+	@Test
+	void noTopRuleIsDarkTealBold() throws Exception {
+		Matcher m = Pattern.compile("([^{}]*)\\{([^{}]*)\\}").matcher(css());
+		while (m.find()) {
+			if (m.group(1).contains(".top-")) {
+				String body = m.group(2);
+				assertThat(body.contains("--hb-teal-text") && body.contains("font-weight: 700")).as("規則 %s は、濃いターコイズの太字ではない", m.group(1).strip()).isFalse();
+			}
+		}
 	}
 
 	/** 季節のカードの左のまとまりと「予実比較を見る」の規則は、なくした（issue 036 の段階 5-1） */

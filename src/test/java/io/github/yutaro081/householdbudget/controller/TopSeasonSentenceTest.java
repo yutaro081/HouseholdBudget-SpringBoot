@@ -40,7 +40,8 @@ import jakarta.persistence.EntityManager;
 
 /**
  * トップの季節のカードの文（要件定義書 4.5、設計書 2.3、issue 020 の見直し）の確かめ。
- * 文を 2 行に分け、2 行目の「約 ○円（予算の ○%）」だけを大きく（1.25rem）する。見込みが予算を超えるときは「予算の ○%」だけを赤にする（Service が決める）。
+ * 文を 2 行に分ける。1 行目は 13px の灰色、2 行目は 16px・本文の色。どちらも太字にしない（issue 036 の段階 6。それまでは濃いターコイズの太字で、2 行目の「約 ○円（予算の ○%）」だけ 1.25rem）。
+ * 見込みが予算を超えるときは「予算の ○%」だけを赤にする（Service が決める）。
  * 「今日」は 2026-11-11（秋の 72 日目。79％）に固定する（FixedClock20261111Config）。
  * 食費（予算 130,000、使った 84,326）→ 65％ 使った。季節の見込み（84,326 × 10,010 ＋ 130,000 × 361）÷ 8,281 ＝ 107,599.5… → 107,600（予算の 83％）。
  */
@@ -116,26 +117,28 @@ class TopSeasonSentenceTest {
 
 		String p = sentence(page());
 
-		assertThat(p.split("class=\"top-season-pace-line\"", -1).length - 1).as("2 行").isEqualTo(2);
-		assertThat(text(p.substring(p.indexOf("class=\"top-season-pace-line\""), p.lastIndexOf("class=\"top-season-pace-line\""))))
+		// 1 行目は top-season-pace-fact（13px の灰色。issue 036 の段階 6）、2 行目はふつうの行
+		String first = "<span class=\"top-season-pace-line top-season-pace-fact\">";
+		String second = "<span class=\"top-season-pace-line\">";
+		assertThat(p.split("top-season-pace-line", -1).length - 1).as("2 行").isEqualTo(2);
+		assertThat(p.indexOf(first)).as("1 行目").isGreaterThanOrEqualTo(0);
+		assertThat(p.indexOf(second)).as("2 行目は 1 行目のあと").isGreaterThan(p.indexOf(first));
+		assertThat(text(p.substring(p.indexOf(first), p.indexOf(second))))
 				.as("1 行目").contains("季節は 79% 過ぎて、予算は 65% 使いました。").doesNotContain("このペースだと");
-		assertThat(text(p.substring(p.lastIndexOf("class=\"top-season-pace-line\""))))
+		assertThat(text(p.substring(p.indexOf(second))))
 				.as("2 行目").contains("このペースだと、季節の終わりには 約 107,600円（予算の 83%）の見込みです。");
 	}
 
-	/** 2 行目の「約 ○円（予算の ○%）」の部分だけが、大きい（top-season-pace-big）。ほかの部分には付かない */
+	/** 2 行目の「約 ○円（予算の ○%）」だけを大きくする部分（top-season-pace-big）は、なくした（issue 036 の段階 6）。「予算の ○%」の部分（赤にするための span）は残る */
 	@Test
-	void onlyTheForecastPartOfTheSecondLineIsBig() throws Exception {
+	void theSecondLineHasNoBigPartButKeepsThePercentPart() throws Exception {
 		food(130_000, 84_326);
 
 		String p = sentence(page());
 
-		int big = p.indexOf("<span class=\"top-season-pace-big\">");
-		assertThat(big).isGreaterThanOrEqualTo(0);
-		assertThat(text(p.substring(big, p.indexOf("</span></span>", big)))).as("大きい部分の文字").isEqualTo("約 107,600円（予算の 83%）");
+		assertThat(p).doesNotContain("top-season-pace-big");
 		assertThat(p).contains("<span class=\"top-season-pace-percent\">予算の 83%</span>");
-		assertThat(p.split("top-season-pace-big", -1).length - 1).as("大きいのは 1 か所").isEqualTo(1);
-		assertThat(text(p.substring(0, p.indexOf("top-season-pace-big")))).as("big の前の文字").doesNotContain("107,600");
+		assertThat(text(p)).contains("約 107,600円（予算の 83%）");
 	}
 
 	// ---- 見込みが予算を超えるとき、「予算の ○%」だけを赤にする（Service が決める） ----
@@ -184,7 +187,7 @@ class TopSeasonSentenceTest {
 		assertThat(topService.top(userId, LocalDate.of(2026, 11, 11)).landingOverBudget()).isFalse();
 	}
 
-	// ---- CSS：2 行目の見込みの部分は 1.25rem（今週のひとこと 1.0625rem より大きい）。赤は予算超過の色 ----
+	// ---- CSS：1 行目は 13px の灰色、2 行目は 16px・本文の色。どちらも太字にしない。1.25rem の部分はない。赤は予算超過の色（issue 036 の段階 6） ----
 
 	private static String css() throws Exception {
 		String css = Files.readString(Path.of("src", "main", "resources", "static", "css", "style.css"));
@@ -198,12 +201,20 @@ class TopSeasonSentenceTest {
 	}
 
 	@Test
-	void theForecastPartIs125remAndLargerThanTheWeeklySentence() throws Exception {
+	void theFirstLineIsSmallGrayAndTheSecondLineIsBodyTextWithoutBold() throws Exception {
 		String css = css();
 
-		assertThat(rule(css, ".top-season-pace-big")).contains("font-size: 1.25rem");
-		assertThat(rule(css, ".top-week-pick")).as("今週のひとこと：4 段の本文（16px。issue 024 で、17px から）").contains("font-size: var(--hb-font-size-body)");
-		assertThat(rule(css, ".top-season-pace")).as("ほかは今のまま（濃いターコイズの太字）").contains("color: var(--hb-teal-text)", "font-weight: 700");
+		assertThat(rule(css, ".top-season-pace")).as("文全体（2 行目）：16px・本文の色・太字にしない")
+				.contains("color: var(--hb-text)", "font-size: var(--hb-font-size-body)", "font-weight: 400").doesNotContain("--hb-teal-text", "font-weight: 700");
+		assertThat(rule(css, ".top-season-pace-fact")).as("1 行目：13px の灰色")
+				.contains("color: var(--hb-text-sub)", "font-size: var(--hb-font-size-small)").doesNotContain("font-weight: 700");
+		assertThat(css).as("2 行目の一部だけを大きくする規則はない").doesNotContain(".top-season-pace-big");
+		Matcher m = Pattern.compile("([^{}]*)\\{([^{}]*)\\}").matcher(css);
+		while (m.find()) {
+			if (m.group(1).contains(".top-season-pace")) {
+				assertThat(m.group(2)).as("規則 %s に 1.25rem がない", m.group(1).strip()).doesNotContain("1.25rem");
+			}
+		}
 	}
 
 	@Test

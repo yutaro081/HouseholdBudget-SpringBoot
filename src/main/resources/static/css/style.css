@@ -1202,12 +1202,13 @@ table.list th.num {
     color: var(--hb-text-sub);
 }
 
-/* ペースの一言（見出しの行のカードの右、棒のすぐ下）：濃いターコイズ（#0B6E6B。リンクと同じ色）の太字。ゆっくり／ほぼ同じ／速めのどれでも同じ色。赤・青（予実比較の意味の色）は使わない */
+/* 見込みの一文（見出しの行のカードの右、棒のすぐ下）：16px・本文の色・太字にしない（issue 036 の段階 6：強調をしぼる。それまでは濃いターコイズ〔#0B6E6B〕の太字）。赤・青（予実比較の意味の色）は、文全体には使わない */
 /* 上の余白は 0（issue 036 の段階 5-1、本人の直し：棒と文の間が空きすぎて見えたため。それまでは --hb-space-2）。棒の下の余白（.top-meter の --hb-space-3）と「予算 ○円」の行は変えない（詰めると、予算の文字が棒にくっつくため） */
 .top-season-pace {
     margin: 0;
-    color: var(--hb-teal-text);
-    font-weight: 700;
+    color: var(--hb-text);
+    font-size: var(--hb-font-size-body);
+    font-weight: 400;
 }
 
 /* 文を 2 行に分ける（issue 020 の見直し）：1 行目 ＝ 季節の％と使った割合、2 行目 ＝ 見込み */
@@ -1215,9 +1216,10 @@ table.list th.num {
     display: block;
 }
 
-/* 2 行目の「約 ○円（予算の ○%）」の部分だけ 1.25rem（今週のひとこと 16px より、数字が大きく見える） */
-.top-season-pace-big {
-    font-size: 1.25rem;
+/* 1 行目「季節は ○% 過ぎて、予算は ○% 使いました。」：13px の灰色（issue 036 の段階 6。2 行目の見込みより控えめに）。2 行目の「約 ○円（予算の ○%）」だけを 1.25rem にする規則（.top-season-pace-big）は、なくした */
+.top-season-pace-fact {
+    color: var(--hb-text-sub);
+    font-size: var(--hb-font-size-small);
 }
 
 /* 見込みが予算を超えるとき、「予算の ○%」だけを赤（予算超過の意味の色。今週のひとこと・予実比較の「見込みとの差」と同じ決まり。Service が決める） */
@@ -1539,13 +1541,13 @@ table.list th.num {
     margin-top: var(--hb-space-3);
 }
 
-/* 文全体は、上の季節のカードの文（.top-season-pace）と同じ：濃いターコイズの太字。文字は 4 段の本文（16px。issue 024 で、1.0625rem から） */
+/* 文全体は、上の季節のカードの文の 2 行目（.top-season-pace）と同じ：16px・本文の色・太字にしない（issue 036 の段階 6：強調をしぼる。それまでは濃いターコイズの太字） */
 .top-week-pick {
     margin: 0;
     padding-top: var(--hb-space-2);
-    color: var(--hb-teal-text);
+    color: var(--hb-text);
     font-size: var(--hb-font-size-body);
-    font-weight: 700;
+    font-weight: 400;
 }
 
 /* 見込みが予算を超えるとき、「予算の ○%」の部分だけを赤（予算超過の意味の色。予実比較の「見込みとの差」の赤と同じ決まり） */
