@@ -14,7 +14,7 @@ import io.github.yutaro081.householdbudget.domain.SeasonPeriod;
  * 長さ・位置は、1000分率の整数（0〜1000。500 なら 50.0％）。画面で「整数部.小数1桁%」にして、style 属性に入れる。
  * <p>
  * issue 036 の段階 5-2 で、画面が読まなくなった値を消した：seasonActual（使った額）・seasonRemaining（残り）〔季節のカードの左のまとまりをなくしたため〕、
- * today・seasonDaysLeft〔「今日は ○月○日（季節の終わりまで、あと ○ 日）」をなくしたため〕。
+ * today・seasonDaysLeft〔「今日は ○月○日（季節の終わりまで、あと ○ 日）」をなくしたため〕。段階 6-2 で seasonUsedPercent〔見込みの文の 1 行目「予算は ○% 使いました」をなくしたため〕。
  *
  * @param season              今日が属する季節（季節のメーターの季節。週の予算の元の季節）
  * @param seasonBudget        今の季節の予算の合計（予実比較の合計行と同じ）。全科目が未設定なら null。季節のメーターの「予算 ○円」に出す
@@ -31,8 +31,7 @@ import io.github.yutaro081.householdbudget.domain.SeasonPeriod;
  * @param hitokoto            きょうのひとこと（暦のひとこと、グラフへのひとこと。設計書 5.12）
  * @param seasonFirstMonth    今の季節の最初の月（秋＝9、冬＝12）。見出し「（9月〜11月）」
  * @param seasonLastMonth     今の季節の最後の月（秋＝11、冬＝2）
- * @param seasonUsedPercent   使った額 ÷ 予算の％（四捨五入。100％をこえてもそのまま）。見込みの文の 1 行目「予算は ○% 使いました」。予算が未設定・0円なら null
- * @param seasonElapsedPercent 季節の何％まで日が進んだか（四捨五入）。棒の上の「今日（○%）」と、見込みの文の 1 行目
+ * @param seasonElapsedPercent 季節の何％まで日が進んだか（四捨五入）。棒の上の「今日（○%）」
  * @param todayDayOfWeek      今日の曜日。今週の合計のメーターの「今日（水）」に出す（issue 036 の段階 7、案 A）。画面は、円グラフの期間と同じく {@code value}〔月曜＝1、日曜＝7〕で weekday.N を引く。
  *                            （段階 7 で、「点線は『今日』（週の ○ 日目）」とともに weekDayNumber〔日曜＝1〕をなくした。日曜＝1 の数で weekday.N を引くと、曜日がずれるため、値も分けた）
  * @param landingAmount      着地見込みの額（円。100 円単位。予算が未設定・0 円なら null）〔issue 018。issue 017 のペースの一言のキー `paceKey` を置きかえた〕
@@ -44,7 +43,7 @@ public record TopView(SeasonPeriod season, Long seasonBudget, SeasonBudgetState 
 		MeterScale.Meter seasonMeter, LocalDate weekStart, LocalDate weekEnd,
 		boolean hasCategories, List<PieSlices.Slice> slices, long pieTotal, String pieStops,
 		List<WeekRow> rows, WeekRow total, HitokotoView hitokoto, int seasonFirstMonth,
-		int seasonLastMonth, Integer seasonUsedPercent, int seasonElapsedPercent, DayOfWeek todayDayOfWeek,
+		int seasonLastMonth, int seasonElapsedPercent, DayOfWeek todayDayOfWeek,
 		Long landingAmount, Integer landingPercent, boolean landingOverBudget, WeekPickView weekPick) {
 
 	/**

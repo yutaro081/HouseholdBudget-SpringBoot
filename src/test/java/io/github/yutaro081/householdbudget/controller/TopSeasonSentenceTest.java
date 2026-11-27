@@ -109,24 +109,16 @@ class TopSeasonSentenceTest {
 		return html.replaceAll("<[^>]+>", "");
 	}
 
-	// ---- 2 行に分ける ----
+	// ---- 見込みの文は 1 つ（issue 036 の段階 6-2。1 行目「季節は ○% 過ぎて、予算は ○% 使いました。」はなくした） ----
 
 	@Test
-	void theSentenceIsSplitIntoTwoLines() throws Exception {
+	void theSentenceIsOnlyTheForecastWithoutTheFirstLine() throws Exception {
 		food(130_000, 84_326);
 
 		String p = sentence(page());
 
-		// 1 行目は top-season-pace-fact（13px の灰色。issue 036 の段階 6）、2 行目はふつうの行
-		String first = "<span class=\"top-season-pace-line top-season-pace-fact\">";
-		String second = "<span class=\"top-season-pace-line\">";
-		assertThat(p.split("top-season-pace-line", -1).length - 1).as("2 行").isEqualTo(2);
-		assertThat(p.indexOf(first)).as("1 行目").isGreaterThanOrEqualTo(0);
-		assertThat(p.indexOf(second)).as("2 行目は 1 行目のあと").isGreaterThan(p.indexOf(first));
-		assertThat(text(p.substring(p.indexOf(first), p.indexOf(second))))
-				.as("1 行目").contains("季節は 79% 過ぎて、予算は 65% 使いました。").doesNotContain("このペースだと");
-		assertThat(text(p.substring(p.indexOf(second))))
-				.as("2 行目").contains("このペースだと、季節の終わりには 約 107,600円（予算の 83%）の見込みです。");
+		assertThat(text(p)).isEqualTo("このペースだと、季節の終わりには 約 107,600円（予算の 83%）の見込みです。");
+		assertThat(p).doesNotContain("季節は", "使いました", "top-season-pace-line", "top-season-pace-fact");
 	}
 
 	/** 2 行目の「約 ○円（予算の ○%）」だけを大きくする部分（top-season-pace-big）は、なくした（issue 036 の段階 6）。「予算の ○%」の部分（赤にするための span）は残る */
@@ -201,13 +193,13 @@ class TopSeasonSentenceTest {
 	}
 
 	@Test
-	void theFirstLineIsSmallGrayAndTheSecondLineIsBodyTextWithoutBold() throws Exception {
+	void theSentenceIsBodyTextWithoutBoldAndThereAreNoLineRules() throws Exception {
 		String css = css();
 
-		assertThat(rule(css, ".top-season-pace")).as("文全体（2 行目）：16px・本文の色・太字にしない")
+		assertThat(rule(css, ".top-season-pace")).as("文：16px・本文の色・太字にしない")
 				.contains("color: var(--hb-text)", "font-size: var(--hb-font-size-body)", "font-weight: 400").doesNotContain("--hb-teal-text", "font-weight: 700");
-		assertThat(rule(css, ".top-season-pace-fact")).as("1 行目：13px の灰色")
-				.contains("color: var(--hb-text-sub)", "font-size: var(--hb-font-size-small)").doesNotContain("font-weight: 700");
+		// issue 036 の段階 6-2：1 行ずつ分ける規則（.top-season-pace-line）と、1 行目の 13px の灰色（.top-season-pace-fact）は、なくした
+		assertThat(css).doesNotContainPattern("(?m)^\\s*\\.top-season-pace-(line|fact)[\\s,{]");
 		assertThat(css).as("2 行目の一部だけを大きくする規則はない").doesNotContain(".top-season-pace-big");
 		Matcher m = Pattern.compile("([^{}]*)\\{([^{}]*)\\}").matcher(css);
 		while (m.find()) {
@@ -218,10 +210,9 @@ class TopSeasonSentenceTest {
 	}
 
 	@Test
-	void eachLineIsABlockAndTheOverPartIsRed() throws Exception {
+	void theOverPartIsRed() throws Exception {
 		String css = css();
 
-		assertThat(rule(css, ".top-season-pace-line")).contains("display: block");
 		assertThat(rule(css, ".top-season-pace-over")).contains("color: var(--hb-over)");
 	}
 }

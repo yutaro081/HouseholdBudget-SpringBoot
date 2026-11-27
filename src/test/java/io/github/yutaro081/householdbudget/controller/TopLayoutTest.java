@@ -250,7 +250,8 @@ class TopLayoutTest {
 		assertThat(body).doesNotContain("この季節に使った合計", "84,326円", "/ 予算 130,000円", "top-season-remaining", "45,674円");
 		assertThat(headCard(body)).doesNotContain("残り").contains("予算 130,000円");
 		assertThat(body).as("メーター上の「予算のうち ○% を使った」は、なくした（下の 2 行の文と同じことのため。issue 024）").doesNotContain("予算のうち", "top-season-labels");
-		assertThat(seasonCard(body)).contains("予算は 65% 使いました。");
+		// issue 036 の段階 6-2：見込みの文の 1 行目（「季節は ○% 過ぎて、予算は ○% 使いました。」）は、なくした
+		assertThat(seasonCard(body)).doesNotContain("使いました", "過ぎて、予算は");
 		assertThat(body).as("「今日」の名前は、棒の上（issue 020 の見直し。メーターの上の説明「縦の線は…」は、なくした）").contains("今日（76%）");
 	}
 
@@ -262,7 +263,7 @@ class TopLayoutTest {
 
 		String body = topBody(a);
 
-		assertThat(seasonCard(body)).contains("予算は 120% 使いました。");
+		assertThat(seasonCard(body)).doesNotContain("使いました");   // issue 036 の段階 6-2：1 行目はなくした。超えたことは棒の全体の赤で分かる
 		// issue 020：予算（100％）は棒の 70％ の位置。120％ → 棒の長さは 84.0％（右端の約 143％ まで伸びる）。issue 036：超えたら、棒の全体が赤（棒は 1 本）
 		assertThat(seasonCard(body)).contains("class=\"top-meter-bar top-meter-over\" style=\"width: 84.0%\"").doesNotContain("left: 70.0%; width");
 	}
@@ -513,7 +514,7 @@ class TopLayoutTest {
 		String body = topBody(a);
 
 		// issue 020 の見直し：文は 2 行に分かれ、「約 ○円（予算の ○%）」の書き方が変わった（タグを除いた文字で確かめる）
-		assertThat(seasonCard(body).replaceAll("<[^>]+>", "")).contains("季節は 76% 過ぎて、予算は 65% 使いました。このペースだと、季節の終わりには 約 112,400円（予算の 86%）の見込みです。");
+		assertThat(seasonCard(body).replaceAll("<[^>]+>", "")).contains("このペースだと、季節の終わりには 約 112,400円（予算の 86%）の見込みです。");
 		assertThat(body.indexOf("このペースだと")).isGreaterThan(body.indexOf("top-meter-today-label"));
 		assertThat(body.indexOf("このペースだと")).isLessThan(body.indexOf("top-columns"));
 	}
@@ -637,13 +638,13 @@ class TopLayoutTest {
 		recordingStartedLongAgo(a, food);
 
 		spend(a, food, SUNDAY, 76_000);
-		assertThat(seasonCard(topBody(a)).replaceAll("<[^>]+>", "")).contains("季節は 76% 過ぎて、予算は 76% 使いました。このペースだと、季節の終わりには 約 100,300円（予算の 100%）の見込みです。");
+		assertThat(seasonCard(topBody(a)).replaceAll("<[^>]+>", "")).contains("このペースだと、季節の終わりには 約 100,300円（予算の 100%）の見込みです。");
 
 		spend(a, food, SUNDAY, 14_000);       // 合計 90,000
-		assertThat(seasonCard(topBody(a)).replaceAll("<[^>]+>", "")).contains("季節は 76% 過ぎて、予算は 90% 使いました。このペースだと、季節の終わりには 約 117,700円（予算の 118%）の見込みです。");
+		assertThat(seasonCard(topBody(a)).replaceAll("<[^>]+>", "")).contains("このペースだと、季節の終わりには 約 117,700円（予算の 118%）の見込みです。");
 
 		spend(a, food, SUNDAY, 30_000);       // 合計 120,000
-		assertThat(seasonCard(topBody(a)).replaceAll("<[^>]+>", "")).contains("季節は 76% 過ぎて、予算は 120% 使いました。このペースだと、季節の終わりには 約 154,900円（予算の 155%）の見込みです。");
+		assertThat(seasonCard(topBody(a)).replaceAll("<[^>]+>", "")).contains("このペースだと、季節の終わりには 約 154,900円（予算の 155%）の見込みです。");
 	}
 
 	/** 5 ポイントの判定（ゆっくりめ・ほぼ予定どおり・速め）は、なくした（issue 018）。戻っていないこと */
@@ -673,24 +674,22 @@ class TopLayoutTest {
 
 	/** 最初の 2 つの％は、メーターに出している「季節の ○%」と、使った割合（84,326 ÷ 130,000 ＝ 65%）と同じ値。見込みの額と％は、予算から計算した値と合う（メーター上の「予算のうち ○%」は、なくした） */
 	@Test
-	void thePercentagesInTheSentenceAreTheSameAsTheOnesShownOnTheMeter() throws Exception {
+	void thePercentInTheSentenceIsTheShownForecastOverTheBudgetRounded() throws Exception {
 		Owner a = createOwner("toplay26");
 		Category food = category(a, "食費", 130_000);
 		spend(a, food, SUNDAY, 84_326);
 
 		String card = seasonCard(topBody(a));
-		java.util.regex.Matcher elapsed = java.util.regex.Pattern.compile("今日（([0-9]+)%）").matcher(card);
+		// issue 036 の段階 6-2：文は見込みの 1 つだけ（1 行目の「季節は ○% 過ぎて、予算は ○% 使いました。」はなくした。季節の％は「今日（○%）」に出ている）
 		java.util.regex.Matcher sentence = java.util.regex.Pattern
-				.compile("季節は ([0-9]+)% 過ぎて、予算は ([0-9]+)% 使いました。このペースだと、季節の終わりには 約 ([0-9,]+)円（予算の ([0-9]+)%）の見込みです。")
+				.compile("このペースだと、季節の終わりには 約 ([0-9,]+)円（予算の ([0-9]+)%）の見込みです。")
 				.matcher(card.replaceAll("<[^>]+>", ""));
 
-		assertThat(elapsed.find()).isTrue();
+		assertThat(card).contains("今日（76%）");
 		assertThat(sentence.find()).isTrue();
-		assertThat(sentence.group(1)).as("季節の％").isEqualTo(elapsed.group(1));
-		assertThat(sentence.group(2)).as("予算の％（使った割合）").isEqualTo("65");
-		long amount = Long.parseLong(sentence.group(3).replace(",", ""));
+		long amount = Long.parseLong(sentence.group(1).replace(",", ""));
 		assertThat(amount % 100).as("見込みは 100 円単位").isZero();
-		assertThat(Integer.parseInt(sentence.group(4))).as("予算に対する％は、表示する額 ÷ 予算の四捨五入")
+		assertThat(Integer.parseInt(sentence.group(2))).as("予算に対する％は、表示する額 ÷ 予算の四捨五入（半分は切り上げ）")
 				.isEqualTo((int) ((200 * amount + 130_000) / (2 * 130_000)));
 	}
 
@@ -704,7 +703,7 @@ class TopLayoutTest {
 		String body = topBody(a);
 
 		assertThat(body).contains("<p class=\"top-season-pace\">");
-		assertThat(body.replaceAll("<[^>]+>", "")).contains("季節は 76% 過ぎて、予算は 90% 使いました。このペースだと、季節の終わりには 約 117,700円（予算の 118%）の見込みです。");
+		assertThat(body.replaceAll("<[^>]+>", "")).contains("このペースだと、季節の終わりには 約 117,700円（予算の 118%）の見込みです。");
 		assertThat(body).doesNotContain("このままだと", "超えそう", "着地", "上回ります");   // 上回ります〔予実比較の 1 行〕は、トップには出さない（Q018-2 の b）
 	}
 

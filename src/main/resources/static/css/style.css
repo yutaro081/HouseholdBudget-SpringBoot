@@ -1211,16 +1211,7 @@ table.list th.num {
     font-weight: 400;
 }
 
-/* 文を 2 行に分ける（issue 020 の見直し）：1 行目 ＝ 季節の％と使った割合、2 行目 ＝ 見込み */
-.top-season-pace-line {
-    display: block;
-}
-
-/* 1 行目「季節は ○% 過ぎて、予算は ○% 使いました。」：13px の灰色（issue 036 の段階 6。2 行目の見込みより控えめに）。2 行目の「約 ○円（予算の ○%）」だけを 1.25rem にする規則（.top-season-pace-big）は、なくした */
-.top-season-pace-fact {
-    color: var(--hb-text-sub);
-    font-size: var(--hb-font-size-small);
-}
+/* 1 行ずつ分ける規則（.top-season-pace-line）と、1 行目の 13px の灰色（.top-season-pace-fact）は、なくした（issue 036 の段階 6-2、本人の直し：1 行目「季節は ○% 過ぎて、予算は ○% 使いました。」をなくし、見込みの文 1 つにした） */
 
 /* 見込みが予算を超えるとき、「予算の ○%」だけを赤（予算超過の意味の色。今週のひとこと・予実比較の「見込みとの差」と同じ決まり。Service が決める） */
 .top-season-pace-over {

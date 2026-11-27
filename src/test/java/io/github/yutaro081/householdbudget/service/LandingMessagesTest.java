@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  */
 class LandingMessagesTest {
 
-	private static final List<String> KEYS = List.of("top.landing.line1", "top.landing.line2.before", "top.landing.big.before", "top.landing.percent", "top.landing.big.after", "top.landing.line2.after", "comparison.verdict.less", "comparison.verdict.more", "comparison.verdict.same", "comparison.landing.note", "comparison.card.amount", "comparison.card.budget", "comparison.card.actual", "comparison.card.budget.label", "comparison.card.actual.label", "comparison.card.amount.label", "comparison.card.counting");
+	private static final List<String> KEYS = List.of("top.landing.line2.before", "top.landing.big.before", "top.landing.percent", "top.landing.big.after", "top.landing.line2.after", "comparison.verdict.less", "comparison.verdict.more", "comparison.verdict.same", "comparison.landing.note", "comparison.card.amount", "comparison.card.budget", "comparison.card.actual", "comparison.card.budget.label", "comparison.card.actual.label", "comparison.card.amount.label", "comparison.card.counting");
 
 	private static Properties messages() throws Exception {
 		Properties properties = new Properties();
@@ -36,7 +36,8 @@ class LandingMessagesTest {
 		// issue 020 の見直し：文は 2 行に分け、2 行目は部分に分けた（「約 ○円（予算の ○%）」だけ大きく、「予算の ○%」は超えるときだけ赤）。
 		// {0}＝季節の％、{1}＝予算の％（どちらもメーターと同じ値）。見込みの額は 100 円単位。「予算の ○%」は、見込みの、予算に対する％
 		assertThat(p.getProperty("top.landing")).as("1 つの文は、なくした").isNull();
-		assertThat(p.getProperty("top.landing.line1")).isEqualTo("季節は {0}% 過ぎて、予算は {1}% 使いました。");
+		// issue 036 の段階 6-2：1 行目（top.landing.line1「季節は {0}% 過ぎて、予算は {1}% 使いました。」）は、なくした
+		assertThat(p.getProperty("top.landing.line1")).isNull();
 		assertThat(p.getProperty("top.landing.line2.before")).isEqualTo("このペースだと、季節の終わりには");
 		assertThat(p.getProperty("top.landing.big.before")).isEqualTo("約 {0}円（");
 		assertThat(p.getProperty("top.landing.percent")).isEqualTo("予算の {0}%");

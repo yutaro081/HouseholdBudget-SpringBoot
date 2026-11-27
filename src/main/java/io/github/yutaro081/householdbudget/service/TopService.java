@@ -134,8 +134,8 @@ public class TopService {
 		HitokotoView hitokoto = hitokotoService.hitokoto(today, commentRows, anyBudget ? Long.valueOf(totalBudget) : null,
 				totalActual);
 
-		// 見込みの一文（issue 018）：事実の文〔季節の％と使った割合。四捨五入した整数〕と、着地見込み〔予実比較の合計行と同じ値から、同じ式で〕。予算が未設定・0円なら出さない
-		Integer usedPercent = PeriodProgress.usedPercent(seasonTotal.budget(), seasonTotal.actual());
+		// 季節の％（棒の上の「今日（○%）」）と、見込みの文（issue 018）：着地見込み〔予実比較の合計行と同じ値から、同じ式で〕。予算が未設定・0円なら出さない。
+		// issue 036 の段階 6-2：見込みの文の 1 行目「季節は ○% 過ぎて、予算は ○% 使いました。」をなくしたので、使った割合（PeriodProgress.usedPercent）は、ここでは求めない（予実比較のカードは使う）
 		int elapsedPercent = PeriodProgress.seasonElapsedPercent(season, today);
 		// 数え始めの日は、検索を 1 回だけにして、着地見込みと今週の科目のひとことの両方に渡す
 		LocalDate countFrom = comparisonService.countingStart(userId, season, today);
@@ -149,7 +149,7 @@ public class TopService {
 				week.start(), week.endDate(),
 				!categories.isEmpty(), slices, pieTotal, PieSlices.cssStops(slices), rows, total, hitokoto,
 				season.startDate().getMonthValue(), season.endDateExclusive().minusDays(1).getMonthValue(),
-				usedPercent, elapsedPercent, today.getDayOfWeek(),
+				elapsedPercent, today.getDayOfWeek(),
 				landing.map(LandingForecast.Result::amount).orElse(null),
 				landing.map(LandingForecast.Result::percentOfBudget).orElse(null),
 				landing.map(LandingForecast.Result::overBudget).orElse(false), weekPick);
