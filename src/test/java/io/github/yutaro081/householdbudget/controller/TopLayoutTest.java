@@ -160,7 +160,7 @@ class TopLayoutTest {
 		return body.substring(left, right);
 	}
 
-	/** 右の列（470px）の中身：今週 何に使ったか（円グラフ）ときょうのひとこと（issue 036 の段階 3 で、左の列から移した） */
+	/** 右の列（500px）の中身：今週 何に使ったか（円グラフ）ときょうのひとこと（issue 036 の段階 3 で、左の列から移した） */
 	private static String pieColumn(String body) {
 		int right = body.indexOf("top-col-right");
 		assertThat(right).as("右の列がある").isGreaterThanOrEqualTo(0);
@@ -333,7 +333,7 @@ class TopLayoutTest {
 
 		String body = topBody(a);
 
-		// issue 036 の段階 3：左の列（広い列）に今週の進み具合、右の列（470px）に円グラフ → きょうのひとこと。HTML の順も同じ（せまい画面では、この順に縦に並ぶ）
+		// issue 036 の段階 3：左の列（広い列）に今週の進み具合、右の列（500px）に円グラフ → きょうのひとこと。HTML の順も同じ（せまい画面では、この順に縦に並ぶ）
 		assertThat(body).contains("top-columns");
 		String left = progressColumn(body);
 		String right = pieColumn(body);
@@ -344,6 +344,22 @@ class TopLayoutTest {
 				.isLessThan(body.indexOf("今週 何に使ったか"));
 		assertThat(body.indexOf("今週 何に使ったか")).isLessThan(body.indexOf("きょうのひとこと</h2>"));
 		assertThat(body.indexOf("class=\"top-section top-head\"")).as("見出しの行のカードは、2 列の部分より上").isLessThan(body.indexOf("top-columns"));
+	}
+
+	/** 右の列は、上下 2 つの枠（円グラフ・きょうのひとこと）に分かれる。HTML の順は変わらない（issue 036 の段階 7-4） */
+	@Test
+	void theRightColumnHasAnUpperHalfWithThePieAndALowerHalfWithTheHitokoto() throws Exception {
+		Owner a = createOwner("toplay53");
+		spend(a, category(a, "食費", 30_000), SUNDAY, 1_234);
+
+		String right = pieColumn(topBody(a));
+
+		int upper = right.indexOf("<div class=\"top-col-half top-col-half-upper\">");
+		int lower = right.indexOf("<div class=\"top-col-half top-col-half-lower\">");
+		assertThat(upper).isGreaterThanOrEqualTo(0);
+		assertThat(lower).isGreaterThan(upper);
+		assertThat(right.substring(upper, lower)).contains("今週 何に使ったか").doesNotContain("きょうのひとこと</h2>");
+		assertThat(right.substring(lower)).contains("きょうのひとこと</h2>").doesNotContain("今週 何に使ったか");
 	}
 
 	@Test

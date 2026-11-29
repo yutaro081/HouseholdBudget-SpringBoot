@@ -60,14 +60,65 @@ class LayoutStyleSheetTest {
 	}
 
 	@Test
-	void twoColumnsStartAt992pxWithAWideLeftColumnAndAFixed470pxRightColumn() throws Exception {
+	void twoColumnsStartAt992pxWithAWideLeftColumnAndAFixed500pxRightColumn() throws Exception {
 		String css = css();
 
 		assertThat(rule(css, ".top-columns")).as("せまいときは 1 列").contains("grid-template-columns: 1fr");
 		List<String> blocks = mediaBlocks(css, "(min-width: 992px)");
 		String twoColumns = blocks.stream().filter(b -> b.contains(".top-columns")).findFirst().orElse("");
-		// issue 036 の段階 3：左が今週の進み具合（広い列）、右が円グラフときょうのひとこと（470px）
-		assertThat(twoColumns).as("992px 以上で 2 列").contains("grid-template-columns: minmax(0, 1fr) 470px");
+		// issue 036 の段階 3：左が今週の進み具合（広い列）、右が円グラフときょうのひとこと。段階 7-4 で、右を 470px から広げて 500px に（本人の直し：左のカードが横に間延びするため。いったん 520px にしたが、広げすぎたので戻した）
+		assertThat(twoColumns).as("992px 以上で 2 列").contains("grid-template-columns: minmax(0, 1fr) 500px");
+	}
+
+	/** 季節のカード（見出しの行のカード）と、下の 2 列の部分の間は、カードの間（--hb-space-4）より 1 段広い --hb-space-5（issue 036 の段階 7-4、本人の直し） */
+	@Test
+	void theSeasonCardHasOneStepMoreRoomBelowItThanOtherCards() throws Exception {
+		String css = css();
+
+		assertThat(rule(css, ".top-section.top-head")).contains("margin-bottom: var(--hb-space-5)");
+		assertThat(rule(css, ".top-section")).as("ほかのカードの下の余白は、そのまま").contains("margin-bottom: var(--hb-space-4)");
+		assertThat(css).doesNotContainPattern("(?m)^\\s*\\.top-columns\\s*\\{[^}]*margin-top");
+	}
+
+	/**
+	 * 992px 以上では、右の列の 2 枚のカードを、左のカードの上下の真ん中を境に置く（issue 036 の段階 7-4）：右の列を左と同じ高さに伸ばし、同じ高さの上下 2 つの枠に分ける。
+	 * 円グラフは上の枠の下寄せ、ひとことは下の枠の上寄せ。2 枚の間のすき間は --hb-space-4。右の列の下の余白は、左のカードの下の余白と同じ --hb-space-4 にして、右の列の高さを左のカードの高さにそろえる
+	 * （カードの下の余白は、右の列では 0。すき間と二重にしない）。左の列には何も足さない。カードは引き伸ばさない
+	 */
+	@Test
+	void rightColumnCardsMeetAtTheMiddleOfTheLeftCardFrom992px() throws Exception {
+		String css = css();
+		String wide = mediaBlocks(css, "(min-width: 992px)").stream().filter(b -> b.contains(".top-columns")).findFirst().orElse("");
+
+		assertThat(ruleIn(wide, ".top-col-right")).contains("align-self: stretch", "display: flex", "flex-direction: column",
+				"gap: var(--hb-space-4)", "margin-bottom: var(--hb-space-4)");
+		assertThat(ruleIn(wide, ".top-col-half")).contains("display: flex", "flex-direction: column", "flex: 1 1 0");
+		assertThat(ruleIn(wide, ".top-col-half-upper")).contains("justify-content: flex-end");
+		assertThat(ruleIn(wide, ".top-col-half-lower")).contains("justify-content: flex-start");
+		assertThat(wide).containsPattern("\\.top-col-right \\.top-section,\\s*\\.top-col-right \\.hitokoto-frame\\s*\\{[^}]*margin-bottom: 0;");
+		assertThat(wide).as("左の列には何も足さない").doesNotContain(".top-col-left");
+	}
+
+	/** 992px 未満は今のまま（上から順に並ぶ）：2 つの枠や右の列の伸ばしの指定は、992px 以上の中だけにある */
+	@Test
+	void theHalvesHaveNoRulesBelow992px() throws Exception {
+		String css = css();
+		String outside = css;
+		for (String block : mediaBlocks(css, "(min-width: 992px)")) {
+			outside = outside.replace(block, "");
+		}
+
+		assertThat(outside).doesNotContain(".top-col-half", ".top-col-right .");
+		Matcher m = Pattern.compile("(?m)^\\s*([^{}@]*\\.top-col-right[^{}]*)\\{([^{}]*)\\}").matcher(outside);
+		while (m.find()) {
+			assertThat(m.group(2)).as("992px 未満の右の列の規則 %s", m.group(1).strip()).doesNotContain("display: flex", "align-self", "margin-bottom", "gap");
+		}
+	}
+
+	private static String ruleIn(String block, String selector) {
+		Matcher m = Pattern.compile("(?m)^\\s*" + Pattern.quote(selector) + "\\s*\\{([^{}]*)\\}").matcher(block);
+		assertThat(m.find()).as("992px 以上の中に、規則 " + selector + " がある").isTrue();
+		return m.group(1);
 	}
 
 	/** トップの規則では、CSS の order で見た目の順を入れかえない（せまい画面でも、HTML の順に並ぶ。issue 036 の段階 3） */

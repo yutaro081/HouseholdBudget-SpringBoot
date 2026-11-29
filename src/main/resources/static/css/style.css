@@ -201,7 +201,7 @@ main.narrow {
     max-width: 600px;
 }
 
-/* トップの本体の幅（issue 017。issue 020 で 1120px から 1280px に広げた）。2 列（左は残りの幅 + 右 470px。issue 036 で左右を入れかえた）が入る。ほかの画面は 960px のまま */
+/* トップの本体の幅（issue 017。issue 020 で 1120px から 1280px に広げた）。2 列（左は残りの幅 + 右 500px。issue 036 の段階 3 で左右を入れかえ、段階 7-4 で 470px から 500px に）が入る。ほかの画面は 960px のまま */
 main.top-wide {
     max-width: 1280px;
 }
@@ -1158,6 +1158,12 @@ table.list th.num {
     flex: 0 0 auto;
 }
 
+/* 季節のカードと、下の 2 列の部分の間は、カードの間（--hb-space-4）より 1 段広く（issue 036 の段階 7-4、本人の直し：季節全体と今週の中身のまとまりを分ける）。
+   .top-section の下の余白（同じ強さの指定は後ろが勝つ）より強くするため、クラスを 2 つ並べる */
+.top-section.top-head {
+    margin-bottom: var(--hb-space-5);
+}
+
 .top-head-meter {
     flex: 1 1 auto;
     min-width: 0;
@@ -1224,7 +1230,7 @@ table.list th.num {
     margin: 0;
 }
 
-/* 2 列の部分（issue 017）：せまいときは縦 1 列（HTML の順：進み具合 → 円グラフ → ひとこと。order は使わない）。992px 以上で、左は残り全部（今週の進み具合）・右 470px（円グラフ → ひとこと）。issue 036 の段階 3 で、左右を入れかえた（それまでは左 470px・右は残り全部） */
+/* 2 列の部分（issue 017）：せまいときは縦 1 列（HTML の順：進み具合 → 円グラフ → ひとこと。order は使わない）。992px 以上で、左は残り全部（今週の進み具合）・右 500px（円グラフ → ひとこと）。issue 036 の段階 3 で、左右を入れかえた（それまでは左 470px・右は残り全部）。段階 7-4 で右を 470px から 500px にした（本人の直し：左のカードが横に間延びするため） */
 .top-columns {
     display: grid;
     grid-template-columns: 1fr;
@@ -1238,8 +1244,39 @@ table.list th.num {
 
 @media (min-width: 992px) {
     .top-columns {
-        grid-template-columns: minmax(0, 1fr) 470px;
+        grid-template-columns: minmax(0, 1fr) 500px;
         align-items: start;
+    }
+
+    /* 右の列の 2 枚のカードを、左の「今週の進み具合」のカードの上下の真ん中を境に置く（issue 036 の段階 7-4）。
+       右の列を左と同じ高さに伸ばし、同じ高さの上下 2 つの枠（.top-col-half）に分ける。円グラフは上の枠の下寄せ、ひとことは下の枠の上寄せ。カードは引き伸ばさない。
+       右の列の下の余白は、左のカードの下の余白（--hb-space-4）と同じにする。これで右の列の高さが左のカードの高さになり、すき間の真ん中が左のカードの真ん中に来る。
+       カードの下の余白はここでは 0（すき間と二重にしない）。片方のカードが左の半分より高いときは、その枠は中身の高さになり、上から順に並ぶ（grid の 1fr 1fr は、行が大きいほうにそろってページが伸びるので、使わない） */
+    .top-col-right {
+        align-self: stretch;
+        display: flex;
+        flex-direction: column;
+        gap: var(--hb-space-4);
+        margin-bottom: var(--hb-space-4);
+    }
+
+    .top-col-half {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 0;
+    }
+
+    .top-col-half-upper {
+        justify-content: flex-end;
+    }
+
+    .top-col-half-lower {
+        justify-content: flex-start;
+    }
+
+    .top-col-right .top-section,
+    .top-col-right .hitokoto-frame {
+        margin-bottom: 0;
     }
 }
 
@@ -1365,7 +1402,7 @@ table.list th.num {
 }
 
 /* 円グラフ：背景は style 属性の conic-gradient。真ん中を白く抜いて、今週の合計を出す。
-   円（180px）の右に、一覧を並べる（issue 024）。右の列（470px。issue 036 で左から移した）の中で横に並ぶ。幅が足りないときは、一覧が円の下に回り込む（円は真ん中） */
+   円（180px）の右に、一覧を並べる（issue 024）。右の列（500px。issue 036 で左から移し、段階 7-4 で 470px から広げた）の中で横に並ぶ。幅が足りないときは、一覧が円の下に回り込む（円は真ん中） */
 .top-pie-box {
     display: flex;
     flex-direction: row;

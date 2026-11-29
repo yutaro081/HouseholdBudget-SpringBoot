@@ -51,7 +51,7 @@
 
     <th:block th:if="${top.hasCategories}">
 
-    <!--/* 2 列の部分（992px 以上で 2 列。左は残りの幅〔広い列〕、右は 470px。せまいときは縦 1 列で、HTML の順に並ぶ。CSS の order は使わない）。
+    <!--/* 2 列の部分（992px 以上で 2 列。左は残りの幅〔広い列〕、右は 500px。せまいときは縦 1 列で、HTML の順に並ぶ。CSS の order は使わない）。
          左の列：今週の進み具合。右の列：今週 何に使ったか → きょうのひとこと（issue 036 の段階 3 で、左右を入れかえた。数字・チップ・棒がいちばん多い所を、目が最初に下りる左上に置くため） */-->
     <div class="top-columns">
         <div class="top-col-left">
@@ -106,6 +106,9 @@
         </div>
         <div class="top-col-right">
 
+            <!--/* 上下 2 つの枠（issue 036 の段階 7-4）：992px 以上では同じ高さにして、2 枚のすき間を左のカードの真ん中に置く（CSS）。992px 未満では何も指定せず、上から順に並ぶ。HTML の順は変えない */-->
+            <div class="top-col-half top-col-half-upper">
+
             <!--/* 今週 何に使ったか：使った科目だけ（100円単位で切り上げた額）。7科目以上は上位5科目＋その他。色はターコイズの濃淡と灰色だけ。 */-->
             <section class="top-section top-pie-section">
                 <!--/* 見出しの右に、小さい文字で期間（せまいときだけ下に回る。issue 017 の見直し） */-->
@@ -140,9 +143,11 @@
                 </div>
                 <p class="top-note top-pie-note">金額は 100円単位で切り上げ。今週まだ使っていない科目は出ません。</p>
             </section>
-
+            </div>
+            <div class="top-col-half top-col-half-lower">
             <!--/* きょうのひとこと：右の列の、円グラフの下。暦のひとこと + グラフへのひとこと。文はアプリの中のファイルの文。style 属性は使わない（設計書 5.12、7.5） */-->
             <th:block th:replace="~{top/hitokoto :: frame(${top.hitokoto})}"></th:block>
+            </div>
 
         </div>
     </div>
