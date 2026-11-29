@@ -404,7 +404,8 @@ class TopLayoutTest {
 		Category over = category(a, "超過", 30_000);
 		category(a, "少なめ", 30_000);
 		Category within = category(a, "予算内科目", 30_000);
-		category(a, "設定なし", null);
+		Category unsetUsed = category(a, "設定なし", null);
+		spend(a, unsetUsed, SUNDAY, 100);    // 予算が未設定の科目は、使うと行が出る（issue 036 の段階 7-3）
 		spend(a, over, SUNDAY, 2_401);       // 2,500 > 2,400 → 100 円超え
 		spend(a, within, SUNDAY, 2_000);
 
@@ -421,6 +422,51 @@ class TopLayoutTest {
 		assertThat(progress.substring(unset, progress.indexOf("</li>", unset))).as("予算が未設定の科目は、チップなし。金額の所の「/ 未設定」だけ")
 				.containsPattern("円</span>\\s*/\\s*<span>未設定</span>").doesNotContain("予算なし", "chip-");
 		assertThat(progress).as("「予算なし」の文字は、どの行にも出ない").doesNotContain("予算なし");
+	}
+
+	/** 今週の科目の行は、今週の実績（100 円単位に切り上げた額）の多い順。出すことがない行（予算が 0 円か未設定で、使っていない）は出さない（issue 036 の段階 7-3） */
+	@Test
+	void theWeeklyRowsAreSortedByAmountAndEmptyRowsAreHidden() throws Exception {
+		Owner a = createOwner("toplay50");
+		spend(a, category(a, "食費", 30_000), SUNDAY, 1_901);       // → 2,000
+		spend(a, category(a, "交通費", 30_000), SUNDAY, 2_001);     // → 2,100
+		spend(a, category(a, "雑費", 30_000), SUNDAY, 1_999);       // → 2,000（食費と同じ。登録順で食費が先）
+		category(a, "予算あり未使用", 30_000);
+		category(a, "予算なし未使用", null);
+		category(a, "ゼロ未使用", 0);
+		spend(a, category(a, "予算なし使用", null), SUNDAY, 50);     // → 100
+		spend(a, category(a, "ゼロ使用", 0), SUNDAY, 600);
+
+		String progress = progressColumn(topBody(a));
+		String rows = progress.substring(progress.indexOf("top-week-separator"));
+
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("<span class=\"top-week-name\">([^<]+)</span>").matcher(rows);
+		java.util.List<String> names = new java.util.ArrayList<>();
+		while (m.find()) {
+			names.add(m.group(1));
+		}
+		assertThat(names).containsExactly("交通費", "食費", "雑費", "ゼロ使用", "予算なし使用", "予算あり未使用");
+		assertThat(progress.indexOf("top-week-total")).as("合計の行はいちばん上").isLessThan(progress.indexOf("top-week-separator"));
+	}
+
+	/** 合計の行の下の区切り線は、科目の行が 1 本もないときは出さない（行をしぼって、線だけが残らないように。issue 036 の段階 7-3） */
+	@Test
+	void theSeparatorIsShownOnlyWhenThereIsAtLeastOneCategoryRow() throws Exception {
+		Owner none = createOwner("toplay51");
+		category(none, "予算なし未使用", null);
+		category(none, "ゼロ未使用", 0);
+
+		String empty = progressColumn(topBody(none));
+
+		assertThat(empty).contains("top-week-total").doesNotContain("top-week-separator", "class=\"top-week-row\"");
+
+		Owner one = createOwner("toplay52");
+		category(one, "食費", 30_000);
+
+		String withRow = progressColumn(topBody(one));
+
+		assertThat(withRow).contains("<li class=\"top-week-separator\"", "class=\"top-week-row\"");
+		assertThat(withRow.indexOf("top-week-separator")).as("合計の行と、科目の行のあいだ").isBetween(withRow.indexOf("top-week-total"), withRow.indexOf(">食費<"));
 	}
 
 	/** 合計の行も、同じチップ（予算超えは金額つき）。表の下の凡例（チップの色の説明）は、なくした（issue 036 の段階 7） */

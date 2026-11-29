@@ -138,6 +138,20 @@ class LayoutStyleSheetTest {
 		assertThat(rule(css, ".top-meter")).as("季節のメーター（元の規則）と同じ余白").contains("margin: var(--hb-space-3) 0");
 	}
 
+	/**
+	 * 今週の合計のメーターの上の余白（issue 036 の段階 7-3、本人の直し）：「今日（○）」の文字が、上の行（科目名・チップ・金額）に重ならないように。
+	 * 文字の行はメーターの箱の上に 0.225rem（約 3.6px）はみ出すので、--hb-space-2（0.5rem）をあける。曜日（線の位置）やチップの長さには関係なく効く。科目の行・季節のメーターには付けない
+	 */
+	@Test
+	void theWeeklyTotalMeterHasRoomAboveItForTheTodayName() throws Exception {
+		String css = css();
+
+		assertThat(rule(css, ".top-weeks .top-week-total .top-meter-box")).contains("margin-top: var(--hb-space-2)");
+		assertThat(rule(css, ".top-meter-box")).as("ほかのメーターの箱には、余白を足さない").doesNotContain("margin-top");
+		assertThat(css).doesNotContainPattern("(?m)^\\s*\\.top-weeks\\s+\\.top-meter-box\\s*\\{");
+		assertThat(css).doesNotContainPattern("(?m)^\\s*\\.top-head\\s+\\.top-meter-box\\s*\\{");
+	}
+
 	/** トップには、濃いターコイズの太字の文の規則を残さない（issue 036 の段階 6：強調をしぼる。目立たせるのは季節のメーターだけ）。リンクの色など、ほかの所の濃いターコイズはそのまま */
 	@Test
 	void noTopRuleIsDarkTealBold() throws Exception {

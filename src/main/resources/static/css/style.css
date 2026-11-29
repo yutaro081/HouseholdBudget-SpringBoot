@@ -1563,6 +1563,13 @@ table.list th.num {
     margin: var(--hb-space-3) 0;
 }
 
+/* 合計のメーターの上の余白（issue 036 の段階 7-3、本人の直し）：「今日（○）」の文字が、上の行（科目名・チップ・金額）に重ならないように。
+   文字の行は、.top-meter-today-label（高さ 1.5rem）の下から 0.75rem の所に、高さ 0.975rem（13px × 1.2）で置くので、箱の上に 0.225rem（約 3.6px）はみ出す。
+   上の行のチップ（約 21.5px）は、行の高さの中に収まる（行の下の端より下には出ない）。そのため、0.5rem（8px）をあければ、4.4px ほど間があく。曜日（横の位置）やチップの長さには関係ない */
+.top-weeks .top-week-total .top-meter-box {
+    margin-top: var(--hb-space-2);
+}
+
 @media (max-width: 575.98px) {
     .top-section {
         padding: var(--hb-space-3);

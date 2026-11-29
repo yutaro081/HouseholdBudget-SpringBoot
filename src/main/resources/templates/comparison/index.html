@@ -31,7 +31,7 @@
             </div>
         </div>
         <div class="comparison-card-meter">
-            <th:block th:replace="~{fragments/meter :: meter(${card.meter}, #{meter.budget.plain}, #{meter.today(${card.elapsedPercent})})}"></th:block>
+            <th:block th:replace="~{fragments/meter :: meter(${card.meter}, #{meter.budget.plain}, #{meter.today(${card.elapsedPercent})}, true)}"></th:block>
         </div>
         <p class="comparison-card-note" th:text="#{comparison.landing.note}">月ごとにまとめて払うものは、払う日で見込みが上下します。</p>
         <p class="comparison-card-note" th:if="${card.countingFrom != null}"

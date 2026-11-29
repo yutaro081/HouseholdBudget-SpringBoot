@@ -254,7 +254,7 @@ class MeterMarkupTest {
 
 	// ---- 予算が 0 円のとき（issue 036 の段階 2）：棒も線も出さない。チップと金額は今までどおり ----
 
-	/** 週の予算が 0 円の科目の行：使っていても、使っていなくても、メーターを出さない。使っていれば「予算超え ＋○円」、使っていなければチップなし。「0円 / 0円」のような金額は今のまま */
+	/** 週の予算が 0 円の科目の行：使っていれば、メーターを出さず「予算超え ＋○円」と金額。使っていなければ、行ごと出さない（issue 036 の段階 7-3） */
 	@Test
 	void zeroBudgetRowsHaveNoMeterButKeepTheChipAndTheAmounts() throws Exception {
 		category("食費", 130_000);
@@ -264,12 +264,10 @@ class MeterMarkupTest {
 
 		String body = page("/");
 		String usedRow = weekRow(body, "交際費");
-		String unusedRow = weekRow(body, "娯楽");
 
 		assertThat(usedRow).doesNotContain("class=\"top-meter\"").contains("<span class=\"chip chip-over\">予算超え ＋500円</span>");
 		assertThat(usedRow).containsPattern("500円</span>\\s*/\\s*<span>0円</span>");
-		assertThat(unusedRow).doesNotContain("class=\"top-meter\"", "chip-");
-		assertThat(unusedRow).containsPattern("0円</span>\\s*/\\s*<span>0円</span>");
+		assertThat(weeks(body)).as("使っていない 0 円の科目は、行ごと出さない").doesNotContain(">娯楽<");
 		assertThat(weekRow(body, "食費")).as("予算のある科目には棒がある").contains("class=\"top-meter\"");
 	}
 
@@ -316,9 +314,12 @@ class MeterMarkupTest {
 		assertThat(card).contains("<span class=\"top-meter-excess\">+100%</span>");
 	}
 
-	/** 今週の科目ごとのメーター（合計の行も）：予算の線は 70.0％、「今日」は週の 4 日目（571 → 39.9％）。「週の予算」の文字は、合計の行にだけ（issue 036 の段階 7） */
+	/**
+	 * 今週のメーターは、合計の行も科目の行も同じ縮尺（棒の長さと「+○%」）。「今日」の線と予算の線、名前は、合計の行にだけ（issue 036 の段階 7-3。科目の行は棒だけ）。
+	 * 予算の線は 70.0％、「今日」は週の 4 日目（571 → 39.9％）
+	 */
 	@Test
-	void theWeeklyMetersUseTheSameScaleAndOnlyTheTotalHasTheBudgetName() throws Exception {
+	void theWeeklyMetersUseTheSameScaleAndOnlyTheTotalHasTheLinesAndNames() throws Exception {
 		Category food = category("食費", 130_000);
 		spend(food, 20_000);                      // 週の予算 10,000 円の 200％ → 右端で止まる
 
@@ -326,9 +327,9 @@ class MeterMarkupTest {
 		String row = weekRow(body, "食費");
 		String total = weekRow(body, "合計");
 
+		assertThat(total).contains("class=\"top-meter-budget\" style=\"left: 70.0%\"", "class=\"top-meter-today\" style=\"left: 39.9%\"");
+		assertThat(row).as("科目の行は、線を引かない").doesNotContain("class=\"top-meter-budget\"", "class=\"top-meter-today\"");
 		for (String r : new String[] { row, total }) {
-			assertThat(r).contains("class=\"top-meter-budget\" style=\"left: 70.0%\"");
-			assertThat(r).contains("class=\"top-meter-today\" style=\"left: 39.9%\"");
 			assertThat(r).contains("class=\"top-meter-bar top-meter-over\" style=\"width: 100.0%\"");
 			assertThat(count(r, "top-meter-bar")).as("棒は 1 本").isEqualTo(1);
 			assertThat(r).contains("<span class=\"top-meter-excess\">+100%</span>");
@@ -338,24 +339,27 @@ class MeterMarkupTest {
 	}
 
 	/**
-	 * 合計の名前（「今日（水）」と「週の予算」）と、すべての行の線は、同じ横の位置（issue 036 の段階 7、案 A）。
-	 * 右端で止まる行（+○%）・超える行・予算内の行・0 円の行・未設定の行を作って確かめる。0 円と未設定の行は、棒も線も出さない
+	 * 今週の部分で、「今日」の線と予算の線があるのは、合計の行だけ。科目の行（右端で止まる行・超える行・予算内の行・0 円の行・未設定の行）は、線も名前も出さない（issue 036 の段階 7-3）。
+	 * 合計の名前は、線と同じ位置
 	 */
 	@Test
-	void theNamesOnTheWeeklyTotalAndTheLinesOfEveryRowAreAtTheSamePlace() throws Exception {
+	void onlyTheWeeklyTotalHasTheLinesAndTheirNamesAtTheSamePlace() throws Exception {
 		spend(category("食費", 130_000), 20_000);          // 週の予算 10,000 → 200％。右端で止まり「+100%」
 		spend(category("交通費", 130_000), 12_000);        // 120％。超えるが止まらない
 		spend(category("日用品", 130_000), 5_000);         // 予算内
 		spend(category("娯楽", 0), 500);                   // 0 円（棒なし）
 		spend(categoryRepository.save(new Category(userId, "未設定の科目")), 300);   // 未設定（棒なし）
 
-		String w = weeks(page("/"));
+		String body = page("/");
+		String w = weeks(body);
 
 		assertThat(count(w, "class=\"top-meter\"")).as("合計と、予算のある 3 行").isEqualTo(4);
-		assertThat(count(w, "class=\"top-meter-today\" style=\"left: 39.9%\"")).as("「今日」の線は、全部同じ位置").isEqualTo(4);
-		assertThat(count(w, "class=\"top-meter-today\"")).isEqualTo(4);
-		assertThat(count(w, "class=\"top-meter-budget\" style=\"left: 70.0%\"")).as("予算の線は、全部同じ位置").isEqualTo(4);
-		assertThat(count(w, "class=\"top-meter-budget\"")).isEqualTo(4);
+		assertThat(count(w, "class=\"top-meter-today\"")).as("「今日」の線は、合計に 1 本だけ").isEqualTo(1);
+		assertThat(count(w, "class=\"top-meter-budget\"")).as("予算の線は、合計に 1 本だけ").isEqualTo(1);
+		assertThat(weekRow(body, "合計")).contains("class=\"top-meter-today\" style=\"left: 39.9%\"", "class=\"top-meter-budget\" style=\"left: 70.0%\"");
+		for (String name : new String[] { "食費", "交通費", "日用品", "娯楽", "未設定の科目" }) {
+			assertThat(weekRow(body, name)).as(name).doesNotContain("class=\"top-meter-today\"", "class=\"top-meter-budget\"", "top-meter-today-label", "top-meter-budget-label");
+		}
 		assertThat(w).as("合計の「今日」の名前は、線と同じ位置").containsOnlyOnce("class=\"top-meter-today-label\" style=\"--today: 39.9%\"");
 		assertThat(w).as("合計の「週の予算」は、予算の線と同じ位置").containsOnlyOnce(WEEK_LABEL);
 	}

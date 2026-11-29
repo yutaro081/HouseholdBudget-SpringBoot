@@ -124,6 +124,8 @@ class TopServiceTest {
 		Owner a = createOwner("topweekid1");
 		Category food = category(a, "食費");
 		Category daily = category(a, "日用品");
+		budget(a, food, AUTUMN_2026, 30_000);      // 予算のある科目は、使っていなくても行が出る（issue 036 の段階 7-3）
+		budget(a, daily, AUTUMN_2026, 30_000);
 
 		TopView view = top(a, LocalDate.of(2026, 11, 11));
 
@@ -199,7 +201,7 @@ class TopServiceTest {
 
 		TopView view = top(a, LocalDate.of(2026, 11, 11));   // 水曜
 
-		assertThat(view.rows()).extracting(WeekRow::actual).containsExactly(200L, 0L);
+		assertThat(view.rows()).as("今週使っていない、予算のない日用品の行は出ない（issue 036 の段階 7-3）").extracting(WeekRow::actual).containsExactly(200L);
 		assertThat(view.total().actual()).isEqualTo(200L);
 		assertThat(view.pieTotal()).isEqualTo(200L);
 		assertThat(view.slices()).extracting(PieSlices.Slice::name).containsExactly("食費");
@@ -328,13 +330,97 @@ class TopServiceTest {
 		assertThat(view.slices()).filteredOn(PieSlices.Slice::over).extracting(PieSlices.Slice::name).containsExactlyInAnyOrder("超過", "ゼロ");
 	}
 
+	// ---- 今週の科目の行：出す行と並び（issue 036 の段階 7-3） ----
+
+	/** 出さないのは、週の予算が 0 円か未設定で、今週の実績が 0 円の科目だけ。予算のある科目は使っていなくても出る。合計の行は、そのまま */
+	@Test
+	void rowsWithNoBudgetAndNoSpendingThisWeekAreHidden() {
+		Owner a = createOwner("toptest101");
+		Category budgetedUnused = category(a, "予算あり未使用");
+		category(a, "未設定未使用");
+		Category zeroUnused = category(a, "ゼロ未使用");
+		Category unsetUsed = category(a, "未設定使用");
+		Category zeroUsed = category(a, "ゼロ使用");
+		budget(a, budgetedUnused, AUTUMN_2026, 30_000);
+		budget(a, zeroUnused, AUTUMN_2026, 0);
+		budget(a, zeroUsed, AUTUMN_2026, 0);
+		spend(a, unsetUsed, SUNDAY, 500);
+		spend(a, zeroUsed, SUNDAY, 300);
+
+		TopView view = top(a, SUNDAY);
+
+		assertThat(view.rows()).extracting(WeekRow::categoryName).containsExactly("未設定使用", "ゼロ使用", "予算あり未使用");
+		assertThat(view.total().actual()).isEqualTo(800L);
+		assertThat(view.total().budget()).isEqualTo(2_400L);
+	}
+
+	/**
+	 * 行は、今週の実績（100 円単位に切り上げた額）の多い順。同じ金額なら登録順。
+	 * 食費 1,901 円と雑費 1,999 円は、切り上げると同じ 2,000 円なので、登録順で食費が先（切り上げ前の額で比べると、雑費が先になる）
+	 */
+	@Test
+	void rowsAreSortedByTheRoundedActualAndThenByRegistrationOrder() {
+		Owner a = createOwner("toptest102");
+		Category food = category(a, "食費");
+		Category transport = category(a, "交通費");
+		Category misc = category(a, "雑費");
+		Category idle = category(a, "未使用");
+		for (Category c : new Category[] { food, transport, misc, idle }) {
+			budget(a, c, AUTUMN_2026, 30_000);
+		}
+		spend(a, food, SUNDAY, 1_901);        // → 2,000
+		spend(a, transport, SUNDAY, 2_001);   // → 2,100
+		spend(a, misc, SUNDAY, 1_999);        // → 2,000
+
+		TopView view = top(a, SUNDAY);
+
+		assertThat(view.rows()).extracting(WeekRow::categoryName).containsExactly("交通費", "食費", "雑費", "未使用");
+		assertThat(view.rows()).extracting(WeekRow::actual).containsExactly(2_100L, 2_000L, 2_000L, 0L);
+	}
+
+	/** 左の科目の行と、右の円グラフの一覧は、同じ並び（両方に出る科目どうし） */
+	@Test
+	void theWeeklyRowsAndThePieListAreInTheSameOrder() {
+		Owner a = createOwner("toptest103");
+		String[] names = { "a", "b", "c", "d", "e" };
+		int[] amounts = { 300, 900, 300, 1_500, 100 };
+		for (int i = 0; i < names.length; i++) {
+			Category c = category(a, names[i]);
+			budget(a, c, AUTUMN_2026, 30_000);
+			spend(a, c, SUNDAY, amounts[i]);
+		}
+
+		TopView view = top(a, SUNDAY);
+
+		assertThat(view.rows()).extracting(WeekRow::categoryName)
+				.containsExactlyElementsOf(view.slices().stream().map(PieSlices.Slice::name).toList())
+				.containsExactly("d", "b", "a", "c", "e");
+	}
+
+	/** 行を並べかえても、今週の科目のひとことの選び方は変えない：割合が同じなら、登録順で先の科目（画面の行の順ではない） */
+	@Test
+	void theWeekPickStillPrefersTheEarlierRegisteredCategoryWhenTheRatiosAreEqual() {
+		Owner a = createOwner("toptest104");
+		Category small = category(a, "小さい予算");     // 週の予算 1,000
+		Category large = category(a, "大きい予算");     // 週の予算 3,000
+		budget(a, small, AUTUMN_2026, 13_000);
+		budget(a, large, AUTUMN_2026, 39_000);
+		spend(a, small, SUNDAY, 500);                  // 50%
+		spend(a, large, SUNDAY, 1_500);                // 50%
+
+		TopView view = top(a, SUNDAY);
+
+		assertThat(view.rows()).extracting(WeekRow::categoryName).containsExactly("大きい予算", "小さい予算");
+		assertThat(view.weekPick().categoryName()).isEqualTo("小さい予算");
+	}
+
 	@Test
 	void budgetZeroMakesNoColorWithoutSpendingAndRedWithSpending() {
 		Owner a = createOwner("toptest06");
 		Category zero = category(a, "ゼロ");
 		budget(a, zero, AUTUMN_2026, 0);
 
-		assertThat(top(a, SUNDAY).rows().get(0).color()).isEqualTo(BudgetColor.NONE);
+		assertThat(top(a, SUNDAY).rows()).as("予算 0 円で使っていない科目は、行ごと出さない（issue 036 の段階 7-3）").isEmpty();
 
 		spend(a, zero, SUNDAY, 1);
 		TopView view = top(a, SUNDAY);
@@ -354,7 +440,8 @@ class TopServiceTest {
 
 		TopView view = top(a, SUNDAY);
 
-		WeekRow unsetRow = view.rows().get(1);
+		WeekRow unsetRow = view.rows().get(0);                       // 使った額の多い順なので、使った「未設定の科目」が先（issue 036 の段階 7-3）
+		assertThat(unsetRow.categoryName()).isEqualTo("未設定の科目");
 		assertThat(unsetRow.budget()).isNull();
 		assertThat(unsetRow.difference()).isNull();
 		assertThat(unsetRow.color()).isEqualTo(BudgetColor.NONE);
@@ -645,17 +732,14 @@ class TopServiceTest {
 		TopView view = top(a, SUNDAY);
 
 		// チップの種類は色と予算内の印（判定済み）で決まる。予算超えのときだけ、金額（実績 − 週の予算）を持つ（issue 024：「予算超え ＋100円」）
+		// 行は、使った額の多い順。使っていない「未設定」と予算 0 円の科目は出ない（issue 036 の段階 7-3）
+		assertThat(view.rows()).extracting(WeekRow::categoryName).containsExactly("超過", "予算内", "少なめ");
 		assertThat(view.rows().get(0).color()).isEqualTo(BudgetColor.RED);
 		assertThat(view.rows().get(0).overAmount()).isEqualTo(100L);
-		assertThat(view.rows().get(1).color()).isEqualTo(BudgetColor.BLUE);
+		assertThat(view.rows().get(1).withinBudget()).isTrue();
 		assertThat(view.rows().get(1).overAmount()).isNull();
-		assertThat(view.rows().get(2).withinBudget()).isTrue();
+		assertThat(view.rows().get(2).color()).isEqualTo(BudgetColor.BLUE);
 		assertThat(view.rows().get(2).overAmount()).isNull();
-		assertThat(view.rows().get(3).budget()).as("予算なし（週の予算が未設定）").isNull();
-		assertThat(view.rows().get(3).overAmount()).isNull();
-		assertThat(view.rows().get(4).color()).as("予算 0 円で実績 0 円（色なし）").isEqualTo(BudgetColor.NONE);
-		assertThat(view.rows().get(4).withinBudget()).isFalse();
-		assertThat(view.rows().get(4).overAmount()).isNull();
 	}
 
 	@Test

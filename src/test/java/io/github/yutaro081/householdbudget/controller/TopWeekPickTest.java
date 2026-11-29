@@ -194,7 +194,7 @@ class TopWeekPickTest {
 		assertThat(sentenceText(page("/"))).isEqualTo("今週いちばん進んでいる食費は、季節では約 15,000円（予算の 150%）の見込みです。");
 	}
 
-	/** 割合が同じなら、科目の並び順で先のもの */
+	/** 割合が同じなら、科目の登録順で先のもの */
 	@Test
 	void whenTheRatiosAreEqualTheEarlierCategoryIsNamed() throws Exception {
 		Category food = category("食費", 130_000);

@@ -26,7 +26,7 @@ import io.github.yutaro081.householdbudget.domain.SeasonPeriod;
  * @param slices              円グラフの並び（使った科目だけ。7科目以上は上位5科目＋その他）。今週の取引がなければ空
  * @param pieTotal            円の真ん中に出す今週の合計（切り上げた額の和）
  * @param pieStops            conic-gradient の中身（数字と固定の文字だけ。{@link PieSlices#cssStops}）。円がなければ空
- * @param rows                科目ごとの行（科目の登録順。使っていない科目も含む）
+ * @param rows                画面に出す今週の科目の行。今週の実績（100 円単位に切り上げた額）の多い順（同じなら科目の登録順）。週の予算が 0 円か未設定で、今週の実績が 0 円の科目は含まない（issue 036 の段階 7-3。並べかえとしぼりこみは TopService の 1 か所）
  * @param total               合計の行。科目が0件のときも値は作るが、画面は出さない
  * @param hitokoto            きょうのひとこと（暦のひとこと、グラフへのひとこと。設計書 5.12）
  * @param seasonFirstMonth    今の季節の最初の月（秋＝9、冬＝12）。見出し「（9月〜11月）」

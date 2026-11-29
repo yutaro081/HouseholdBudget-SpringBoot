@@ -2,6 +2,7 @@ package io.github.yutaro081.householdbudget.service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -142,12 +143,12 @@ public class TopService {
 		Optional<LandingForecast.Result> landing = LandingForecast.of(seasonTotal.budget(), seasonTotal.actual(), season, today,
 				countFrom);
 
-		WeekPickView weekPick = weekPick(rows, seasonComparison, season, today, countFrom);
+		WeekPickView weekPick = weekPick(rows, seasonComparison, season, today, countFrom);   // 選び方は変えないので、登録順のままの行を渡す（割合が同じなら先の科目。issue 036 の段階 7-3）
 
 		return new TopView(season, seasonTotal.budget(), TopView.SeasonBudgetState.of(seasonTotal.budget()),
 				MeterScale.of(seasonTotal.budget(), seasonTotal.actual(), PeriodProgress.seasonElapsedPermille(season, today)),
 				week.start(), week.endDate(),
-				!categories.isEmpty(), slices, pieTotal, PieSlices.cssStops(slices), rows, total, hitokoto,
+				!categories.isEmpty(), slices, pieTotal, PieSlices.cssStops(slices), shownRows(rows), total, hitokoto,
 				season.startDate().getMonthValue(), season.endDateExclusive().minusDays(1).getMonthValue(),
 				elapsedPercent, today.getDayOfWeek(),
 				landing.map(LandingForecast.Result::amount).orElse(null),
@@ -178,6 +179,20 @@ public class TopService {
 		}
 		return LandingForecast.of(seasonRow.get().budget(), seasonRow.get().actual(), season, today, countFrom)
 				.map(f -> new WeekPickView(name, f.amount(), f.percentOfBudget(), f.overBudget())).orElse(null);
+	}
+
+	/**
+	 * 画面に出す今週の科目の行（issue 036 の段階 7-3）。出す行をしぼって、並べかえるのは、ここの 1 か所だけ（テンプレートでは並べかえない）。
+	 * <ol>
+	 * <li>週の予算が 0 円か未設定で、今週の実績も 0 円の科目は出さない（棒もチップもなく、伝えることがないため）。週の予算がある科目は、使っていなくても出す（「使い残し」）</li>
+	 * <li>今週の実績（100 円単位に切り上げた額。円グラフの一覧と同じ）の多い順。同じ金額なら、元の並び（科目の登録順）のまま（並べかえは安定）</li>
+	 * </ol>
+	 */
+	private static List<WeekRow> shownRows(List<WeekRow> rows) {
+		return rows.stream()
+				.filter(r -> (r.budget() != null && r.budget() > 0) || r.actual() > 0)
+				.sorted(Comparator.comparingLong(WeekRow::actual).reversed())
+				.toList();
 	}
 
 	/** 週の予算（未設定なら null）と、切り上げた実績から、1行（科目の行も合計の行も同じ）を作る。 */

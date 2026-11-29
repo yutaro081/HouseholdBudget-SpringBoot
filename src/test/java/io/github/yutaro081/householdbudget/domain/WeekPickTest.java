@@ -11,7 +11,7 @@ import io.github.yutaro081.householdbudget.domain.WeekPick.Candidate;
 /**
  * 今週の科目のひとこと：科目の選び方の単体テスト（設計書 5.15、要件定義書 4.5、issue 020）。Spring もデータベースも使わない。
  * 週の予算が未設定・0 円の科目は除く。週の予算に対する今週の実績の割合（どちらも 100 円単位に切り上げた額）がいちばん高い科目。
- * 同じなら科目の並び順で先。週の予算を超えていなくても選ぶ。今週の実績が 0 円の科目は選ばない（取引が 1 件もなければ、誰も選ばれない）。
+ * 同じなら科目の登録順で先。週の予算を超えていなくても選ぶ。今週の実績が 0 円の科目は選ばない（取引が 1 件もなければ、誰も選ばれない）。
  */
 class WeekPickTest {
 
@@ -40,7 +40,7 @@ class WeekPickTest {
 		assertThat(WeekPick.choose(list)).as("90％ と 150％").hasValue(1);
 	}
 
-	/** 割合が同じなら、科目の並び順で先のもの（割合は、かけ算で比べる） */
+	/** 割合が同じなら、科目の登録順で先のもの（割合は、かけ算で比べる） */
 	@Test
 	void whenTheRatiosAreEqualTheEarlierCategoryWins() {
 		List<Candidate> list = List.of(c("食費", 10_000L, 5_000), c("交通費", 5_000L, 2_500), c("雑費", 2_000L, 1_000));
