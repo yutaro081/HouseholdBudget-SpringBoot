@@ -497,11 +497,6 @@ html:has(.form-bar) {
     background-color: var(--hb-row-hover);
 }
 
-.calc-key:focus-visible {
-    outline: 2px solid var(--hb-teal-button);
-    outline-offset: 2px;
-}
-
 .calc-key:disabled {
     background-color: var(--hb-bg);
     color: var(--hb-text-sub);

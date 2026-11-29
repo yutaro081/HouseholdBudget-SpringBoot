@@ -226,7 +226,7 @@ class TransactionFormLayoutTest {
 
 	/**
 	 * 上に共通の項目（日付 → 取引先 → 支払方法）、その下に明細の行（行ごとに 科目 → 金額 → 計算できないときの文 → 摘要）、
-	 * そのあと「行を足す」と電卓（issue 035。明細の右の列）、明細の合計、最後に「キャンセル」「保存」。HTML の順が Tab で進む順
+	 * そのあと「行を足す」と電卓（issue 035。明細の右の列）、明細の合計、最後に「キャンセル」「保存」。HTML の順が Tab で進む順（電卓のボタンは、Tab で止まらない。issue 038）
 	 */
 	@Test
 	void commonFieldsComeFirstThenEachLineThenTheTotalThenTheButtons() throws Exception {

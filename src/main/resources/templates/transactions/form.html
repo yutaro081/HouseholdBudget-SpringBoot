@@ -88,9 +88,9 @@
                     <!--/* 金額の入力を助ける電卓（issue 035。設計書 2.3。issue 009・032 の行ごとの金額ボタンを置きかえた）。1 つを全部の行で使う。
                          はじめは明細 1 の金額の欄の入れ物の中に、hidden で置く（th:if で 1 行目だけ）。金額の欄を選んだときだけ、calculator-keys.js が、
                          その行の金額の欄の入れ物へ移して見せる（段階 3-2。作らない・写さない。位置は CSS だけで決め、style は書かない）。
-                         HTML の上で、金額の欄のすぐ後ろにあるので、Tab は 金額 → C → 税込 10% → 税込 8% → 摘要 の順になる。
+                         HTML の上で、金額の欄のすぐ後ろにあるが、ボタンは Tab で止まらないので、Tab は 金額 → 摘要 の順になる（issue 038）。
                          ボタンは type="button"（送信しない）。何のボタンかは data- の印で示す（data-calc-key の値は、欄に付け足す文字）。
-                         Tab で止まるのは C と税込の 2 つだけ（数字・記号・← はキーボードでも打てるので tabindex="-1"）。
+                         ボタンは 18 個とも tabindex="-1"（Tab で止まらない。税込はマウスかタッチだけで押す。issue 038）。
                          文は固定で、JavaScript は見せる・隠すだけ。利用者の入力は使わない（7.5） */-->
                     <div class="calc" data-calc role="group" aria-label="電卓" hidden th:if="${stat.index == 0}">
                         <div class="calc-keys">
@@ -101,7 +101,7 @@
                             <button type="button" class="calc-key" data-calc-key="4" tabindex="-1">4</button>
                             <button type="button" class="calc-key" data-calc-key="5" tabindex="-1">5</button>
                             <button type="button" class="calc-key" data-calc-key="6" tabindex="-1">6</button>
-                            <button type="button" class="calc-key calc-key-small" data-calc-clear title="欄を空にする">C</button>
+                            <button type="button" class="calc-key calc-key-small" data-calc-clear tabindex="-1" title="欄を空にする">C</button>
                             <button type="button" class="calc-key" data-calc-key="1" tabindex="-1">1</button>
                             <button type="button" class="calc-key" data-calc-key="2" tabindex="-1">2</button>
                             <button type="button" class="calc-key" data-calc-key="3" tabindex="-1">3</button>
@@ -112,8 +112,8 @@
                             <button type="button" class="calc-key" data-calc-key="-" tabindex="-1">−</button>
                         </div>
                         <div class="calc-tax">
-                            <button type="button" class="calc-key calc-key-small" data-calc-tax="110">税込 10%</button>
-                            <button type="button" class="calc-key calc-key-small" data-calc-tax="108">税込 8%</button>
+                            <button type="button" class="calc-key calc-key-small" tabindex="-1" data-calc-tax="110">税込 10%</button>
+                            <button type="button" class="calc-key calc-key-small" tabindex="-1" data-calc-tax="108">税込 8%</button>
                         </div>
                         <!--/* 税込を押せないときの文（入れる先の欄の状態。hidden のまま。JavaScript が見せる・隠すだけ） */-->
                         <p class="calc-note" data-calc-tax-note hidden>この金額には、もう税をかけられません。税抜きの金額を入れ直すと、押せるようになります。</p>

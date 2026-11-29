@@ -38,7 +38,7 @@ import jakarta.persistence.EntityManager;
 /**
  * 取引の登録・編集画面の、共有の電卓（issue 035 の段階 3。設計書 2.3、要件定義書 4.2）の、HTML の確認。
  * issue 009・032 の行ごとの金額ボタン（TransactionAmountButtonsTest）を置きかえた。
- * ここで確かめるのは、画面に、電卓のボタンと印（data- 属性）と、固定の文が出ること、並びと Tab で止まるボタン、読む JavaScript。
+ * ここで確かめるのは、画面に、電卓のボタンと印（data- 属性）と、固定の文が出ること、並びと、ボタンが Tab で止まらないこと、読む JavaScript。
  * ボタンを押したときの動き（入れる先、計算、押せる・押せない）は、MockMvc では確かめられないので、本人がブラウザで確かめる（手順書 6 章）。
  * 開発用の DB につなぐが、各テストはトランザクションで包まれ、終わると取り消される（行は残らない）。
  */
@@ -143,20 +143,16 @@ class TransactionCalculatorTest {
 		assertThat(calc.indexOf("data-calc-tax=\"110\"")).isLessThan(calc.indexOf("data-calc-tax=\"108\""));
 	}
 
-	/** ボタンは全部 type="button"（送信しない）で 18 個。Tab で止まるのは C と税込の 2 つだけ（ほかは tabindex="-1"） */
+	/** ボタンは全部 type="button"（送信しない）で 18 個。どれも Tab で止まらない（全部 tabindex="-1"。issue 038 で C と税込も外した） */
 	@Test
-	void allButtonsDoNotSubmitAndOnlyClearAndTaxAreTabStops() throws Exception {
+	void allButtonsDoNotSubmitAndNoneIsATabStop() throws Exception {
 		String calc = calcOf(page("/transactions/new"));
 		assertThat(count(calc, "<button type=\"button\"")).isEqualTo(18);
 		assertThat(calc).doesNotContain("type=\"submit\"");
 		Matcher tags = Pattern.compile("<button [^>]*>").matcher(calc);
 		while (tags.find()) {
 			String tag = tags.group();
-			if (tag.contains("data-calc-clear") || tag.contains("data-calc-tax")) {
-				assertThat(tag).as("Tab で止まる：" + tag).doesNotContain("tabindex");
-			} else {
-				assertThat(tag).as("Tab で止まらない：" + tag).contains("tabindex=\"-1\"");
-			}
+			assertThat(tag).as("Tab で止まらない：" + tag).contains("tabindex=\"-1\"");
 		}
 		assertThat(calc).as("← の読み上げの名前").containsPattern("data-calc-back[^>]*aria-label=\"1 文字消す\"");
 	}

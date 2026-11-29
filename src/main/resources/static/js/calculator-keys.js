@@ -4,7 +4,7 @@
 // 段階 3-2：電卓は、金額の欄を選んだときだけ、その行の金額の欄の入れ物（data-calc-place）へ移して見せる（はじめから HTML にある 1 つを移すだけ。
 // 作らない・写さない。位置は CSS で決め、style は書かない）。カーソルが欄と電卓の外へ出たときと、Esc キーで隠す。
 // 電卓の全体（ボタン、すき間、説明の文）は、押してもカーソルを欄から動かさない（押す瞬間の決まった動きを止める）。そのため、押しそこねても消えず、
-// 欄から離れたときの計算（calculator.js）も起きない（Tab で欄から C・税込へ移ったときは、欄から離れるので計算が起きる。結果を書くだけ）。
+// 欄から離れたときの計算（calculator.js）も起きない（電卓のボタンは Tab で止まらないので〔issue 038〕、Tab は摘要へ進み、そのときは欄から離れるので計算が起きる）。
 // ＋ − 税込は、自分で先に欄の式を計算してから効く。計算は calculator.js が出す window.Calculator を使う（このファイルは calculator.js の後に読む）。
 // 税込のボタンの押せる・押せないは、欄ごとに持つ（税込みの金額に、もう一度税を掛けないため）。
 // 範囲（1〜1000000）は判断しない。サーバーが、今までどおり入力チェックを行う。利用者の入力をファイルの中に埋め込まない。通信しない。
@@ -137,7 +137,7 @@
     }
 
     // Esc キー：隠して、カーソルは金額の欄に残す。
-    // 先にカーソルを欄に戻してから隠す（電卓の C・税込にカーソルがあるとき、隠してから戻すと、欄の focus のできごとで電卓がまた出てしまうため）。
+    // 先にカーソルを欄に戻してから隠す（読み上げソフトなどで電卓のボタンにカーソルがあるとき、隠してから戻すと、欄の focus のできごとで電卓がまた出てしまうため）。
     function hideOnEscape(event) {
         if (event.key === 'Escape' && !calc.hidden) {
             event.preventDefault();
@@ -150,6 +150,7 @@
     calc.addEventListener('mousedown', function (event) {
         event.preventDefault();
     });
+    // 次の 2 つは、電卓の中にカーソルがあるときの守り。ボタンは Tab で止まらないが、読み上げソフトなどでボタンに移ったときのために残す（issue 038）。
     calc.addEventListener('focusout', hideIfLeaving);
     calc.addEventListener('keydown', hideOnEscape);
     calc.querySelectorAll('[data-calc-key], [data-calc-back], [data-calc-clear], [data-calc-tax]').forEach(function (button) {
