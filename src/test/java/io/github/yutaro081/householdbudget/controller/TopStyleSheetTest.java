@@ -73,7 +73,8 @@ class TopStyleSheetTest {
 		assertThat(rule(css, ".top-pie-head")).contains("display: flex", "flex-wrap: wrap", "align-items: baseline");
 		assertThat(rule(css, ".top-pie-list td")).contains("padding-top: 0.25rem", "padding-bottom: 0.25rem", "border-bottom-width: 0");
 		// issue 036 の段階 7-2：今週の予算を超えた科目の金額だけを赤（予算超過の色の変数）。青・予算内の色の規則はない（issue 024 の「判定を出さない」を変えた）
-		assertThat(rule(css, ".top-pie-over")).contains("color: var(--hb-over)");
+		// 表のセルを名指しする（予実比較の td.gap-over と同じ形）。クラス 1 つ（.top-pie-over）だけだと、Bootstrap の .table>:not(caption)>*>* の文字の色に負けて、赤くならない
+		assertThat(rule(css, ".top-pie-list td.top-pie-over")).contains("color: var(--hb-over)");
 		assertThat(withoutComments(css)).as("円グラフの一覧に、青・予算内の色の規則はない").doesNotContain("pie-low", "pie-within");
 		assertThat(withoutComments(css)).as("行の背景（薄いアプリコット）は付けない").doesNotContainPattern("\\.top-pie[^{]*\\{[^}]*apricot");
 	}
