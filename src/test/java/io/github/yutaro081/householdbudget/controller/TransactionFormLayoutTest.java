@@ -478,7 +478,8 @@ class TransactionFormLayoutTest {
 	/**
 	 * issue 035 の段階 3-3：明細の合計・キャンセル・保存は、画面の下に固定する帯（form-bar。この画面だけのクラス）の中。
 	 * 帯はフォームの最後。position: sticky で bottom: 0。段階 3-3 の直し：地は白、上の端に区切りの線とうすい影（本文の色を透かしたもの）、文字は本文の色、
-	 * 中は右寄せ（合計 → キャンセル → 保存）。保存とキャンセルは、ほかの画面と同じふつうの見た目（帯だけの色の上書きはしない）。
+	 * 中は右寄せ（合計 → キャンセル → 保存）。保存とキャンセルは、ほかの画面と同じふつうの色（帯だけの色の上書きはしない）。
+	 * 帯の保存だけは、「保」と「存」の間をあける（issue 038 の段階 2-3。letter-spacing と、同じ分の左の内側の余白で、文字は真ん中）。
 	 * 科目などの変更画面のための .form-actions（区切り線の下に右寄せ）は残す
 	 */
 	@Test
@@ -498,8 +499,13 @@ class TransactionFormLayoutTest {
 				"border-top: 1px solid var(--hb-line)", "box-shadow: 0 -2px 8px rgba(36, 48, 47, 0.08)",
 				"min-height: var(--hb-form-bar-height)");
 		assertThat(bar).doesNotContainPattern("#[0-9A-Fa-f]{3,6}");
-		assertThat(css).as("保存とキャンセルは、ほかの画面と同じふつうの見た目（帯だけの上書きをやめた）")
+		assertThat(css).as("保存とキャンセルは、ほかの画面と同じふつうの色（帯だけの色の上書きをやめた）")
 				.doesNotContain(".form-bar .btn-primary", ".form-bar .btn-outline-secondary");
+		assertThat(rule(css, ".form-bar-buttons > .btn-primary")).as("帯の保存だけ（どの幅でも）：文字の間をあけ、最後の文字の後ろに付く分を左にも足して、真ん中にする")
+				.contains("letter-spacing: var(--hb-form-bar-save-spacing)",
+						"padding-left: calc(var(--bs-btn-padding-x) + var(--hb-form-bar-save-spacing))");
+		assertThat(rule(css, "html:has(.form-bar)")).as("広さは 1 か所で、em で書く（見て直せるよう、数は決めつけない）")
+				.containsPattern("--hb-form-bar-save-spacing: [0-9.]+em;");
 		assertThat(rule(css, ".form-actions")).as("科目などの変更画面のために残す").contains("border-top: 1px solid var(--hb-line)", "justify-content: flex-end");
 	}
 
