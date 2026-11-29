@@ -321,7 +321,7 @@ class TransactionControllerTest {
 		assertThat(body).contains("action=\"/transactions/new\"");
 		assertThat(body).contains("name=\"_csrf\"");
 		assertThat(body).contains("選択してください");
-		assertThat(body.indexOf("食費")).isLessThan(body.indexOf("交通費"));                          // 登録順
+		assertThat(body.indexOf("食費")).isLessThan(body.indexOf("交通費"));                          // 取引が 0 件なので、件数の順でも登録順
 		assertThat(body.indexOf("コンビニ")).isLessThan(body.indexOf("Amazon"));
 		assertThat(body.indexOf("現金")).isLessThan(body.indexOf("カード"));
 		assertThat(body).contains("href=\"/transactions\"");                                      // 戻るリンク

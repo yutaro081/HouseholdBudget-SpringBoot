@@ -56,6 +56,15 @@ public class CategoryService {
 		return categoryRepository.findByUserIdOrderByIdAsc(userId);
 	}
 
+	/**
+	 * 取引の登録・編集画面の選択肢。自分の科目を、取引の件数（行の数）が多い順（同じなら登録順）で返す（要件定義書 4.2、issue 038 の段階 3）。
+	 * 科目の一覧・予算設定・予実比較・トップと、登録・更新のときの科目の確かめは、今までどおり list（登録順）を使う。
+	 */
+	@Transactional(readOnly = true)
+	public List<Category> listForChoices(Long userId) {
+		return categoryRepository.findChoicesByUserId(userId);
+	}
+
 	/** 自分の科目を1件返す（変更画面用）。 */
 	@Transactional(readOnly = true)
 	public Category get(Long userId, Long id) {

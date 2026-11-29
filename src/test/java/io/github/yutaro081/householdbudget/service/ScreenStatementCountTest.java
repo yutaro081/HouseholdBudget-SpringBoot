@@ -178,13 +178,13 @@ class ScreenStatementCountTest {
 		if (edit) {
 			assertThat(transactionService.get(userId, transactionId).getVendor().getId()).isNotNull();
 		}
-		assertThat(categoryService.list(userId)).hasSize(count);
+		assertThat(categoryService.listForChoices(userId)).hasSize(count);
 		assertThat(vendorService.listForChoices(userId)).hasSize(count);
 		assertThat(paymentMethodService.listForChoices(userId)).hasSize(count);
 		return statistics.getPrepareStatementCount();
 	}
 
-	/** 取引の登録画面：科目、取引先（件数の順）、支払方法（件数の順）の 3 本。科目・取引先・支払方法・取引が増えても同じ */
+	/** 取引の登録画面：科目・取引先・支払方法（どれも件数の順。科目は issue 038）の 3 本。科目・取引先・支払方法・取引が増えても同じ */
 	@Test
 	void theNewTransactionFormDoesNotIssueMoreStatementsForMoreChoicesOrTransactions() {
 		long withTwo = statementsToOpenTheForm("stmtform1", 2, false);

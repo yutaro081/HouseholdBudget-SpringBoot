@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 038](../issues/038-登録画面の手間を減らす.md)（電卓の Tab、科目の選択肢をよく使う順に）を進めるための手順書です。
 
-> **状態（2026年11月29日）**：◐ **段階 2-4〔992px 未満の帯を 2 行に〕を行った**。`.\mvnw clean test` は 3,093 件成功。ブラウザでの確かめと、コミット〔本人〕が残っている。段階 0・2・2-2・2-3 はコミット済み。段階 1〔キャンセルを外す〕は取りやめた〔7 章〕。段階 3・4 はこれから。
+> **状態（2026年11月29日）**：◐ **段階 3〔科目のよく使う順。守り〕を行った**。`.\mvnw clean test` は 3,095 件成功。相談役の差分の確認、ブラウザでの確かめと、コミット〔本人〕が残っている。段階 0・2・2-2〜2-4 はコミット済み。段階 1〔キャンセルを外す〕は取りやめた〔7 章〕。段階 4 はこれから。
 
 - ブランチ：`feature/issue-038-form-tab`。秘密情報：パスワード・接続先の値は、どこにも書かない。
 - 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから直す〕。コミットと push は本人。
@@ -279,6 +279,27 @@
   - コード：`style.css` の 2 つの `@media (max-width: 991.98px)` を 1 つにまとめ、2 つの `margin-right` を外し、コメントを直した。
   - 分かったこと：1 つにまとめても、`.form-bar-total { width: 100% }` は `.form-bar-row > * { width: auto }` と指定の強さが同じなので、**規則の中の順番の頼りは 1 つ残る**〔外す前の案の「順番の頼りがなくなる」は誤りだった〕。コメントに書き、テストで順番を見る。
   - 全体のテスト：`.\mvnw clean test` は **3,093 件・失敗 0**〔件数は同じ〕。
+
+- 2026年11月29日：**段階 3〔科目のよく使う順。守り〕を行った**。
+  - 文書：設計書 2.2〔173 行〕、3.11〔817 行〕、4.5〔978 行。`CategoryService`〕、4.6〔1050 行。`CategoryRepository`〕、5 章〔1240 行〕、6.7〔1998 行〕。
+  - **例外**〔029 と同じ〕：テストをコンパイルできるように、先に `CategoryService.listForChoices` の空の形〔中身は `list()` と同じ登録順〕を作った。
+  - テストを先に直した：`TransactionFormChoiceOrderTest`〔科目を 4 つ〔食費・交通費・日用品・雑費〕にし、期待を 日用品 → 食費 → 雑費 → 交通費 にした。明細の 1 行目と 5 行目の両方を見る。他人の取引 5 件は、A の 0 件の交通費・コンビニ・現金に向けた。＋1 `aReceiptWithTheSameCategoryOnTwoLinesCountsTwice`、＋1 `theCategoryListBudgetAndComparisonScreensStayInRegistrationOrder`〕。`ScreenStatementCountTest` は `listForChoices` を呼ぶ形に。`TransactionControllerTest` はコメントだけ。
+  - コードの前に流した結果〔2 クラス 18 件〕：**7 件が失敗**〔並びを見る 6 件 `theNewFormListsCategoriesVendorsAndPaymentMethodsByUse`・`otherUsersTransactionsAreNotCounted`・`theEditFormKeeps…`・`theCopyFormKeeps…`・`theNewFormRedisplayed…`・`theEditFormRedisplayed…` と、`aReceiptWithTheSameCategoryOnTwoLinesCountsTwice`。どれも科目の並びの確かめで落ち、コンパイルは通った〕。見張りのテスト〔一覧の画面が登録順、SQL の本数 3・4 本〕は、コードの前から通った。
+  - コード：`CategoryRepository.findChoicesByUserId`〔取引先と同じ形の JPQL〕、`CategoryService.listForChoices`、`TransactionController.addFormModel` がそれを使う〔コメントも直した〕。`CategoryService.list()` は変えていない。関係する 11 クラス 441 件が通った。
+  - **わざと壊した確かめ**〔3 つ。どれも手で戻し、`CategoryRepository.java` の SHA-256 が壊す前と同じ `0d4d9d76…a134c9` であることを確かめた〕：
+    1. 守り：`and t.userId = :userId` だけを外す → `otherUsersTransactionsAreNotCounted` **だけ**が、科目の並びの確かめで落ちた〔他人の 5 件で、交通費が先頭になった〕。
+    2. 行の数：`count(t)` を `count(distinct coalesce(t.receiptGroup, t.id))`〔レシートの数〕にする → `aReceiptWithTheSameCategoryOnTwoLinesCountsTwice` **だけ**が落ちた。
+    3. 同じ件数の並び：`x.id asc` を `x.id desc` にする → 並びを見る 7 件が落ちた〔食費と雑費の順が逆になった〕。
+  - 全体のテスト：`.\mvnw clean test` は **3,095 件・失敗 0**〔前 3,093 件。`TransactionFormChoiceOrderTest` 7 件 → 9 件の ＋2〕。
+  - **相談役が差分を読んで見つけたこと**〔コミットの前〕：他人の取引を科目に向けたとき、ほかの人の科目〔前の `otherCategory`〕を作る行がなくなり、テストの中に「ほかの人の科目」が 1 つもなくなった。そのため、もう 1 つの絞り `where x.userId = :userId`〔ほかの人の科目を選択肢に出さない〕を外したとき、テストのデータだけで落ちるかが分からなかった〔取引先・支払方法も、029 から同じ形〕。
+  - 調べたこと：ほかのクラスでは `TransactionControllerTest.newFormDoesNotShowOtherUsersOptions` が、B の「他人の科目」「他人の取引先」「他人の支払」〔取引なし〕を作り、A の**新規の画面だけ**に出ないことを `doesNotContain` で見ている。
+  - 直したこと：`TransactionFormChoiceOrderTest` の他人のデータに、ほかの人の科目「医療費」・取引先「ほかの店」・支払方法「ほかの払い方」と、それを指すほかの人の取引 2 件を足した〔自分の 0 件の交通費・コンビニ・現金を指す 5 件は、そのまま〕。期待する並びは変えていない〔`containsExactly` なので、混ざれば落ちる〕。10 件とも通った。
+  - **わざと壊した確かめ**〔4 つ。どれも手で戻し、SHA-256 が壊す前と同じことを確かめた。科目 `0d4d9d76…`、取引先 `f82e0277…`、支払方法 `8d2ef895…`〕。`where` を外しても検索は組めた〔JPQL のエラーにはならず、確かめで落ちた〕：
+    1. 科目の `where x.userId = :userId` を外す → `otherUsersTransactionsAreNotCounted` が科目の並びの確かめで落ち、出た選択肢に、テストのデータの「医療費」があった。ほかに、並びを見る 6 件と `newFormDoesNotShowOtherUsersOptions` も落ちた。
+    2. 取引先の `where` を外す → `otherUsersTransactionsAreNotCounted` が取引先の並びの確かめで落ち、「ほかの店」が出た〔並びを見るほかの 5 件と `newFormDoesNotShowOtherUsersOptions` も落ちた〕。
+    3. 支払方法の `where` を外す → `otherUsersTransactionsAreNotCounted` が支払方法の並びの確かめで落ち、「ほかの払い方」が出た〔並びを見るほかの 5 件と `newFormDoesNotShowOtherUsersOptions` も落ちた〕。
+    4. 科目の `and t.userId = :userId` を外す〔直したあとにもう 1 回〕→ `otherUsersTransactionsAreNotCounted` **だけ**が、科目の並びの確かめで落ちた。
+  - 分かったこと：1〜3 で、ほかの人のデータを作っていないテストまで落ちたのは、開発用の DB にある、ほかのアカウントの科目など〔「交際費」「娯楽」など〕が混ざったため。`otherUsersTransactionsAreNotCounted` は、テストのデータ〔医療費など〕だけで落ちる形になった。
 
 ## 8. 後回し
 
