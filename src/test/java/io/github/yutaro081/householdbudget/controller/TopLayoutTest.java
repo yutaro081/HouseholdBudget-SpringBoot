@@ -564,27 +564,40 @@ class TopLayoutTest {
 	}
 
 	/** 円グラフの一覧には、判定を出さない（issue 024）：赤・青の金額の色、予算内のチップ・💮、状態の文はない。金額と割合だけ。判定は、隣の「今週の進み具合」のチップだけ */
+	/**
+	 * 一覧の判定（issue 036 の段階 7-2。issue 024 の「判定を出さない」を変えた）：今週の予算を超えた科目の金額だけを赤（top-pie-over）。
+	 * 予算 0 円で使った科目も、今週の行のチップが「予算超え ＋○円」なので赤。予算内・使い残し・未設定は赤にしない。割合と科目名には色を付けない。青・予算内の印・チップ・状態の文は出さない
+	 */
 	@Test
-	void theListShowsOnlyTheAmountAndThePercentWithoutAnyJudgement() throws Exception {
+	void onlyTheAmountOfACategoryOverItsWeeklyBudgetIsRed() throws Exception {
 		Owner a = createOwner("toplay32");
 		spend(a, category(a, "食費", 40_000), SUNDAY, 4_200);        // 週の予算 3,100 → 超過
 		spend(a, category(a, "雑費", 30_000), SUNDAY, 2_000);        // 2,400 → 予算内
 		spend(a, category(a, "交通費", 25_000), SUNDAY, 600);        // 2,000 → 使い残し
 		spend(a, category(a, "予算なし科目", null), SUNDAY, 500);     // 未設定
+		spend(a, category(a, "ゼロ", 0), SUNDAY, 300);                // 予算 0 円で使った → 予算超え
 
 		String body = topBody(a);
 
-		for (String name : new String[] { "食費", "雑費", "交通費", "予算なし科目" }) {
-			assertThat(pieRow(body, name)).as(name).startsWith("<tr>").doesNotContain("pie-over", "pie-low", "💮", "chip-over", "chip-low", "chip-within", "visually-hidden", "予算内");
+		assertThat(pieRow(body, "食費")).contains("<td class=\"num top-pie-over\">4,200円</td>");
+		assertThat(pieRow(body, "ゼロ")).contains("<td class=\"num top-pie-over\">300円</td>");
+		for (String name : new String[] { "食費", "ゼロ" }) {
+			assertThat(count(pieRow(body, name), "top-pie-over")).as(name + "：赤は金額のセルだけ（割合・科目名には付けない）").isEqualTo(1);
 		}
-		assertThat(pieRow(body, "食費")).contains("<td class=\"num\">4,200円</td>", "<td class=\"num\">");
+		for (String name : new String[] { "雑費", "交通費", "予算なし科目" }) {
+			assertThat(pieRow(body, name)).as(name).doesNotContain("top-pie-over");
+		}
 		assertThat(pieRow(body, "雑費")).contains("<td class=\"num\">2,000円</td>");
-		assertThat(pieTable(body)).as("判定は、右の「今週の進み具合」のチップにある").doesNotContain("予算超え", "使い残し");
+		for (String name : new String[] { "食費", "雑費", "交通費", "予算なし科目", "ゼロ" }) {
+			assertThat(pieRow(body, name)).as(name).startsWith("<tr>").doesNotContain("pie-low", "pie-within", "💮", "chip-over", "chip-low", "chip-within", "visually-hidden", "予算内");
+		}
+		assertThat(pieTable(body)).as("判定の言葉は、左の「今週の進み具合」のチップにある").doesNotContain("予算超え", "使い残し");
 		assertThat(progressColumn(body)).contains("chip-over", "chip-low", "chip-within");
 	}
 
+	/** 「その他」の行は、まとめた科目に超えた科目があっても赤にしない（予算が 1 つに決まらないため。issue 036 の段階 7-2）。上位 5 科目は、それぞれの判定のとおり */
 	@Test
-	void noRowOfTheListHasAJudgementOrABackgroundClassEvenForTheOtherRow() throws Exception {
+	void theOtherRowIsNeverRedAndNoRowHasABackgroundOrChip() throws Exception {
 		Owner a = createOwner("toplay33");
 		for (int i = 1; i <= 8; i++) {
 			spend(a, category(a, "科目" + i, 0), SUNDAY, i * 100);   // 予算 0 円で実績あり → 今週の進み具合は、どれも予算超え
@@ -592,10 +605,33 @@ class TopLayoutTest {
 
 		String body = topBody(a);
 
-		assertThat(pieRow(body, "その他")).startsWith("<tr>").doesNotContain("pie-over", "pie-low", "💮");
-		assertThat(pieRow(body, "科目8")).startsWith("<tr>").doesNotContain("pie-over", "pie-low");
-		assertThat(pieTable(body)).as("行の背景（薄いアプリコット）の目印は付けない").doesNotContain("week-within", "pie-within", "row-within", "chip-over", "chip-within");
+		assertThat(pieRow(body, "その他")).startsWith("<tr>").doesNotContain("top-pie-over", "pie-low", "💮");
+		for (int i = 4; i <= 8; i++) {
+			assertThat(pieRow(body, "科目" + i)).as("上位 5 科目は、どれも予算超え").contains("top-pie-over");
+		}
+		assertThat(pieTable(body)).as("行の背景（薄いアプリコット）の目印や、チップは付けない").doesNotContain("week-within", "pie-within", "row-within", "chip-over", "chip-within");
 		assertThat(body).as("トップに、💮 は、どこにもない").doesNotContain("💮");
+	}
+
+	/** 一覧の赤と、今週の科目の行の「予算超え」のチップは、同じ科目で一致する（issue 036 の段階 7-2。判定は 1 か所で決めて、両方に使う） */
+	@Test
+	void theRedAmountsInTheListMatchTheOverChipsOfTheWeeklyRows() throws Exception {
+		Owner a = createOwner("toplay34");
+		spend(a, category(a, "食費", 40_000), SUNDAY, 4_200);        // 超過
+		spend(a, category(a, "雑費", 30_000), SUNDAY, 2_000);        // 予算内
+		spend(a, category(a, "交通費", 25_000), SUNDAY, 600);        // 使い残し
+		spend(a, category(a, "予算なし科目", null), SUNDAY, 500);     // 未設定
+		spend(a, category(a, "ゼロ", 0), SUNDAY, 300);                // 予算 0 円で使った
+		spend(a, category(a, "ちょうど", 30_000), SUNDAY, 2_400);     // 週の予算ちょうど（超えていない）
+
+		String body = topBody(a);
+		String progress = progressColumn(body);
+
+		for (String name : new String[] { "食費", "雑費", "交通費", "予算なし科目", "ゼロ", "ちょうど" }) {
+			int at = progress.indexOf(">" + name + "<");
+			String weekRow = progress.substring(progress.lastIndexOf("<li", at), progress.indexOf("</li>", at));
+			assertThat(pieRow(body, name).contains("top-pie-over")).as(name + "：一覧の赤 ⇔ 行の「予算超え」").isEqualTo(weekRow.contains("chip-over"));
+		}
 	}
 
 	private static int count(String text, String part) {

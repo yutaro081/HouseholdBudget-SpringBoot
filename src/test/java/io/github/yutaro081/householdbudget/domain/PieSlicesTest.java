@@ -133,14 +133,39 @@ class PieSlicesTest {
 		assertThat(PieSlices.cssStops(slices)).isEqualTo("var(--hb-chart-1) 0.0% 60.0%, var(--hb-chart-2) 60.0% 100.0%");
 	}
 
-	// ---- 判定は、円グラフの一覧に出さない（issue 024）。判定は、隣の「今週の進み具合」のチップだけで見せる ----
+	// ---- 判定（issue 036 の段階 7-2）：一覧には、今週の予算を超えた（予算超え）かだけを持たせる。青・予算内の印は持たせない（issue 024 の「判定を出さない」を変えた） ----
 
-	/** 入力（Entry）も出力（Slice）も、色・予算内の印の項目を持たない。金額と割合（と円の色の番号）だけ */
+	/** 入力（Entry）と出力（Slice）が持つ判定は「超えたか」（over）だけ。色・予算内の印の項目は持たない */
 	@Test
-	void entryAndSliceCarryNoJudgement() {
-		assertThat(java.util.Arrays.stream(Entry.class.getRecordComponents()).map(java.lang.reflect.RecordComponent::getName)).containsExactly("name", "amount");
+	void entryAndSliceCarryOnlyTheOverFlag() {
+		assertThat(java.util.Arrays.stream(Entry.class.getRecordComponents()).map(java.lang.reflect.RecordComponent::getName)).containsExactly("name", "amount", "over");
 		assertThat(java.util.Arrays.stream(Slice.class.getRecordComponents()).map(java.lang.reflect.RecordComponent::getName))
-				.containsExactly("name", "amount", "percent", "startPermille", "endPermille", "colorNumber", "mergedCount");
+				.containsExactly("name", "amount", "percent", "startPermille", "endPermille", "colorNumber", "mergedCount", "over");
+		assertThat(new Entry("食費", 100).over()).as("判定を渡さない作り方では、超えていない").isFalse();
+	}
+
+	/** 各科目の「超えたか」は、入力のまま 1 切れに引き継ぐ（並べ替えても、同じ科目に付く） */
+	@Test
+	void theOverFlagFollowsEachCategory() {
+		List<Slice> slices = of(new Entry("A", 1000, false), new Entry("B", 3000, true), new Entry("C", 2000, false));
+
+		assertThat(slices).extracting(Slice::name).containsExactly("B", "C", "A");
+		assertThat(slices).extracting(Slice::over).containsExactly(true, false, false);
+	}
+
+	/** 「その他」は、まとめた科目に超えた科目があっても、超えたことにしない（予算が 1 つに決まらないため） */
+	@Test
+	void theOtherSliceIsNeverOverEvenIfAMergedCategoryIs() {
+		List<Entry> entries = new ArrayList<>();
+		for (int i = 1; i <= 8; i++) {
+			entries.add(new Entry("科目" + i, i * 100, true));
+		}
+
+		List<Slice> slices = PieSlices.of(entries);
+
+		assertThat(slices.get(5).name()).isEqualTo(PieSlices.OTHER_NAME);
+		assertThat(slices.get(5).over()).isFalse();
+		assertThat(slices.subList(0, 5)).extracting(Slice::over).containsOnly(true);
 	}
 
 	/** 8 科目のとき、上位 5 科目と「その他」にまとまる（判定がなくなっても、まとめ方は同じ） */

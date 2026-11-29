@@ -297,6 +297,37 @@ class TopServiceTest {
 		assertThat(view.total().withinBudget()).isEqualTo(within);
 	}
 
+	/**
+	 * 円グラフの一覧の「超えたか」（issue 036 の段階 7-2）は、今週の科目の行の判定（予算超えのチップになる赤）と、同じ値。
+	 * 予算超え・予算内・使い残し・未設定・予算 0 円で使った科目で確かめる。予算 0 円で使った科目は、行のチップが「予算超え ＋○円」なので、一覧も超えた
+	 */
+	@Test
+	void thePieListJudgementIsTheSameAsTheWeeklyRowChip() {
+		Owner a = createOwner("toptest98");
+		Category over = category(a, "超過");
+		Category within = category(a, "予算内");
+		Category low = category(a, "使い残し");
+		Category unset = category(a, "未設定");
+		Category zero = category(a, "ゼロ");
+		for (Category c : new Category[] { over, within, low }) {
+			budget(a, c, AUTUMN_2026, 30_000);                // 週の予算 2,400
+		}
+		budget(a, zero, AUTUMN_2026, 0);
+		spend(a, over, SUNDAY, 3_000);
+		spend(a, within, SUNDAY, 2_000);
+		spend(a, low, SUNDAY, 500);
+		spend(a, unset, SUNDAY, 700);
+		spend(a, zero, SUNDAY, 300);
+
+		TopView view = top(a, SUNDAY);
+
+		for (PieSlices.Slice slice : view.slices()) {
+			WeekRow row = view.rows().stream().filter(r -> r.categoryName().equals(slice.name())).findFirst().orElseThrow();
+			assertThat(slice.over()).as(slice.name()).isEqualTo(row.color() == BudgetColor.RED);
+		}
+		assertThat(view.slices()).filteredOn(PieSlices.Slice::over).extracting(PieSlices.Slice::name).containsExactlyInAnyOrder("超過", "ゼロ");
+	}
+
 	@Test
 	void budgetZeroMakesNoColorWithoutSpendingAndRedWithSpending() {
 		Owner a = createOwner("toptest06");

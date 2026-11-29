@@ -112,8 +112,8 @@ public class TopService {
 			long actual = WeeklyAmount.roundUpActual(weekActualOf.getOrDefault(category.getId(), 0L));
 			WeekRow weekRow = row(category.getId(), category.getName(), weeklyBudget, actual, weekElapsedPermille);
 			rows.add(weekRow);
-			// 円グラフの一覧には、判定を出さない（issue 024）。判定は、「今週の進み具合」の行（weekRow）のチップだけ
-			pieEntries.add(new PieSlices.Entry(category.getName(), actual));
+			// 円グラフの一覧の判定（issue 036 の段階 7-2）：今週の予算を超えたかだけ。今週の行（weekRow）の判定済みの色をそのまま渡す（予算超えのチップと同じ値。2 回別に計算しない）
+			pieEntries.add(new PieSlices.Entry(category.getName(), actual, weekRow.color() == BudgetColor.RED));
 			// グラフへのひとこと（issue 028）：先週の実績も、今週と同じように科目ごとに100円単位で切り上げる
 			commentRows.add(new GraphComment.Row(category.getName(), weeklyBudget, actual,
 					weekCountOf.getOrDefault(category.getId(), 0L),

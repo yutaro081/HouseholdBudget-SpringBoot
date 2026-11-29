@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 036](../issues/036-トップとメーター.md)（メーターを全部赤に、季節のメーターを見出しの右に、列の入れかえ、強調と凡例を減らす）を進めるための手順書です。
 
-> **状態（2026年11月27日）**：◐ **段階 6-2 まで済んだ**〔段階 7 はコミット済み。6-2 は本人の直しで、7 のあとに行った〕。見込みの文の 1 行目「季節は ○% 過ぎて、予算は ○% 使いました。」をなくし、見込みの文 1 つにした。`.\mvnw clean test` は 3,078 件成功。次は段階 7-2〔円グラフの一覧の金額に赤〕。
+> **状態（2026年11月29日）**：◐ **段階 7-2 まで済んだ**〔段階 6-2 はコミット済み〕。円グラフの一覧で、今週の予算を超えた科目の金額だけを赤にした〔判定は今週の科目の行と同じ値。「その他」は赤にしない〕。`.\mvnw clean test` は 3,082 件成功。次は段階 8〔仕上げ〕。
 
 - ブランチ：`feature/issue-036-top-meter`。秘密情報：パスワード・接続先の値は、どこにも書かない。
 - 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから直す〕。コミットと push は本人。
@@ -196,7 +196,7 @@
 
 - 2026年11月25日：調べもの〔2 章〕。本人が決まったこと 1〜17 を決めた。
 - 2026年11月25日：**段階 0 の途中**：issue とこの手順書を作った。issue 017・020・024 の文書と手順書の、今回変わる決まりの所に「issue 036 で変えた」の 1 行を足した。要件定義書は、まだ変えていない〔直す前と後の案を報告した〕。
-- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、19 章の 036-後-2 を直した。
+- 2026年11月25日：本人が、要件定義書の案を 1 か所直して承認した〔「全体を 1 つの枠に入れる」も要件定義書に書く〕。**要件定義書を直した**〔6 章〕。README の動画の台本を調べ、20 章の 036-後-2 を直した。
 
 - 2026年11月25日：**段階 1 を行った**〔10 章〕。
 - 2026年11月26日：**段階 2 を行った**〔11 章〕。
@@ -208,6 +208,7 @@
 - 2026年11月27日：**段階 7 を行った**〔17 章〕。
 - 2026年11月27日：本人が、段階 6-2〔見込みの文の 1 行目をなくす〕を足すことを決めた〔決まったこと 19〕。要件定義書 4.5 の 1. の直す前と後の案を報告し、本人が 1 か所〔「1 行で」を「1 つの文で」。幅のせまい画面では折り返すため〕直して承認したので、**要件定義書を直した**〔6 章〕。
 - 2026年11月27日：**段階 6-2 を行った**〔18 章〕。
+- 2026年11月29日：**段階 7-2 を行った**〔19 章〕。
 - 2026年11月26日：本人が、段階 7-2〔円グラフの一覧の金額に赤〕を足すことを決めた〔決まったこと 18〕。要件定義書 4.5 の 2. の直す前と後の案を報告した。同じ日に本人が承認し、**要件定義書を直した**〔6 章〕。段階 7-2 の先に書くテストの「0 円の科目は赤にしない」を、「予算 0 円で使った科目の金額は赤」に直した〔依頼文の誤り。一覧と行の判定を同じにする決まりに合わせた〕。issue 024 の文書と手順書に「issue 036 で変えた」を足した。後回しに 036-後-3 を足した。
 
 ## 10. 段階 1 の記録〔2026年11月25日〕
@@ -445,7 +446,30 @@
 
 - 戻したあと、`TopService` とテンプレートの中身が壊す前と同じことを確かめ、`.\mvnw clean test` を全体でもう 1 回流した：3,078 件成功。
 
-## 19. 後回し
+## 19. 段階 7-2 の記録〔2026年11月27日〜29日〕
+
+- **作った・直した**：
+  - `PieSlices.Entry` と `PieSlices.Slice` に、今週の予算を超えたか〔`over`〕を足した〔issue 024 の「判定を出さない」を変えた。青・予算内の印は持たせない〕。`Entry` には、判定を渡さない作り方〔名前と額だけ。超えていない〕も残した〔テストで多く使うため〕。「その他」は、いつも `over` が false〔まとめた科目に超えた科目があっても〕。
+  - `TopService`：一覧の 1 切れに、今週の科目の行の判定済みの色〔`weekRow.color() == BudgetColor.RED`。「予算超え」のチップになる値〕を、そのまま渡す。同じ科目の判定を 2 回別に計算しないので、一覧と行の判定は食い違わない。予算 0 円で使った科目も、行と同じく赤。
+  - テンプレート：金額のセルにだけ、`th:classappend="${slice.over} ? 'top-pie-over'"`〔Service が決めた値を見るだけで、比べない〕。割合と科目名には付けない。
+  - CSS：`.top-pie-over { color: var(--hb-over); }`。
+- **文書**：設計書 2.3〔「今週 何に使ったか」の一覧、色の表の「トップの円グラフ・棒」の行〕・5.11〔円グラフの判定〕・4.7〔`PieSlices.Slice`〕。
+- **テストが先**：テストを先に書いて `.\mvnw clean test` を流すと、テストのコンパイルで失敗した〔`over` がまだない〕。補うため、`PieSlices` と `TopService` だけを直し、テンプレートと CSS を直す前に流すと、4 件が落ちた〔`TopLayoutTest` 3：赤のクラス、「その他」、一覧と行の一致。`TopStyleSheetTest` 1：赤の規則〕。
+- **直したテスト**：`PieSlicesTest.entryAndSliceCarryNoJudgement` → `entryAndSliceCarryOnlyTheOverFlag`〔持つ判定は over だけ〕。`TopLayoutTest.theListShowsOnlyTheAmountAndThePercentWithoutAnyJudgement` → `onlyTheAmountOfACategoryOverItsWeeklyBudgetIsRed`〔超えた科目と、予算 0 円で使った科目の金額のセルだけ赤。予算内・使い残し・未設定は赤でない。赤は 1 行に 1 か所。青・予算内の印・チップ・状態の文は出ない〕、`noRowOfTheListHasAJudgementOrABackgroundClassEvenForTheOtherRow` → `theOtherRowIsNeverRedAndNoRowHasABackgroundOrChip`〔「その他」は赤でない。上位 5 科目は判定のとおり赤〕。`TopStyleSheetTest.pieHeadingRowAndCompactListAndNoJudgementColors`〔`.top-pie-over` が `var(--hb-over)`。青・予算内の色の規則はない〕。
+- **足したテスト**：`PieSlicesTest.theOverFlagFollowsEachCategory`〔並べ替えても、同じ科目に付く〕・`theOtherSliceIsNeverOverEvenIfAMergedCategoryIs`、`TopServiceTest.thePieListJudgementIsTheSameAsTheWeeklyRowChip`〔予算超え・予算内・使い残し・未設定・予算 0 円で使った科目で、一覧の over ⇔ 行の赤〕、`TopLayoutTest.theRedAmountsInTheListMatchTheOverChipsOfTheWeeklyRows`〔画面で、一覧の赤 ⇔ 行の「予算超え」のチップ。週の予算ちょうどの科目も入れた〕。
+- **テストの件数**：3,078 → **3,082 件**〔+4：`PieSlicesTest` 13 → 15、`TopServiceTest` 43 → 44、`TopLayoutTest` 34 → 35〕。
+- **わざと壊す確かめ**〔確かめたい所だけを変えた〕：
+
+| 壊したこと | 落ちたテスト | 戻した |
+|---|---|---|
+| 赤にする条件を「使い残し」〔青〕にもかかるようにする〔`TopService`〕 | 3 件〔`TopServiceTest.thePieListJudgementIsTheSameAsTheWeeklyRowChip`、`TopLayoutTest` の赤のクラスと一致のテスト〕 | ☑ |
+| 一覧の判定だけを、行と別の式にする〔予算 0 円の科目を赤にしない〕 | 4 件〔上の 3 件と、「その他」のテスト〔上位 5 科目が、どれも予算 0 円で使った科目のため〕〕 | ☑ |
+| 「その他」の行も赤にする〔`PieSlices`〕 | 2 件〔`PieSlicesTest.theOtherSliceIsNeverOverEvenIfAMergedCategoryIs`、`TopLayoutTest.theOtherRowIsNeverRedAndNoRowHasABackgroundOrChip`〕 | ☑ |
+
+- 戻したあと、`TopService` と `PieSlices` の中身が壊す前と同じことを確かめ、`.\mvnw clean test` を全体でもう 1 回流した：3,082 件成功。
+- **本人に確かめてほしいこと**〔ブラウザ〕：一覧の赤い金額の見え方。
+
+## 20. 後回し
 
 | 番号 | 内容 | いつ |
 |---|---|---|

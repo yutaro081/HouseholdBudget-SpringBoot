@@ -65,14 +65,16 @@ class TopStyleSheetTest {
 		}
 	}
 
-	/** 今週 何に使ったか：期間は見出しと同じ行（せまいときだけ折り返す）。一覧は、行の上下の余白が半分、行の間の線なし。赤・青は金額の色 */
+	/** 今週 何に使ったか：期間は見出しと同じ行（せまいときだけ折り返す）。一覧は、行の上下の余白が半分、行の間の線なし。今週の予算を超えた科目の金額だけ赤（issue 036 の段階 7-2） */
 	@Test
 	void pieHeadingRowAndCompactListAndNoJudgementColors() throws Exception {
 		String css = css();
 
 		assertThat(rule(css, ".top-pie-head")).contains("display: flex", "flex-wrap: wrap", "align-items: baseline");
 		assertThat(rule(css, ".top-pie-list td")).contains("padding-top: 0.25rem", "padding-bottom: 0.25rem", "border-bottom-width: 0");
-		assertThat(withoutComments(css)).as("円グラフの一覧に、判定の色の規則はない（issue 024）").doesNotContain("pie-over", "pie-low");
+		// issue 036 の段階 7-2：今週の予算を超えた科目の金額だけを赤（予算超過の色の変数）。青・予算内の色の規則はない（issue 024 の「判定を出さない」を変えた）
+		assertThat(rule(css, ".top-pie-over")).contains("color: var(--hb-over)");
+		assertThat(withoutComments(css)).as("円グラフの一覧に、青・予算内の色の規則はない").doesNotContain("pie-low", "pie-within");
 		assertThat(withoutComments(css)).as("行の背景（薄いアプリコット）は付けない").doesNotContainPattern("\\.top-pie[^{]*\\{[^}]*apricot");
 	}
 

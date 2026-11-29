@@ -122,7 +122,8 @@
                             <strong th:text="|${#numbers.formatInteger(top.pieTotal, 1, 'COMMA')}円|">2,800円</strong>
                         </div>
                     </div>
-                    <!--/* 頭の行（科目・金額・割合）は出さない。読み上げ用に aria-label を付ける。判定（赤・青の金額の色、予算内の印、状態の文）は出さない（issue 024）：金額と割合だけ。判定は、左の列の「今週の進み具合」のチップだけで見せる。行の背景は付けない */-->
+                    <!--/* 頭の行（科目・金額・割合）は出さない。読み上げ用に aria-label を付ける。判定（赤・青の金額の色、予算内の印、状態の文）は出さない（issue 024）：金額と割合だけ。判定は、左の列の「今週の進み具合」のチップだけで見せる。行の背景は付けない
+                         issue 036 の段階 7-2（issue 024 の「判定を出さない」を変えた）：今週の予算を超えた科目（左の「今週の進み具合」で「予算超え」のチップが付く科目）の金額のセルだけ、赤（top-pie-over）。判定は Service が決めた slice.over（今週の行の判定と同じ値）で、ここでは比べない。「その他」は、いつも赤にしない。青・予算内の印・状態の文・チップは付けない。割合と科目名には色を付けない */-->
                     <table class="list top-pie-list table align-middle" aria-label="今週の科目ごとの金額と割合">
                         <tbody>
                         <tr th:each="slice : ${top.slices}">
@@ -131,7 +132,7 @@
                                 <span th:text="${slice.name}">食費</span>
                                 <span class="top-note" th:if="${slice.mergedCount > 1}" th:text="|（${slice.mergedCount}科目）|">（2科目）</span>
                             </td>
-                            <td class="num" th:text="|${#numbers.formatInteger(slice.amount, 1, 'COMMA')}円|">1,200円</td>
+                            <td class="num" th:classappend="${slice.over} ? 'top-pie-over'" th:text="|${#numbers.formatInteger(slice.amount, 1, 'COMMA')}円|">1,200円</td>
                             <td class="num" th:text="|${slice.percent}%|">24%</td>
                         </tr>
                         </tbody>
