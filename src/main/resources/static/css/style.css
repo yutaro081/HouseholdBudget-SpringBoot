@@ -354,6 +354,24 @@ html:has(.form-bar) {
     gap: var(--hb-space-2);
 }
 
+/* キャンセルと保存の包み（issue 038 の段階 2-2）：ふだん（992px 未満）は display: contents で、包みがないのと同じ（2 つは .form-bar-actions に直接並ぶ） */
+.form-bar-buttons {
+    display: contents;
+}
+
+/* 992px 以上：2 つのボタンを同じ幅にする（理由：保存がキャンセルより小さく、右下のつり合いが悪かった）。包みは中身の幅になり、同じ幅の列（1fr）が、
+   長いほうの「キャンセル」の幅にそろう。そのためキャンセルの幅は変わらず、保存だけが広がる。右寄せは .form-bar-actions のまま。幅の数は書かない。
+   高さと文字の大きさは変えない。この規則は、上のふだんの規則より後ろに置く（同じ強さの指定は、後ろが勝つ） */
+@media (min-width: 992px) {
+    .form-bar-buttons {
+        display: inline-grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        justify-items: stretch;
+        gap: var(--hb-space-2);
+    }
+}
+
 /* 992px 未満：Bootstrap の列は幅いっぱいになるので、中身の幅に戻して、今までの右寄せの並び（合計 → 間 32px → キャンセル → 保存）。
    間は、列の左右の余白（8px ＋ 8px）と、合計の列の右の余白 16px で 32px。合計が hidden（JavaScript が無効）のときは、空の合計の列を出さない */
 @media (max-width: 991.98px) {

@@ -589,6 +589,7 @@ class TransactionFormLayoutTest {
 	/**
 	 * 992px 以上では、帯の中を明細の行と同じ列の分け方にし、明細の合計を金額の列（2 列目）に右寄せで入れる（段階 3-3 の直し（4））。
 	 * 合計の数字の右の端が、金額の欄の右の端にそろう（電卓は金額の欄の右に出るので、帯の右側の合計が隠れていたため）。キャンセルと保存は 3 列目の右寄せ。
+	 * 992px 以上は、2 つを同じ幅にする（issue 038 の段階 2-2。包みの form-bar-buttons を同じ幅の列に。992px 未満は包みがないのと同じ）。
 	 * 横の間は、明細の行（g-3）と同じ 1rem（gx-3）。帯の内側の左右の余白は、カードの内側の余白と同じ（992px 以上は --hb-space-5）。
 	 * 992px 未満は、列の幅を中身の幅に戻して、今までの右寄せの並び。JavaScript が無効で合計が出ないときは、空の合計の列を出さない
 	 */
@@ -598,13 +599,20 @@ class TransactionFormLayoutTest {
 			int bar = body.indexOf("<div class=\"form-bar\">");
 			Matcher row = Pattern.compile("(?s)<div class=\"form-bar\">\\s*<div class=\"row gx-3 gy-2 form-bar-row\">\\s*"
 					+ "<div class=\"col-lg-4 offset-lg-4 form-bar-total\">\\s*<p class=\"split-total\" data-split-total-box hidden>.*?</p>\\s*</div>\\s*"
-					+ "<div class=\"col-lg-4 form-bar-actions\">\\s*<a [^>]*>キャンセル</a>\\s*<button type=\"submit\"[^>]*>保存</button>\\s*</div>").matcher(body.substring(bar));
+					+ "<div class=\"col-lg-4 form-bar-actions\">\\s*<div class=\"form-bar-buttons\">\\s*<a [^>]*>キャンセル</a>\\s*<button type=\"submit\"[^>]*>保存</button>\\s*</div>\\s*</div>").matcher(body.substring(bar));
 			assertThat(row.find()).as("帯の中の列：合計は 2 列目、ボタンは 3 列目").isTrue();
 			assertThat(body).as("明細の行の列の分け方（横の間 1rem の g-3）").contains("<div class=\"row g-3\">");
 		}
 		String css = css();
 		assertThat(rule(css, ".form-bar-total")).as("合計は列の中で右寄せ（数字の右の端を、金額の欄の右の端にそろえる）").contains("text-align: right");
 		assertThat(rule(css, ".form-bar-actions")).contains("display: flex", "justify-content: flex-end");
+		assertThat(rule(css, ".form-bar-buttons")).as("ふだん（992px 未満）は、包みがないのと同じ並び").contains("display: contents");
+		Matcher same = Pattern.compile("(?s)@media \\(min-width: 992px\\) \\{\\s*\\.form-bar-buttons \\{([^}]*)\\}\\s*\\}").matcher(css);
+		assertThat(same.find()).as("992px 以上だけの、2 つのボタンを同じ幅にする規則").isTrue();
+		assertThat(same.group(1)).as("同じ幅の 2 列（幅の数は書かない）。ボタンは列の幅いっぱい。間は今までと同じ").contains("display: inline-grid",
+				"grid-auto-flow: column", "grid-auto-columns: 1fr", "justify-items: stretch", "gap: var(--hb-space-2)");
+		assertThat(same.start()).as("同じ強さの指定は後ろが勝つので、992px 以上の規則は、ふだんの規則より後ろ")
+				.isGreaterThan(css.indexOf("\n.form-bar-buttons {"));
 		Matcher wide = Pattern.compile("(?s)@media \\(min-width: 992px\\) \\{\\s*\\.form-bar \\{([^}]*)\\}").matcher(css);
 		assertThat(wide.find()).isTrue();
 		assertThat(wide.group(1)).as("帯の内側の左右の余白は、カードの内側の余白（992px 以上は --hb-space-5）と同じ").contains("padding: var(--hb-space-3) var(--hb-space-5)");
