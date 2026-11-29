@@ -564,32 +564,38 @@ class TransactionFormLayoutTest {
 
 	/**
 	 * 明細の合計を目立たせる（段階 3-3 の直し（2））：金額の数字は 20px の太字（4 段の 2 番目）。「明細の合計」の言葉は 16px のまま（数字の strong だけを大きくする）。
-	 * 合計とキャンセルの間は 32px（--hb-space-6。前の倍）にして、合計と操作のボタンを別のまとまりに見せる
+	 * 合計と操作のボタンは、別のまとまりに見せる
 	 */
 	@Test
 	void theTotalAmountIs20pxBoldAndStandsApartFromTheButtons() throws Exception {
 		String css = css();
 		assertThat(rule(css, ".split-total strong")).contains("font-size: var(--hb-font-size-h2)", "font-weight: 700");
 		assertThat(rule(css, ".split-total")).as("言葉は本文の大きさのまま（大きさを変えない）").doesNotContain("font-size");
-		// 合計とキャンセルの間（992px 未満で 32px）は、帯の中の列の余白で作る（段階 3-3 の直し（4）。from992px… のテストが見る）
+		// 合計とボタンの間：992px 以上は帯の中の列の分け方で、992px 未満は 2 行の間（gy-2）で作る（below… と from992px… のテストが見る）
 		assertThat(newPage()).as("数字と「円」は strong の中").contains("明細の合計 <strong><span data-split-total>0</span>円</strong>");
 	}
 
 	/**
-	 * 576px 未満では、帯をはじめから 2 行にする（上の行に合計、下の行にボタン。どちらも右寄せ）。段階 3-3 の直し（3）。
+	 * 992px 未満では、帯をはじめから 2 行にする（上の行に合計、下の行にボタン。どちらも右寄せ）。issue 035 の段階 3-3 の直し（3）で 576px 未満に入れ、
+	 * issue 038 の段階 2-4 で 992px 未満の全体に広げた（折り返すかどうかが桁しだいで変わると、帯の高さが変わるため）。
 	 * 合計が見えているときだけ、帯の高さの変数を 2 行の高さ（6.5rem）にする（電卓とページの余白も、この変数を使う）。
 	 * 合計が hidden（JavaScript が無効）のときは、ボタンの行だけで、高さは 4rem のまま（空の行を作らない）
 	 */
 	@Test
-	void belowSmTheBarIsAlwaysTwoRowsWhenTheTotalIsShown() throws Exception {
-		Matcher narrow = Pattern.compile("(?s)@media \\(max-width: 575\\.98px\\) \\{\\s*(html:has\\(\\.form-bar \\.split-total:not\\(\\[hidden\\]\\)\\) \\{[^}]*\\}\\s*\\.form-bar-total \\{[^}]*\\})\\s*\\}")
+	void belowLgTheBarIsAlwaysTwoRowsWhenTheTotalIsShown() throws Exception {
+		Matcher narrow = Pattern.compile("(?s)@media \\(max-width: 991\\.98px\\) \\{\\s*(html:has\\(\\.form-bar \\.split-total:not\\(\\[hidden\\]\\)\\) \\{[^}]*\\}.*?\\})\\s*\\}")
 				.matcher(css());
-		assertThat(narrow.find()).as("576px 未満の帯の規則").isTrue();
-		assertThat(narrow.group(1)).as("合計の列は幅いっぱい（1 行目）").contains("--hb-form-bar-height: 6.5rem", "width: 100%", "margin-right: 0");
+		assertThat(narrow.find()).as("992px 未満の、帯を 2 行にする規則").isTrue();
+		String block = narrow.group(1);
+		assertThat(block).as("合計が見えているときだけ、帯の高さは 2 行分。並びは右寄せで、列は中身の幅。合計が hidden のときは、空の列を出さない").contains(
+				"--hb-form-bar-height: 6.5rem", "justify-content: flex-end", "width: auto", ".form-bar-total:has(> [hidden])", "display: none");
+		assertThat(block).as("合計の列は幅いっぱい（1 行目）").containsPattern("\\.form-bar-total \\{[^}]*width: 100%");
+		assertThat(block.indexOf(".form-bar-total {")).as("合計の列の幅は、列を中身の幅にする指定と同じ強さなので、その後ろに書く（後ろが勝つ）")
+				.isGreaterThan(block.indexOf(".form-bar-row > * {"));
 		assertThat(newPage()).as("2 行の間は 8px（gy-2）。6.5rem の高さの計算と同じ").contains("<div class=\"row gx-3 gy-2 form-bar-row\">");
 		Matcher base = Pattern.compile("(?m)^html:has\\(\\.form-bar\\)\\s*\\{([^}]*)\\}").matcher(css());
 		assertThat(base.find()).isTrue();
-		assertThat(base.group(1)).as("ふだん（576px 以上、または合計が出ないとき）は 1 行の高さ").contains("--hb-form-bar-height: 4rem");
+		assertThat(base.group(1)).as("ふだん（992px 以上、または合計が出ないとき）は 1 行の高さ").contains("--hb-form-bar-height: 4rem");
 	}
 
 	/**
@@ -597,7 +603,7 @@ class TransactionFormLayoutTest {
 	 * 合計の数字の右の端が、金額の欄の右の端にそろう（電卓は金額の欄の右に出るので、帯の右側の合計が隠れていたため）。キャンセルと保存は 3 列目の右寄せ。
 	 * 992px 以上は、2 つを同じ幅にする（issue 038 の段階 2-2。包みの form-bar-buttons を同じ幅の列に。992px 未満は包みがないのと同じ）。
 	 * 横の間は、明細の行（g-3）と同じ 1rem（gx-3）。帯の内側の左右の余白は、カードの内側の余白と同じ（992px 以上は --hb-space-5）。
-	 * 992px 未満は、列の幅を中身の幅に戻して、今までの右寄せの並び。JavaScript が無効で合計が出ないときは、空の合計の列を出さない
+	 * 992px 未満は、列の幅を中身の幅に戻して右寄せ（2 行にする規則は below… のテストが見る）。JavaScript が無効で合計が出ないときは、空の合計の列を出さない
 	 */
 	@Test
 	void from992pxTheTotalSitsUnderTheAmountColumnAndBelowItTheOldOrderStays() throws Exception {
@@ -629,8 +635,8 @@ class TransactionFormLayoutTest {
 			String block = below.group(1);
 			if (block.contains(".form-bar-row")) {
 				found = true;
-				assertThat(block).as("992px 未満：列の幅を中身の幅に戻し、右寄せ。合計とボタンの間は 32px").contains("justify-content: flex-end", "width: auto",
-						"margin-right: var(--hb-space-4)");
+				assertThat(block).as("992px 未満：列の幅を中身の幅に戻して右寄せ。合計の列だけは幅いっぱい（同じ 1 つの規則の中）").contains("justify-content: flex-end", "width: auto",
+						"width: 100%");
 				assertThat(block).as("合計が hidden のときは、空の列を出さない").contains(".form-bar-total:has(> [hidden])", "display: none");
 			}
 		}

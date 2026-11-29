@@ -381,9 +381,19 @@ html:has(.form-bar) {
     padding-left: calc(var(--bs-btn-padding-x) + var(--hb-form-bar-save-spacing));
 }
 
-/* 992px 未満：Bootstrap の列は幅いっぱいになるので、中身の幅に戻して、今までの右寄せの並び（合計 → 間 32px → キャンセル → 保存）。
-   間は、列の左右の余白（8px ＋ 8px）と、合計の列の右の余白 16px で 32px。合計が hidden（JavaScript が無効）のときは、空の合計の列を出さない */
+/* 992px 未満：帯をはじめから 2 行にする（上の行に明細の合計、下の行にキャンセルと保存。どちらも右寄せ）。issue 035 の段階 3-3 の直し（3）で
+   576px 未満に入れ、issue 038 の段階 2-4 で 992px 未満の全体に広げた（本体の幅は 420px までで、800px でも桁が多いと折り返すため）。
+   折り返すかどうかが合計の桁数で変わると、帯の高さが変わり、欄や電卓が帯の下に隠れない余白（scroll-padding-bottom・scroll-margin-bottom）が
+   そのときどきで合わなくなるため。合計が見えているときだけ、帯の高さの変数を 2 行の高さにする
+   （上下の余白 12px × 2 ＋ 合計の行 30px ＋ 行の間 8px〔gy-2〕＋ ボタン 約 38px ＝ 約 100px に、少し余裕を見て 6.5rem）。
+   並び：Bootstrap の列は幅いっぱいになるので、中身の幅に戻して右寄せにし、合計の列だけを幅いっぱいにして 1 行目にする。
+   .form-bar-total の width は .form-bar-row > * と同じ強さなので、その後ろに書く（同じ強さの指定は、後ろが勝つ）。
+   JavaScript が無効で合計が hidden のときは、空の合計の列を出さず、ボタンの行だけ・高さ 4rem のまま */
 @media (max-width: 991.98px) {
+    html:has(.form-bar .split-total:not([hidden])) {
+        --hb-form-bar-height: 6.5rem;
+    }
+
     .form-bar-row {
         justify-content: flex-end;
     }
@@ -393,7 +403,7 @@ html:has(.form-bar) {
     }
 
     .form-bar-total {
-        margin-right: var(--hb-space-4);
+        width: 100%;
     }
 
     .form-bar-total:has(> [hidden]) {
@@ -401,24 +411,7 @@ html:has(.form-bar) {
     }
 }
 
-/* 576px 未満：帯をはじめから 2 行にする（上の行に明細の合計、下の行にキャンセルと保存。どちらも右寄せ）。段階 3-3 の直し（3）。
-   折り返すかどうかが合計の桁数で変わると、帯の高さが変わり、欄や電卓が帯の下に隠れない余白（scroll-padding-bottom・scroll-margin-bottom）が
-   そのときどきで合わなくなるため。合計が見えているときだけ、帯の高さの変数を 2 行の高さにする
-   （上下の余白 12px × 2 ＋ 合計の行 30px ＋ 行の間 8px〔gy-2〕＋ ボタン 約 38px ＝ 約 100px に、少し余裕を見て 6.5rem）。
-   JavaScript が無効で合計が hidden のときは、合計の列を出さず（上の規則）、ボタンの行だけ・高さ 4rem のまま。
-   この規則は、992px 未満の規則より後ろに置く（同じ強さの指定は、後ろが勝つ） */
-@media (max-width: 575.98px) {
-    html:has(.form-bar .split-total:not([hidden])) {
-        --hb-form-bar-height: 6.5rem;
-    }
-
-    .form-bar-total {
-        width: 100%;
-        margin-right: 0;
-    }
-}
-
-/* 明細の合計（JavaScript が動いたときだけ見せる。992px 以上は金額の列の下、未満はキャンセルの左）。「明細の合計」の言葉は本文の 16px のまま */
+/* 明細の合計（JavaScript が動いたときだけ見せる。992px 以上は金額の列の下、未満は帯の上の行）。「明細の合計」の言葉は本文の 16px のまま */
 .split-total {
     margin: 0;
 }

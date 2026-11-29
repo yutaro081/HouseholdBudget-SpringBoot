@@ -483,6 +483,7 @@ git rm src/main/resources/static/js/amount-buttons.js src/test/java/io/github/yu
 
 **段階 3-3 の直し（3）〔2026年11月25日・本人。確かめ 1〜4 は期待どおり〕：約 375px は案 A**
 - 576px 未満では、帯をはじめから 2 行にする〔上の行に明細の合計、下の行にキャンセルと保存。どちらも右寄せ〕。
+  - 注：issue 038 で変わった〔2026年11月29日に決定。2 行にする幅を、576px 未満から 992px 未満の全体に広げた。[issue 038 の手順書](issue-038-form-tab.md)〕。
 - その幅でだけ `--hb-form-bar-height` を 2 行の高さに合わせて大きくする〔電卓の `scroll-margin-bottom` と、ページの `scroll-padding-bottom` は、もとからこの変数を使う〕。
 - 理由：折り返すかどうかが合計の桁数で変わると、帯の高さが変わり、欄や電卓が帯の下に隠れない守りが、そのときどきで効かなくなるため。
 - JavaScript が無効で合計が出ないときは、ボタンの行だけ〔空の行を作らない〕。→ 作り方：変数を大きくするのは、合計が見えているとき〔`html:has(.form-bar .split-total:not([hidden]))`〕だけにする。合計が `hidden` のときは、Bootstrap の `[hidden]{display:none!important}` で行ができず、高さも 4rem のまま。
