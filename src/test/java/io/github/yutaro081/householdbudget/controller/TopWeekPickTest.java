@@ -138,7 +138,7 @@ class TopWeekPickTest {
 
 		String comparison = page("/comparison");
 
-		assertThat(comparison).contains("<span>5,900</span><span class=\"cell-sub\"> / 65,000</span>");
+		assertThat(comparison).containsPattern("<td class=\"num forecast-cell\">\\s*<span>5,900</span>\\s*</td>");
 	}
 
 	/** 置き場所（issue 024 の見直し）：「今週の進み具合」の見出しと、週の予算の説明の行のすぐ下。メーター（科目の行）より上。注記より上 */

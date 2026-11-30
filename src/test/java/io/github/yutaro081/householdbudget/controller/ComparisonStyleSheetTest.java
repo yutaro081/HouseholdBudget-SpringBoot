@@ -51,7 +51,7 @@ class ComparisonStyleSheetTest {
 
 	/**
 	 * 今の季節（7 列。表に has-forecast）の幅：科目 13%・今の状況 11%・予算 13%・実績 13%・残り 13%・見込み 17%・見込みとの差 20%。
-	 * 数字の 3 列（予算・実績・残り）は同じ幅。見込みと見込みとの差は、中身が長いので広くする（5 列を等分すると、見込みとの差が横 1366px に収まらない）
+	 * 数字の 3 列（予算・実績・残り）は同じ幅。見込みとの差は、中身が長いので広くする（5 列を等分すると、見込みとの差が横 1366px に収まらない）。見込みの 17% は、はじめはそのまま（issue 041）
 	 */
 	@Test
 	void theSevenColumnsOfTheCurrentSeasonAreSizedByTheirContent() throws Exception {
@@ -118,10 +118,10 @@ class ComparisonStyleSheetTest {
 		assertThat(rule(css, ".comparison-table td.num")).as("数字の列の全体は、太字にしない").doesNotContain("font-weight");
 	}
 
-	/** 見込みのセルの「/ その科目の予算」は、小さめの灰色（400） */
+	/** 見込みのセルの右に予算を添える形（cell-sub）は、なくした（issue 041。予算は 2 列目にあるので、くり返しになるため）。戻らないように、規則がないことを確かめる */
 	@Test
-	void theBudgetInTheForecastCellIsSmallAndGray() throws Exception {
-		assertThat(rule(css(), ".comparison-table .cell-sub")).contains("color: var(--hb-text-sub)", "font-size: var(--hb-font-size-small)", "font-weight: 400");
+	void thereIsNoRuleForABudgetBesideTheForecast() throws Exception {
+		assertThat(css()).doesNotContain(".cell-sub");
 	}
 
 	/** 合計行：1.25rem（20px。4 段の中の大きさ）の太字、上の線を太く（3px）。issue 024 で決めた：小さくしない（予算設定の表の合計の行も同じ形だったが、issue 040 の段階 5 でなくした） */

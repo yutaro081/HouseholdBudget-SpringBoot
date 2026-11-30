@@ -89,7 +89,7 @@
                     <th:block th:if="${row.difference != null}"><span th:text="${#numbers.formatInteger(row.difference, 1, 'COMMA')}">28,500</span></th:block>
                 </td>
                 <td class="num forecast-cell" th:if="${showForecast}">
-                    <th:block th:if="${forecast != null}"><span th:text="${#numbers.formatInteger(forecast.amount, 1, 'COMMA')}">38,100</span><span class="cell-sub" th:text="| / ${#numbers.formatInteger(row.budget, 1, 'COMMA')}|"> / 40,000</span></th:block>
+                    <th:block th:if="${forecast != null}"><span th:text="${#numbers.formatInteger(forecast.amount, 1, 'COMMA')}">38,100</span></th:block>
                     <th:block th:unless="${forecast != null}">—</th:block>
                 </td>
                 <td class="num gap-cell" th:if="${showForecast}" th:with="gap=${line.gap}" th:classappend="${gap != null and gap < 0} ? 'gap-over'">
@@ -109,7 +109,7 @@
                     <th:block th:if="${comparison.total.difference != null}"><span th:text="${#numbers.formatInteger(comparison.total.difference, 1, 'COMMA')}">73,500</span></th:block>
                 </td>
                 <td class="num forecast-cell" th:if="${showForecast}">
-                    <th:block th:if="${view.total.forecast != null}"><span th:text="${#numbers.formatInteger(view.total.forecast.amount, 1, 'COMMA')}">142,000</span><span class="cell-sub" th:text="| / ${#numbers.formatInteger(comparison.total.budget, 1, 'COMMA')}|"> / 175,000</span></th:block>
+                    <th:block th:if="${view.total.forecast != null}"><span th:text="${#numbers.formatInteger(view.total.forecast.amount, 1, 'COMMA')}">142,000</span></th:block>
                     <th:block th:unless="${view.total.forecast != null}">—</th:block>
                 </td>
                 <td class="num gap-cell" th:if="${showForecast}" th:with="totalGap=${view.total.gap}" th:classappend="${totalGap != null and totalGap < 0} ? 'gap-over'">

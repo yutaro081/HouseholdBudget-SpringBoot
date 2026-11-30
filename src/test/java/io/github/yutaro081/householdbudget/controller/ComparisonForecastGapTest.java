@@ -213,9 +213,9 @@ class ComparisonForecastGapTest {
 		assertThat(food).hasSize(7);
 		assertThat(food.get(0)).startsWith("食費");
 		assertThat(food.get(1)).as("今の状況：予算内のチップ").isEqualTo("予算内");
-		assertThat(food.subList(2, 7)).as("予算・実績・残り・見込み（/ その科目の予算）・見込みとの差").containsExactly("40,000", "30,000", "10,000", "38,100/40,000", "1,900");
+		assertThat(food.subList(2, 7)).as("予算・実績・残り・見込み・見込みとの差").containsExactly("40,000", "30,000", "10,000", "38,100", "1,900");
 		assertThat(transport.get(1)).isEqualTo("予算内");
-		assertThat(transport.subList(2, 7)).containsExactly("10,000", "9,900", "100", "12,500/10,000", "超える見込み-2,500");
+		assertThat(transport.subList(2, 7)).containsExactly("10,000", "9,900", "100", "12,500", "超える見込み-2,500");
 	}
 
 	@Test
@@ -228,15 +228,17 @@ class ComparisonForecastGapTest {
 		assertThat(cellHtml(rowOf(body, "交通費"), 5)).doesNotContain("chip").contains("12,500");
 	}
 
-	/** 見込みのセルは「7,900 / 25,000」の形。「/ その科目の予算」は小さめの灰色（cell-sub）。見込みが「—」の科目は「—」だけ。合計の行も同じ形 */
+	/** 見込みのセルは数字だけ（右に予算を添えない。issue 041）。合計の行も同じ。見込みが「—」の科目は「—」だけ */
 	@Test
-	void theForecastCellShowsTheForecastAndTheBudgetInSmallGray() throws Exception {
+	void theForecastCellShowsOnlyTheForecast() throws Exception {
 		fourCategories();
 
 		String body = page("/comparison");
 
-		assertThat(cellHtml(rowOf(body, "食費"), 5)).contains("<span>38,100</span><span class=\"cell-sub\"> / 40,000</span>");
-		assertThat(cellHtml(rowOf(body, "合計"), 5)).contains("<span>50,500</span><span class=\"cell-sub\"> / 50,000</span>");
+		assertThat(cellHtml(rowOf(body, "食費"), 5)).contains("<span>38,100</span>").doesNotContain("cell-sub", " / ");
+		assertThat(cellsOf(rowOf(body, "食費")).get(5)).isEqualTo("38,100");
+		assertThat(cellHtml(rowOf(body, "合計"), 5)).contains("<span>50,500</span>").doesNotContain("cell-sub", " / ");
+		assertThat(cellsOf(rowOf(body, "合計")).get(5)).isEqualTo("50,500");
 		for (String name : new String[] { "雑費", "娯楽" }) {
 			String cell = cellHtml(rowOf(body, name), 5);
 			assertThat(cell).as(name + " は「—」だけ").doesNotContain("cell-sub", " / ");
@@ -251,7 +253,7 @@ class ComparisonForecastGapTest {
 
 		String body = page("/comparison");
 
-		assertThat(cellHtml(rowOf(body, "合計"), 5)).doesNotContain("cell-sub");
+		assertThat(cellHtml(rowOf(body, "合計"), 5)).doesNotContain("cell-sub", " / ");
 		assertThat(cellsOf(rowOf(body, "合計")).get(5)).isEqualTo("—");
 	}
 
@@ -283,7 +285,7 @@ class ComparisonForecastGapTest {
 
 		String row = rowOf(page("/comparison"), "食費");
 
-		assertThat(cellsOf(row).get(5)).isEqualTo("91,000/91,000");
+		assertThat(cellsOf(row).get(5)).isEqualTo("91,000");
 		assertThat(cellHtml(row, 6)).contains("<span>0</span>").doesNotContain("gap-over", "超える見込み");
 	}
 
@@ -311,7 +313,7 @@ class ComparisonForecastGapTest {
 
 		assertThat(cells).hasSize(7);
 		assertThat(cells.get(1)).as("合計の状況：予算内のチップ").isEqualTo("予算内");
-		assertThat(cells.subList(2, 7)).containsExactly("50,000", "39,900", "10,100", "50,500/50,000", "超える見込み-500");
+		assertThat(cells.subList(2, 7)).containsExactly("50,000", "39,900", "10,100", "50,500", "超える見込み-500");
 		assertThat(cellHtml(row, 6)).contains("gap-cell gap-over");
 	}
 
