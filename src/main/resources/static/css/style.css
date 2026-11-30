@@ -2056,7 +2056,7 @@ main.list-wide {
 }
 
 /* 予算設定の表の見た目（設計書 2.3、issue 019。ブラウザで見て決めた）。数字の列は見出しも右寄せ。
-   参考の列（直前の季節の予算・実績・根拠）は灰色で少し小さく、予算額の列は太くして目立たせる。合計の行は大きく、上の線を太く */
+   参考の列（直前の季節の予算・実績・案のもと）は灰色で少し小さく、予算額の列は太くして目立たせる。合計の行は大きく、上の線を太く */
 .budget-table th.num {
     text-align: right;
 }
@@ -2074,7 +2074,7 @@ main.list-wide {
     font-size: var(--hb-font-size-body);
 }
 
-/* 根拠の列：右寄せ（クラス num）。中身に合わせて狭くし（幅 1%、セルは折り返さない）、実績の列のすぐ右に寄せる（issue 020。それまでは、列が均等に広がって、実績との間が空いていた）。
+/* 案のもとの列：右寄せ（クラス num）。中身に合わせて狭くし（幅 1%、セルは折り返さない）、実績の列のすぐ右に寄せる（issue 020。それまでは、列が均等に広がって、実績との間が空いていた）。
    左の実績の列の数字とくっつかないよう、左の余白は 1rem 残す */
 .budget-table .budget-basis {
     padding-left: 1rem;
@@ -2099,13 +2099,6 @@ main.list-wide {
     color: var(--hb-teal-text);
 }
 
-/* 案のもとにした数字の目印（issue 020、issue 024）：薄いターコイズの背景（#E1F3F2）と太字。下線はやめた。文字の色は本文のまま（#24302F。背景との比 11.89 対 1）。
-   どの数字かは、Service が決めた案のルール①〜④（AutoBudgetView.Row.source）。根拠のセルは、中の文字（span）につける */
-.budget-table .auto-source {
-    background-color: var(--hb-teal-pale);
-    font-weight: 700;
-}
-
 /* 右の 2 列（前の季節の実績・前の季節の予算）は、同じ幅（18%）。「5,600 / ペース 約 7,100」（ペースは同じ行の右に小さく）が 1 行に収まるよう、折り返さない（issue 020） */
 .budget-table th.budget-prev {
     width: 18%;
@@ -2114,11 +2107,6 @@ main.list-wide {
 .budget-table td.budget-prev {
     width: 18%;
     white-space: nowrap;
-}
-
-.budget-table td.auto-source-cell > span {
-    background-color: var(--hb-teal-pale);
-    font-weight: 700;
 }
 
 .budget-table td.budget-amount input[type="text"] {

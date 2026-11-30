@@ -136,25 +136,25 @@ public class AutoBudgetService {
 	private AutoBudgetView.Row row(BudgetEditView.Row currentRow, Long previousBudget, long previousActual,
 			Long paceAmount, BudgetProposal.Result result, OptionalLong twiceMedian, List<Integer> years,
 			boolean yearsConsecutive, boolean previousContainsToday, Optional<SpendingPace.Pace> pace) {
-		// ルールごとに、根拠の種類・根拠の額・目印を付ける数字・使った年を決める。
+		// ルールごとに、案のもとの種類・額・使った年を決める。
 		// switch 式なので、ルール（BudgetProposal.Rule）を足したら、ここを直すまでコンパイルが通らない
 		Basis basis = switch (result.rule()) {
 		case MEDIAN -> new Basis(
 				years.size() >= 3 ? BasisKind.MEDIAN : (years.size() == 2 ? BasisKind.AVERAGE : BasisKind.SINGLE_YEAR),
-				MedianAmount.display(twiceMedian.getAsLong()), AutoBudgetView.Source.BASIS, years);
+				MedianAmount.display(twiceMedian.getAsLong()), years);
 		case PACE -> previousContainsToday
-				? new Basis(BasisKind.PACE, pace.get().displayAmount(), AutoBudgetView.Source.PACE_NOTE, List.of())
-				: new Basis(BasisKind.ACTUAL, previousActual, AutoBudgetView.Source.PREVIOUS_ACTUAL, List.of());
-		case PREVIOUS_BUDGET -> new Basis(BasisKind.BUDGET, previousBudget, AutoBudgetView.Source.PREVIOUS_BUDGET, List.of());
-		case KEEP_CURRENT -> new Basis(BasisKind.NONE, currentRow.amount(), AutoBudgetView.Source.NONE, List.of());
+				? new Basis(BasisKind.PACE, pace.get().displayAmount(), List.of())
+				: new Basis(BasisKind.ACTUAL, previousActual, List.of());
+		case PREVIOUS_BUDGET -> new Basis(BasisKind.BUDGET, previousBudget, List.of());
+		case KEEP_CURRENT -> new Basis(BasisKind.NONE, currentRow.amount(), List.of());
 		};
 		return new AutoBudgetView.Row(currentRow.categoryId(), currentRow.categoryName(), previousBudget,
 				previousActual, paceAmount, result.rule(), basis.kind(), basis.years(),
-				result.rule() != BudgetProposal.Rule.MEDIAN || yearsConsecutive, basis.amount(), result.amount(), basis.source());
+				result.rule() != BudgetProposal.Rule.MEDIAN || yearsConsecutive, basis.amount(), result.amount());
 	}
 
-	/** 案の根拠（row の中だけで使う）：根拠の種類、根拠の額、目印を付ける数字、もとの額に使った年（ルール①のときだけ。ほかは空） */
-	private record Basis(BasisKind kind, long amount, AutoBudgetView.Source source, List<Integer> years) {
+	/** 案のもと（row の中だけで使う）：種類、額、もとの額に使った年（ルール①のときだけ。ほかは空） */
+	private record Basis(BasisKind kind, long amount, List<Integer> years) {
 	}
 
 	/** 直前の季節の、自分の予算を、科目IDをキーにして返す（保存されている行だけ。0 円も入る）。 */

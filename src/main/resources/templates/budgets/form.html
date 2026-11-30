@@ -82,7 +82,7 @@
          「未保存」のチップ（以前は「（この季節は未設定）」の印。issue 019 で変えた）は、その季節の予算が保存されていない行に出す（Q26）。保存すると、全科目の行が作られ、印が消える。
          エラーのとき（表示し直し）は、全行の入力値が残り、エラーのある行の横にメッセージが出る（6.9）。
          科目名は th:text で出す。th:utext は使わない（7.5）。保存していない入力は、前・次の季節のリンクで移動すると、確認なしで捨てられる（Q27 の d）。
-         案を入れたあとだけ、表は5列（科目／案の根拠／予算額／直前の季節の実績／直前の季節の予算。issue 020 で、決める列を科目のすぐ右に置く並びに変えた。合計の行も同じ並び）。ふだんは2列 */-->
+         案を入れたあとだけ、表は5列（科目／案のもと／予算額／直前の季節の実績／直前の季節の予算。issue 020 で、決める列を科目のすぐ右に置く並びに変えた。合計の行も同じ並び）。ふだんは2列 */-->
     <form id="budget-form" th:unless="${#lists.isEmpty(budgetView.rows)}"
           th:action="@{/budgets(year=${budgetView.period.year}, season=${budgetView.period.season.urlName})}"
           th:object="${budgetForm}" method="post" novalidate
@@ -93,7 +93,7 @@
             <thead>
             <tr>
                 <th>科目</th>
-                <th class="num budget-basis" th:if="${auto != null}" th:text="#{budget.auto.head.basis(${seasonName})}">根拠（過去 3 年の冬の中央値）</th>
+                <th class="num budget-basis" th:if="${auto != null}" th:text="#{budget.auto.head.basis}">案のもと</th>
                 <th class="num budget-amount">予算額（円）</th>
                 <th class="num budget-prev" th:if="${auto != null}"
                     th:text="${auto.previousSeason != null} ? (#{budget.auto.head.actual(#{|season.${auto.previousSeason.season.urlName}|})} + ${untilToday}) : #{budget.auto.head.actual.none}">秋の実績（11/11 まで）</th>
@@ -107,15 +107,15 @@
                     <span th:text="${row.categoryName}">食費</span>
                     <span class="unset-mark" th:if="${row.unset}" th:text="#{budget.unsaved}">未保存</span>
                 </td>
-                <td class="num budget-basis" th:if="${arow != null}" th:classappend="${arow.source.name() == 'BASIS'} ? 'auto-source-cell'" th:switch="${arow.basisKind.name()}"
+                <td class="num budget-basis" th:if="${arow != null}" th:switch="${arow.basisKind.name()}"
                     th:with="amountText=${#numbers.formatInteger(arow.baseAmount, 1, 'COMMA')}">
-                    <span th:case="'MEDIAN'" th:text="#{budget.auto.basis.median(${amountText})}">中央値 90,000 円（3 年）</span>
+                    <span th:case="'MEDIAN'" th:text="#{budget.auto.basis.median(${seasonName}, ${amountText})}">冬の中央値 90,000</span>
                     <span th:case="'AVERAGE'"
-                          th:text="${arow.yearsConsecutive} ? #{budget.auto.basis.average(${amountText})} : #{budget.auto.basis.average.gap(${amountText}, ${'' + arow.years[0]}, ${'' + arow.years[1]})}">平均 21,500 円（2 年）</span>
+                          th:text="${arow.yearsConsecutive} ? #{budget.auto.basis.average(${seasonName}, ${amountText})} : #{budget.auto.basis.average.gap(${seasonName}, ${amountText}, ${'' + arow.years[0]}, ${'' + arow.years[1]})}">冬の平均 21,500（2 年）</span>
                     <span th:case="'SINGLE_YEAR'"
-                          th:text="${arow.years[0] == budgetView.period.year - 1} ? #{budget.auto.basis.single.last(${amountText})} : #{budget.auto.basis.single(${'' + arow.years[0]}, ${amountText})}">去年 22,050 円</span>
+                          th:text="${arow.years[0] == budgetView.period.year - 1} ? #{budget.auto.basis.single.last(${seasonName}, ${amountText})} : #{budget.auto.basis.single(${'' + arow.years[0]}, ${seasonName}, ${amountText})}">去年の冬 22,050</span>
                     <span th:case="'PACE'"
-                          th:text="#{budget.auto.basis.pace(#{|season.${auto.previousSeason.season.urlName}|}, ${amountText})}">秋のペース 4,600 円</span>
+                          th:text="#{budget.auto.basis.pace(#{|season.${auto.previousSeason.season.urlName}|}, ${amountText})}">秋の日割り換算 4,600</span>
                     <span th:case="'ACTUAL'"
                           th:text="#{budget.auto.basis.actual(#{|season.${auto.previousSeason.season.urlName}|}, ${amountText})}">夏の実績 15,200 円</span>
                     <span th:case="'BUDGET'"
@@ -129,10 +129,10 @@
                          th:text="${message}">エラー</div>
                 </td>
                 <td class="num budget-prev" th:if="${arow != null}">
-                    <span th:classappend="${arow.source.name() == 'PREVIOUS_ACTUAL'} ? 'auto-source'" th:text="${#numbers.formatInteger(arow.previousActual, 1, 'COMMA')}">49,200</span><small class="auto-budget-note" th:if="${arow.paceAmount != null}"> / <span th:classappend="${arow.source.name() == 'PACE_NOTE'} ? 'auto-source'" th:text="#{budget.auto.pace(${#numbers.formatInteger(arow.paceAmount, 1, 'COMMA')})}">ペース 約 62,200</span></small>
+                    <span th:text="${#numbers.formatInteger(arow.previousActual, 1, 'COMMA')}">49,200</span><small class="auto-budget-note" th:if="${arow.paceAmount != null}"> / <span th:text="#{budget.auto.pace(${#numbers.formatInteger(arow.paceAmount, 1, 'COMMA')})}">ペース 約 62,200</span></small>
                 </td>
                 <td class="num budget-prev" th:if="${arow != null}">
-                    <span th:if="${arow.previousBudget != null}" th:classappend="${arow.source.name() == 'PREVIOUS_BUDGET'} ? 'auto-source'" th:text="${#numbers.formatInteger(arow.previousBudget, 1, 'COMMA')}">95,000</span>
+                    <span th:if="${arow.previousBudget != null}" th:text="${#numbers.formatInteger(arow.previousBudget, 1, 'COMMA')}">95,000</span>
                     <span class="budget-dash" th:unless="${arow.previousBudget != null}">—</span>
                 </td>
             </tr>
@@ -160,8 +160,6 @@
             </tfoot>
         </table>
         </div>
-        <!--/* 案のもとにした数字の印（issue 020）：「自動予算」を押したあとで、材料があるときだけ。どの数字に引くかは、Service が決めた arow.source（案のルール①〜④）。ここでは計算しない */-->
-        <p class="legend" th:if="${auto != null and !auto.noMaterial}" th:text="#{budget.auto.source.legend}">薄いターコイズの背景：案のもとにした数字</p>
     </form>
 </main>
 <script defer th:src="@{/js/budget-total.js}"></script>

@@ -48,7 +48,7 @@ import jakarta.persistence.EntityManager;
 
 /**
  * 予算設定画面の「自動予算」（GET /budgets の auto。要件定義書 4.3、設計書 2.2・2.3・5.14・7.8、issue 019）の
- * 画面のテスト。<b>文そのもの</b>（最初に出す 3 行、案の根拠、ボタンの横の一言）は、ここで確かめる。
+ * 画面のテスト。<b>文そのもの</b>（最初に出す 3 行、案のもと、ボタンの横の一言）は、ここで確かめる。
  * <p>
  * 「今日」は、日本時間の 2026-11-11 に固定した Clock（設計書 5.14 の「計算の合った例」と同じ日）。
  * 画面は 2026 年 冬（/budgets?year=2026&season=winter）。直前の季節は 2026 年 秋（今日を含む。D＝91、n＝72）。
@@ -410,7 +410,7 @@ class BudgetAutoControllerTest {
 		assertThat(text).doesNotContain("自動予算は");
 		assertThat(text).doesNotContain("直前の季節（");
 		assertThat(text).doesNotContain("1. これで OK");
-		assertThat(text).doesNotContain("案の根拠");
+		assertThat(text).doesNotContain("案のもと");
 		assertThat(amountInputOf(body, "食費")).isEqualTo("0");
 		assertThat(amountInputOf(body, "娯楽")).isEqualTo("5000");
 		assertThat(rowOf(body, "食費").get(0)).contains("未保存");
@@ -657,7 +657,7 @@ class BudgetAutoControllerTest {
 	}
 
 	// ================================================================
-	// 5 列の表、案が入った入力欄、案の根拠のセル、合計の行（設計書 2.3、5.14）
+	// 5 列の表、案が入った入力欄、案のもとのセル、合計の行（設計書 2.3、5.14）
 	// ================================================================
 
 	/** 案を入れたあと：見出しは 5 列 */
@@ -671,12 +671,12 @@ class BudgetAutoControllerTest {
 		assertThat(header.get(0)).isEqualTo("科目");
 		assertThat(header.get(4)).isEqualTo("秋の予算");
 		assertThat(header.get(3)).isEqualTo("秋の実績（11/11 まで）");   // 今日を含む季節だけ、日付を見出しに 1 回
-		assertThat(header.get(1)).isEqualTo("根拠（過去 3 年の冬の中央値）");
+		assertThat(header.get(1)).isEqualTo("案のもと");
 		assertThat(header.get(2)).isEqualTo("予算額（円）");
 	}
 
 	/**
-	 * issue 020：列の並びは「科目／根拠／予算額／前の季節の実績／前の季節の予算」。決める列（根拠・予算額）を科目のすぐ右に、参考の列を右に置く。
+	 * issue 020：列の並びは「科目／案のもと／予算額／前の季節の実績／前の季節の予算」。決める列（案のもと・予算額）を科目のすぐ右に、参考の列を右に置く。
 	 * 合計の行も同じ並び（合計／空／予算額の合計／実績の合計／予算の合計）。ふだんの画面（2 列）は、今のまま
 	 */
 	@Test
@@ -684,41 +684,29 @@ class BudgetAutoControllerTest {
 		designExample();
 
 		String body = winter("1");
-		assertThat(headerCells(body)).containsExactly("科目", "根拠（過去 3 年の冬の中央値）", "予算額（円）", "秋の実績（11/11 まで）", "秋の予算");
+		assertThat(headerCells(body)).containsExactly("科目", "案のもと", "予算額（円）", "秋の実績（11/11 まで）", "秋の予算");
 		List<String> food = rowOf(body, "食費");
-		assertThat(food.get(1)).as("根拠は、科目のすぐ右").isEqualTo("90,000");
+		assertThat(food.get(1)).as("案のもとは、科目のすぐ右").isEqualTo("冬の中央値 90,000");
 		assertThat(food.get(2)).as("予算額の列は、入力欄だけ（文字はない）").isEmpty();
 		List<String> total = rowOf(body, "合計");
-		assertThat(total.get(1)).as("根拠の列の合計は空").isEmpty();
+		assertThat(total.get(1)).as("案のもとの列の合計は空").isEmpty();
 		assertThat(total.get(2)).as("予算額の合計").contains("186,000");
 		assertThat(total.get(3)).as("実績の合計").startsWith("80,400");
 		assertThat(total.get(4)).as("予算の合計").isEqualTo("173,000");
 		assertThat(headerCells(winter(null))).as("ふだんの画面は 2 列のまま").containsExactly("科目", "予算額（円）");
 	}
 
-	// ---- issue 020、024：案のもとにした数字に、薄いターコイズの背景と太字の目印（auto-source。issue 024 で、下線から変えた）。どの数字かは Service が決める ----
+	// ---- issue 040 の段階 2：案のもとは、「案のもと」のセルの言葉と数字で示す。背景の印と、表の下の凡例は置かない ----
 
-	/** ① 中央値の行：根拠の列の数字だけ（印は 1 か所） */
+	/** 背景の印（auto-source）と凡例は、押す前も、1〜3 のどれでも出ない */
 	@Test
-	void ruleOneUnderlinesTheBasisCell() throws Exception {
+	void noSourceMarkAndNoLegend() throws Exception {
 		designExample();
 
-		String row = rowHtml(winter("1"), "食費");
-
-		assertThat(countOf(row, "auto-source")).isEqualTo(1);
-		assertThat(row).containsPattern("(?s)<td class=\"num budget-basis auto-source-cell\"[^>]*>");
-	}
-
-	/** ② 前の季節のペースの行：前の季節の実績の下の「ペース 約 …」 */
-	@Test
-	void ruleTwoUnderlinesThePaceNote() throws Exception {
-		designExample();
-
-		String row = rowHtml(winter("1"), "医療費");
-
-		assertThat(countOf(row, "auto-source")).isEqualTo(1);
-		assertThat(row).as("目印は、「ペース 約 …」の文字だけ（同じ行の右になっても、今までどおり引く。「/」には引かない）")
-				.contains("<small class=\"auto-budget-note\"> / <span class=\"auto-source\">ペース 約 4,600</span></small>");
+		for (String auto : new String[] { null, "1", "2", "3" }) {
+			assertThat(winter(auto)).as("auto=" + auto).contains("budget-table")
+					.doesNotContain("auto-source", "薄いターコイズの背景", "class=\"legend\"");
+		}
 	}
 
 	/** issue 020：「ペース 約 …」は、実績の下の 2 行目ではなく、同じ行の右に小さく（「5,600 / ペース 約 7,100」。予実比較の見込みの「7,900 / 25,000」と同じ書き方）。合計の行も同じ形 */
@@ -731,7 +719,7 @@ class BudgetAutoControllerTest {
 		assertThat(rowOf(body, "医療費").get(3)).isEqualTo("3,600 / ペース 約 4,600");
 		assertThat(rowOf(body, "食費").get(3)).startsWith("49,200 / ペース 約");
 		assertThat(rowOf(body, "合計").get(3)).isEqualTo("80,400 / ペース 約 101,700");
-		assertThat(rowHtml(body, "医療費")).contains("<span>3,600</span><small class=\"auto-budget-note\"> / <span class=\"auto-source\">");
+		assertThat(rowHtml(body, "医療費")).contains("<span>3,600</span><small class=\"auto-budget-note\"> / <span>ペース 約 4,600</span></small>");
 		assertThat(rowHtml(body, "合計")).contains("<small class=\"auto-budget-note\"> / <span>ペース 約 101,700</span></small>");
 		assertThat(budgetTable(body)).as("2 行目にしない（行を高くする d-block は、使わない）").doesNotContain("d-block");
 	}
@@ -754,66 +742,6 @@ class BudgetAutoControllerTest {
 		assertThat(countOf(rowHtml(body, "合計"), "budget-prev")).isEqualTo(2);
 	}
 
-	/** ② 前の季節が終わっているとき：前の季節の実績の数字 */
-	@Test
-	void ruleTwoOfAFinishedSeasonUnderlinesThePreviousActual() throws Exception {
-		Category food = category("食費");
-		spend(food, p(2026, Season.SUMMER), 15_200);
-		flush();
-
-		String row = rowHtml(page("2026", "autumn", "1"), "食費");
-
-		assertThat(countOf(row, "auto-source")).isEqualTo(1);
-		assertThat(row).contains("<span class=\"auto-source\">15,200</span>");
-	}
-
-	/** ③ 前の季節の予算の行：前の季節の予算の列の数字 */
-	@Test
-	void ruleThreeUnderlinesThePreviousBudget() throws Exception {
-		designExample();
-
-		String row = rowHtml(winter("1"), "日用品");
-
-		assertThat(countOf(row, "auto-source")).isEqualTo(1);
-		assertThat(row).contains("<span class=\"auto-source\">8,000</span>");
-	}
-
-	/** ④ 材料なしの行：引かない */
-	@Test
-	void ruleFourHasNoUnderline() throws Exception {
-		designExample();
-
-		assertThat(rowHtml(winter("1"), "娯楽")).doesNotContain("auto-source");
-	}
-
-	/** 合計の行には引かない。「自動予算」を押す前は、どこにも引かず、注記も出さない */
-	@Test
-	void noUnderlineBeforeTheButtonAndNotOnTheTotalRow() throws Exception {
-		designExample();
-
-		assertThat(rowHtml(winter("1"), "合計")).doesNotContain("auto-source");
-		String plain = winter(null);
-		assertThat(plain).doesNotContain("auto-source").doesNotContain("薄いターコイズの背景");
-	}
-
-	/** 表の下の注記：自動予算を押したあと（材料があるとき）だけ */
-	@Test
-	void theLegendExplainsTheMarkOnlyWhenThereIsAnythingUnderlined() throws Exception {
-		designExample();
-
-		assertThat(winter("1")).contains("薄いターコイズの背景：案のもとにした数字").doesNotContain("下線");
-	}
-
-	@Test
-	void noLegendAndNoMarkWhenThereIsNoMaterial() throws Exception {
-		category("食費");
-		flush();
-
-		String body = winter("1");
-
-		assertThat(body).doesNotContain("薄いターコイズの背景").doesNotContain("auto-source");
-	}
-
 	/** 科目の行は、すべて 5 つのセル（合計の行も）。科目の登録順 */
 	@Test
 	void everyRowHasFiveCellsInRegistrationOrder() throws Exception {
@@ -827,17 +755,17 @@ class BudgetAutoControllerTest {
 				.containsExactly("食費", "交通費", "雑費", "医療費", "日用品", "娯楽", "合計");
 	}
 
-	/** 案の入力欄・直前の季節の予算と実績・根拠のセル（設計書 5.14 の例。割合 100%） */
+	/** 案の入力欄・直前の季節の予算と実績・案のもとのセル（設計書 5.14 の例。割合 100%） */
 	@Test
 	void rowsOfTheDesignExampleAtOneHundredPercent() throws Exception {
 		designExample();
 
 		String body = winter("1");
 
-		assertRow(body, "食費", "95,000", "49,200", "ペース 約 62,200", "90,000", "99000");
-		assertRow(body, "交通費", "40,000", "5,600", "ペース 約 7,100", "38,000", "42000");
-		assertRow(body, "雑費", "30,000", "22,000", "ペース 約 27,900", "24,000", "27000");
-		assertRow(body, "医療費", "—", "3,600", "ペース 約 4,600", "秋のペース 4,600", "5000");
+		assertRow(body, "食費", "95,000", "49,200", "ペース 約 62,200", "冬の中央値 90,000", "99000");
+		assertRow(body, "交通費", "40,000", "5,600", "ペース 約 7,100", "冬の中央値 38,000", "42000");
+		assertRow(body, "雑費", "30,000", "22,000", "ペース 約 27,900", "冬の中央値 24,000", "27000");
+		assertRow(body, "医療費", "—", "3,600", "ペース 約 4,600", "秋の日割り換算 4,600", "5000");
 		assertRow(body, "日用品", "8,000", "0", null, "秋の予算 8,000", "8000");
 		assertRow(body, "娯楽", "—", "0", null, "材料なし", "5000");
 	}
@@ -852,7 +780,7 @@ class BudgetAutoControllerTest {
 			assertThat(cells.get(3)).as(name + " 直前の実績").startsWith(actual).endsWith(pace);
 		}
 		assertThat(cells.get(3)).as(name + " 日付は各行に出さない（見出しに 1 回だけ）").doesNotContain("11/11").doesNotContain("まで");
-		assertThat(cells.get(1)).as(name + " 根拠").isEqualTo(basis);
+		assertThat(cells.get(1)).as(name + " 案のもと").isEqualTo(basis);
 		assertThat(amountInputOf(body, name)).as(name + " 入力欄").isEqualTo(input);
 	}
 
@@ -879,7 +807,7 @@ class BudgetAutoControllerTest {
 		assertThat(total.get(2)).contains("186,000");
 	}
 
-	/** 直前の季節が終わっているとき：「まで」も「このペースなら」も付けない。根拠は「実績」。予算が 1 つもなければ合計は「未設定」 */
+	/** 直前の季節が終わっているとき：「まで」も「このペースなら」も付けない。案のもとは「実績」。予算が 1 つもなければ合計は「未設定」 */
 	@Test
 	void finishedPreviousSeasonShowsOnlyTheActual() throws Exception {
 		Category food = category("食費");
@@ -906,7 +834,17 @@ class BudgetAutoControllerTest {
 		spend(food, p(2025, Season.WINTER), 23_000);
 		flush();
 
-		assertThat(rowOf(winter("1"), "食費").get(1)).isEqualTo("平均 21,500（2 年）");
+		assertThat(rowOf(winter("1"), "食費").get(1)).isEqualTo("冬の平均 21,500（2 年）");
+	}
+
+	/** 1 つで、その年が 1 年前でないときは「2023 年の冬」 */
+	@Test
+	void basisWordingForOneOlderYear() throws Exception {
+		Category food = category("食費");
+		spend(food, p(2023, Season.WINTER), 22_050);
+		flush();
+
+		assertThat(rowOf(winter("1"), "食費").get(1)).isEqualTo("2023 年の冬 22,050");
 	}
 
 	/** 1 つなら「去年の冬」〔その年が 1 年前〕。年が飛ぶときは「2023・2025 年の冬の平均」 */
@@ -915,11 +853,11 @@ class BudgetAutoControllerTest {
 		Category food = category("食費");
 		spend(food, p(2025, Season.WINTER), 22_050);
 		flush();
-		assertThat(rowOf(winter("1"), "食費").get(1)).isEqualTo("去年 22,050");
+		assertThat(rowOf(winter("1"), "食費").get(1)).isEqualTo("去年の冬 22,050");
 
 		spend(food, p(2023, Season.WINTER), 20_000);
 		flush();
-		assertThat(rowOf(winter("1"), "食費").get(1)).isEqualTo("平均 21,025（2023・2025 年）");
+		assertThat(rowOf(winter("1"), "食費").get(1)).isEqualTo("冬の平均 21,025（2023・2025 年）");
 	}
 
 	// ================================================================
@@ -1239,7 +1177,7 @@ class BudgetAutoControllerTest {
 		throw new AssertionError("行がない：" + label);
 	}
 
-	/** 数字の列（直前の季節の予算・実績、予算額）は、見出しも右寄せ（num）。科目と根拠の列は右寄せにしない */
+	/** 数字の列（直前の季節の予算・実績、予算額）は、見出しも右寄せ（num）。科目の列は右寄せにしない */
 	@Test
 	void numberColumnHeadersAreRightAligned() throws Exception {
 		designExample();
@@ -1249,7 +1187,7 @@ class BudgetAutoControllerTest {
 		assertThat(auto.get(0)).doesNotContain("num");
 		assertThat(auto.get(1)).contains("num");
 		assertThat(auto.get(2)).contains("num");
-		assertThat(auto.get(3)).as("根拠の列も、見出しを右寄せ").contains("num");
+		assertThat(auto.get(3)).as("実績の列も、見出しを右寄せ").contains("num");
 		assertThat(auto.get(4)).contains("num");
 
 		List<String> plain = thTags(winter(null));
@@ -1258,7 +1196,7 @@ class BudgetAutoControllerTest {
 		assertThat(plain.get(1)).as("ふだんの画面の予算額も").contains("num");
 	}
 
-	/** 根拠の列（科目の右の 2 番目。issue 020 で並びを変えた）：見出しもセルも右寄せ（num）で、幅を狭くする印（budget-basis）。他の列には付けない */
+	/** 案のもとの列（科目の右の 2 番目。issue 020 で並びを変えた）：見出しもセルも右寄せ（num）で、幅を狭くする印（budget-basis）。他の列には付けない */
 	@Test
 	void basisColumnIsRightAlignedWithRoomOnTheLeft() throws Exception {
 		designExample();
@@ -1275,7 +1213,7 @@ class BudgetAutoControllerTest {
 	}
 
 	/**
-	 * 自作の CSS：根拠のセルの左の余白は 1rem（実績の列の数字とくっつかない最小限。issue 020 の見直しで、2.5rem から狭めた）。
+	 * 自作の CSS：案のもとのセルの左の余白は 1rem（実績の列の数字とくっつかない最小限。issue 020 の見直しで、2.5rem から狭めた）。
 	 * 値まで確かめる（余白が書いてあるだけでは、狭めても、広げても通ってしまう）。
 	 */
 	@Test
@@ -1286,21 +1224,21 @@ class BudgetAutoControllerTest {
 		assertThat(rules).doesNotContainPattern("padding-left:\\s*+(?!1rem\\s*;)");
 	}
 
-	/** 3 年分そろった中央値は数字だけ（「（3 年）」を付けない）。2 年・1 年・飛ぶ年・ペース・予算・材料なしは今までの言葉 */
+	/** 3 年分そろった中央値は「冬の中央値」（「（3 年）」は付けない）。日割り換算・予算・材料なしも、言葉で書く */
 	@Test
-	void medianOfThreeYearsIsJustTheNumber() throws Exception {
+	void medianOfThreeYearsSaysMedianAndEveryCellHasWords() throws Exception {
 		designExample();
 
 		String text = plain(winter("1"));
 
 		assertThat(text).doesNotContain("（3 年）");
-		assertThat(rowOf(winter("1"), "食費").get(1)).isEqualTo("90,000");
-		assertThat(rowOf(winter("1"), "医療費").get(1)).isEqualTo("秋のペース 4,600");
+		assertThat(rowOf(winter("1"), "食費").get(1)).isEqualTo("冬の中央値 90,000");
+		assertThat(rowOf(winter("1"), "医療費").get(1)).isEqualTo("秋の日割り換算 4,600");
 		assertThat(rowOf(winter("1"), "日用品").get(1)).isEqualTo("秋の予算 8,000");
 		assertThat(rowOf(winter("1"), "娯楽").get(1)).isEqualTo("材料なし");
 	}
 
-	/** issue 020：参考の列（根拠・前の季節の実績・予算）を灰色にする印（budget-ref）は、なくした（本文と同じ濃さで読める）。予算額の列だけ budget-amount（目立たせる） */
+	/** issue 020：参考の列（案のもと・前の季節の実績・予算）を灰色にする印（budget-ref）は、なくした（本文と同じ濃さで読める）。予算額の列だけ budget-amount（目立たせる） */
 	@Test
 	void noColumnIsMutedAndOnlyTheAmountColumnStandsOut() throws Exception {
 		designExample();
@@ -1353,14 +1291,17 @@ class BudgetAutoControllerTest {
 		assertThat(css).containsPattern("(?s)tfoot[^{]*\\{[^}]*border-top:\\s*[3-9]px");
 	}
 
-	/** 根拠の見出しは「根拠（過去 3 年の○の中央値）」。○は画面の季節（秋のとき「秋」） */
+	/** 見出しは、どの季節でも「案のもと」。①のセルの季節の名前は、画面の季節（秋のとき「秋」） */
 	@Test
-	void basisHeaderNamesTheScreenSeason() throws Exception {
+	void theBasisCellNamesTheScreenSeason() throws Exception {
 		Category food = category("食費");
-		spend(food, p(2026, Season.SUMMER), 15_200);
+		spend(food, p(2025, Season.AUTUMN), 15_200);
 		flush();
 
-		assertThat(headerCells(page("2026", "autumn", "1")).get(1)).isEqualTo("根拠（過去 3 年の秋の中央値）");
+		String body = page("2026", "autumn", "1");
+
+		assertThat(headerCells(body).get(1)).isEqualTo("案のもと");
+		assertThat(rowOf(body, "食費").get(1)).isEqualTo("去年の秋 15,200");
 	}
 
 	// ================================================================

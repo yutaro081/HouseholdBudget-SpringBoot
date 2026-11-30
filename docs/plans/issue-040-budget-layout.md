@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 040](../issues/040-予算画面の見直し.md)（予算額の列の位置、下の帯、案のもと、季節の移動、一言を外す、ペース）の手順書です。
 
-> **状態（2026年11月30日）**：◐ **作業中**。段階 1-2 まで行った〔段階 1-2 のブラウザの確認は、これから〕。テストの件数：始める前は 3,095 件。段階 1 のあとも 3,095 件。段階 1-2 で 3,096 件。
+> **状態（2026年11月30日）**：◐ **作業中**。段階 2 まで実装した〔段階 2 のブラウザの確認は、これから〕。テストの件数：始める前は 3,095 件。段階 1 のあとも 3,095 件。段階 1-2 で 3,096 件。段階 2 で 3,089 件。
 
 - ブランチ：`feature/issue-040-budget-layout`。秘密情報：パスワード・接続先の値は、どこにも書かない。
 - 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから、コードを直す〕。コミット・push・タグは本人。
@@ -317,6 +317,13 @@
   - テストを先に直した：`TableCardScreensTest` に `everyTableInATableCardHasNoBottomMargin` を足し、`theRowHoverColorIsSetOnceForEveryTableCard` の `.list-card table.list` の確かめを外した。コードの前に流した結果〔3 クラス 50 件〕：**1 件が失敗**〔足したテスト。`.table-card table` に下の余白の指定がない〕。外す 2 つの指定を確かめていたテストは、この 1 か所だけだった。
   - コード：`style.css` だけ。
   - 全体のテスト：`.\mvnw clean test` は **3,096 件・失敗 0**〔前 3,095 件。`TableCardScreensTest` の ＋1〕。ブラウザの確認は、まだ。
+- 2026年11月30日：**段階 2〔案のもと〕を行った**。
+  - 文書：設計書 2.3〔色の表の「案のもとにした数字の目印の背景」の行を消した。自動予算の表の項、見た目の項、セルの項〕、4.7〔`AutoBudgetView` の説明の言葉〕、5.14〔材料なしの行、セルの文〕。`docs/features.md` の自動予算の項〔列の並びと、背景の印の文〕。**features は、手順書では段階 7 だが、本人の指定でこの段階で、案のもとに関わる文だけ直した**。② の「ペース」の言い方〔features、設計書 5.14 の式の説明〕は、段階 3 で直す。
+  - 「日割り換算」の言い方は、この段階で入れた〔2.6 のとおり〕。`Source` も、この段階で消した〔3.2 のとおり〕。`paceAmount`・`previousPaceTotal` は段階 3。
+  - テストを先に直した：`BudgetAutoControllerTest`〔見出しとセルの文を新しい形に。背景の印のテスト 8 件を `noSourceMarkAndNoLegend` 1 件にまとめた。`basisWordingForOneOlderYear`〔「2023 年の冬」〕を足した。`medianOfThreeYearsIsJustTheNumber` は `medianOfThreeYearsSaysMedianAndEveryCellHasWords` に、`basisHeaderNamesTheScreenSeason` は `theBasisCellNamesTheScreenSeason` に書きかえた〕。`BudgetTableStyleSheetTest` の背景のテスト 1 件を消した。`AutoBudgetServiceTest` の `source` の 2 件は、**消さずに、`basisKind` を確かめる形に書きかえた**〔ルールの確かめを減らさないため。3.2 の「消す」とは違う〕。
+  - コードの前に流した結果〔3 クラス 198 件〕：**10 件が失敗**〔どれも `BudgetAutoControllerTest` の画面の確かめ。コンパイルは通った〕。
+  - コード：`messages.properties`〔見出しとセルのキー。`budget.auto.source.legend` を消した〕、`budgets/form.html`、`AutoBudgetView`、`AutoBudgetService`、`style.css`〔`.auto-source` の 2 つの規則を消し、コメントの「根拠」を直した〕。案の計算と、検索の絞り方は変えていない。
+  - 全体のテスト：`.\mvnw clean test` は **3,089 件・失敗 0**〔前 3,096 件。`BudgetAutoControllerTest` 144 → 138 の −6、`BudgetTableStyleSheetTest` 14 → 13 の −1。`AutoBudgetServiceTest` は 47 件で同じ〕。ブラウザの確認は、まだ。
 
 ## 8. 後回し
 

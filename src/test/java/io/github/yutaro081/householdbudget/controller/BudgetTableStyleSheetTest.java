@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 予算設定の表の CSS（style.css）のテスト（設計書 2.3「予算設定」、issue 020 の見直し）。
- * 根拠の列を狭くして実績の列のすぐ右に寄せる。予算額の列を目立たせる（入力欄の文字を大きく、見出しを濃いターコイズに）。
+ * 案のもとの列を狭くして実績の列のすぐ右に寄せる。予算額の列を目立たせる（入力欄の文字を大きく、見出しを濃いターコイズに）。
  * 見た目そのもの（間が空いて見えないか）は、ここでは確かめられない。ブラウザで確かめる。
  */
 class BudgetTableStyleSheetTest {
@@ -28,7 +28,7 @@ class BudgetTableStyleSheetTest {
 		return m.group(1);
 	}
 
-	/** 根拠の列は中身に合わせて狭くする（幅 1%。セルは折り返さない）。ほかの列は、残りを分ける */
+	/** 案のもとの列は中身に合わせて狭くする（幅 1%。セルは折り返さない）。ほかの列は、残りを分ける */
 	@Test
 	void theBasisColumnShrinksToItsContentSoItStaysRightNextToTheActualColumn() throws Exception {
 		String css = css();
@@ -64,20 +64,6 @@ class BudgetTableStyleSheetTest {
 		String note = rule(css(), ".auto-budget-note");
 
 		assertThat(note).contains("color: var(--hb-text-sub)", "font-size: var(--hb-font-size-small)");
-	}
-
-	/** 案のもとにした数字の目印（issue 024 の段階 11）：下線をやめ、薄いターコイズの背景（#E1F3F2）と太字。文字は本文の色のまま */
-	@Test
-	void theSourceOfTheProposalHasAPaleTealBackgroundAndIsBold() throws Exception {
-		String css = css();
-
-		for (String selector : new String[] { ".budget-table .auto-source", ".budget-table td.auto-source-cell > span" }) {
-			String rule = rule(css, selector);
-			assertThat(rule).as(selector).contains("background-color: var(--hb-teal-pale)", "font-weight: 700");
-			assertThat(rule).as(selector + "：下線をやめた").doesNotContain("border-bottom", "underline");
-			assertThat(rule).as(selector + "：文字の色は変えない（本文の色）").doesNotContainPattern("(?<![-a-z])color:");
-		}
-		assertThat(css).contains("--hb-teal-pale: #E1F3F2");
 	}
 
 	/** 自動予算のカード：白い地、左に 4px のターコイズの線（複写のお知らせ alert-info と同じ形）、角丸 16px、影なし。基本のターコイズは線にだけ使う */

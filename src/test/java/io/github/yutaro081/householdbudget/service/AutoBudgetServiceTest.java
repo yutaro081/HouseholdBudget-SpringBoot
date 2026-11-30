@@ -39,7 +39,7 @@ import jakarta.persistence.EntityManager;
  * 各テストはトランザクションで包まれ、終わると取り消される（行は残らない）。
  * テストのパスワードのハッシュは、ダミーの値（実在するアカウントのものではない）。
  * <p>
- * 確かめること：「記録のある年」の数え方、根拠の年の並び、最初に出す文の元になる値（傾向の 5 通りほか）、
+ * 確かめること：「記録のある年」の数え方、案のもとの年の並び、最初に出す文の元になる値（傾向の 5 通りほか）、
  * ルール①〜④が科目ごとに選ばれること、画面の季節にすでに保存した額を 0 円で上書きしないこと、
  * 他人のデータが入らないこと、保存されないこと、設計書 5.14 の「計算の合った例」。
  * 文そのもの（messages.properties の固定の文）は、画面のテスト（Controller）で確かめる。
@@ -707,12 +707,9 @@ class AutoBudgetServiceTest {
 		assertThat(row.amount()).isEqualTo(5_000L);
 	}
 
-	/**
-	 * 案のもとにした数字（issue 020）：どの数字に印（ターコイズの下線）を付けるかは、Service が、案のルール①〜④から決める（テンプレートでは計算しない）。
-	 * ①→根拠の列の数字、②（前の季節が今日を含む）→「ペース 約 …」、③→前の季節の予算の数字、④→なし
-	 */
+	/** 案のもとの種類（表のセルの書き分け）は、Service が、案のルール①〜④から決める（テンプレートでは計算しない） */
 	@Test
-	void theSourceOfTheProposalIsDecidedByTheServiceFromTheRule() {
+	void theBasisKindIsDecidedByTheServiceFromTheRule() {
 		Owner a = createOwner("autosvc40");
 		Category one = category(a, "食費");
 		Category two = category(a, "医療費");
@@ -726,18 +723,18 @@ class AutoBudgetServiceTest {
 		AutoBudgetView view = proposeOk(a, WINTER_2026, NOV_11_2026);
 
 		assertThat(rowOf(view, one).rule()).isEqualTo(Rule.MEDIAN);
-		assertThat(rowOf(view, one).source()).isEqualTo(AutoBudgetView.Source.BASIS);
+		assertThat(rowOf(view, one).basisKind()).isEqualTo(BasisKind.SINGLE_YEAR);
 		assertThat(rowOf(view, two).rule()).isEqualTo(Rule.PACE);
-		assertThat(rowOf(view, two).source()).isEqualTo(AutoBudgetView.Source.PACE_NOTE);
+		assertThat(rowOf(view, two).basisKind()).isEqualTo(BasisKind.PACE);
 		assertThat(rowOf(view, three).rule()).isEqualTo(Rule.PREVIOUS_BUDGET);
-		assertThat(rowOf(view, three).source()).isEqualTo(AutoBudgetView.Source.PREVIOUS_BUDGET);
+		assertThat(rowOf(view, three).basisKind()).isEqualTo(BasisKind.BUDGET);
 		assertThat(rowOf(view, four).rule()).isEqualTo(Rule.KEEP_CURRENT);
-		assertThat(rowOf(view, four).source()).isEqualTo(AutoBudgetView.Source.NONE);
+		assertThat(rowOf(view, four).basisKind()).isEqualTo(BasisKind.NONE);
 	}
 
-	/** ②で、直前の季節が終わっているとき：前の季節の実績の数字 */
+	/** ②で、直前の季節が終わっているとき：案のもとは、実績 */
 	@Test
-	void theSourceIsThePreviousActualWhenThePreviousSeasonIsFinished() {
+	void theBasisKindIsTheActualWhenThePreviousSeasonIsFinished() {
 		Owner a = createOwner("autosvc41");
 		Category food = category(a, "食費");
 		spendIn(a, food, AUTUMN_2026, 15_200);
@@ -745,7 +742,8 @@ class AutoBudgetServiceTest {
 		AutoBudgetView.Row row = rowOf(proposeOk(a, WINTER_2026, LocalDate.of(2026, 12, 5)), food);
 
 		assertThat(row.rule()).isEqualTo(Rule.PACE);
-		assertThat(row.source()).isEqualTo(AutoBudgetView.Source.PREVIOUS_ACTUAL);
+		assertThat(row.basisKind()).isEqualTo(BasisKind.ACTUAL);
+		assertThat(row.baseAmount()).isEqualTo(15_200L);
 	}
 
 	/** 実績 0 円で予算がある：③（予算 8,000 円） */
@@ -1073,7 +1071,7 @@ class AutoBudgetServiceTest {
 		assertThat(view.rows()).extracting(AutoBudgetView.Row::previousBudget)
 				.containsExactly(95_000L, 40_000L, 30_000L, null, 8_000L, null);
 
-		// 案の根拠
+		// 案のもと
 		AutoBudgetView.Row food = view.rows().get(0);
 		assertThat(food.basisKind()).isEqualTo(BasisKind.MEDIAN);
 		assertThat(food.years()).containsExactly(2023, 2024, 2025);
