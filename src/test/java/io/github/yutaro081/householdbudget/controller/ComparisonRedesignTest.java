@@ -444,14 +444,13 @@ class ComparisonRedesignTest {
 	}
 
 	@Test
-	void theTotalRowKeepsItsClassAndTheLegendNamesTheChips() throws Exception {
+	void theTotalRowKeepsItsClassAndOneNoteReplacesTheLegend() throws Exception {
 		fourCategories();
 
 		String body = page("/comparison");
 
 		assertThat(rowOf(body, "合計")).contains("total-row");
-		assertThat(body).contains("class=\"legend\"");
-		String legend = body.substring(body.indexOf("class=\"legend\""));
-		assertThat(legend).contains("予算超え", "使い残し", "予算内").doesNotContain("💮");
+		assertThat(body).doesNotContain("class=\"legend\"", "チップ：", "💮");
+		assertThat(body.substring(body.indexOf("</table>"))).contains("使い残し＝予算の 1/3 以下");
 	}
 }

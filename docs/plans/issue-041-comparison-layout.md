@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 041](../issues/041-予実比較の見直し.md)（見込みの列、凡例、実績のリンク、要約カードの文）の手順書です。
 
-> **状態（2026年11月30日）**：◐ **対応中**。段階 0〔文書〕、段階 1〔「/ 予算」を消す〕、段階 2〔チップに `title`〕を行った。`.\mvnw clean test` は **3,117 件**成功〔始める前は 3,113 件。段階 1 のあとも 3,113 件。段階 2 で 3,117 件〕。段階 2 のブラウザの確認は、まだ。
+> **状態（2026年11月30日）**：◐ **対応中**。段階 0〔文書〕、段階 1〔「/ 予算」を消す〕、段階 2〔チップに `title`〕、段階 3〔凡例を短い 1 行に〕を行った。`.\mvnw clean test` は **3,118 件**成功〔始める前は 3,113 件。段階 1 のあとも 3,113 件。段階 2 で 3,117 件。段階 3 で 3,118 件〕。段階 3 のブラウザの確認は、まだ。
 
 - ブランチ：`feature/issue-041-comparison-layout`。秘密情報：パスワード・接続先の値は、どこにも書かない。
 - 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから、コードを直す〕。コミット・push・タグは本人。
@@ -212,7 +212,7 @@
 | 番号 | 決まっていないこと | おすすめ | いつまでに |
 |---|---|---|---|
 | Q041-1 | 文を下に移したあとの、上の段の 3 列の幅〔1：1：2〕 | はじめはそのまま。ブラウザで見て決める | 段階 5 のあと |
-| Q041-2 | 表の下の 1 行の CSS のクラス名 | 今の `.legend` は「凡例」の意味なので、`comparison-note` に変える。見た目〔13px の灰色〕は同じ | 段階 3 の始め |
+| ~~Q041-2~~ | ~~表の下の 1 行の CSS のクラス名~~ | ☑ **決まった〔11月30日。段階 3 の直し〕：別の名前 `comparison-note` を付け、規則は共有する**〔`.top-note, .comparison-note` とセレクタを並べる。値は 1 か所。本人の指定〕 | — |
 | ~~Q041-3~~ | ~~要件定義書 4.4 の「表の下に文は出さない。」が、使い残しの 1 行と食い違って読める~~ | ☑ **決まった〔11月30日〕：「表の下に、見込みの文は出さない。」に直した**〔本人が承認〕 | — |
 
 ## 7. 記録
@@ -233,3 +233,16 @@
   - コードの前に流した結果〔8 クラス 273 件〕：**10 件が失敗**〔どれも予実比較の画面の確かめで、コンパイルは通った〕。紹介文とトップの確かめは、コードの前から通った〔変えない所の見張り〕。
   - コード：`fragments/chip.html`〔`status` に `withTitle` を足した〕、`comparison/index.html`〔2 か所を true、コメント〕、`fragments/auth-intro.html`〔3 か所を false、コメント〕、`messages.properties`〔`chip.over.title`・`chip.low.title`・`chip.within.title`〕。`statusWithAmount` と、凡例は変えていない。
   - 全体のテスト：`.\mvnw clean test` は **3,117 件・失敗 0**〔前 3,113 件。`ComparisonControllerTest` ＋2、`ComparisonForecastGapTest` ＋2〕。ブラウザの確認は、まだ。
+- 2026年11月30日：**段階 3〔凡例を短い 1 行に〕を行った**。
+  - 調べた：`.top-note`〔補足の文字の色、13px〕はトップだけに絞った指定ではなく、そのまま使える。段落の余白は、どちらもふつうの段落の余白。`.legend` を使うのは、予実比較の表の下だけだった。
+  - 文書：設計書 2.3〔状況のチップと色の項：凡例の文を、表の下の 1 行に直した。科目ごとの見込みの列の項：「表の下に文は出さない」を「表の下に、見込みの文は出さない」に直した〕。
+  - テストを先に直した：`ComparisonControllerTest`〔`theLegendExplainsTheChips` を `theNoteBelowTheTableTellsOnlyTheLeftoverRule` に書きかえ、1 か所の確かめを直し、科目 0 件で 1 行が出ない確かめを足した〕、`ComparisonForecastGapTest`〔`theNoteBelowTheTableIsTheSameOneLineInTheCurrentAndThePastSeason` に書きかえ〕、`ComparisonRedesignTest`〔`theTotalRowKeepsItsClassAndOneNoteReplacesTheLegend` に書きかえ〕。`ComparisonStyleSheetTest` に 1 件足した〔`.legend` の規則がなく、`.top-note` を使う〕。
+  - コードの前に流した結果〔`Comparison*Test` と `TopLayoutTest` の 238 件〕：**5 件が失敗**〔画面と CSS の確かめで、コンパイルは通った〕。
+  - コード：`comparison/index.html`〔2 つの段落を、1 つの `p.top-note` に。コメント〕、`messages.properties`〔`comparison.note.low`〕、`style.css`〔`.legend` を外し、`.top-note` にコメント〕。トップは変えていない。
+  - 全体のテスト：`.\mvnw clean test` は **3,118 件・失敗 0**〔前 3,117 件。`ComparisonStyleSheetTest` ＋1〕。ブラウザの確認は、まだ。
+- 2026年11月30日：**段階 3 の直しを行った**〔コミットの前。本人の指定〕。
+  - 理由：予実比較の 1 行にトップ用の名前の `.top-note` を付けていたので、あとでトップの注記だけを直すつもりで、予実比較まで変わってしまう。issue 040 の季節の `details` と「設定」と同じ、「名前は分けて、規則は共有する」形にした。
+  - 文書：設計書 2.3〔表の下の 1 行のクラスと、共有の仕方〕。この手順書〔Q041-2〕。
+  - テストを先に直した：`ComparisonControllerTest`・`ComparisonForecastGapTest` の 1 行のクラス、`ComparisonStyleSheetTest` の 1 件〔共有の規則があり、`.comparison-note` を書くのはそこだけで、`.top-note` だけの規則がない〕。コードの前に流した結果〔238 件〕：**4 件が失敗**。
+  - コード：`comparison/index.html`〔クラスを `comparison-note` に〕、`style.css`〔セレクタを並べた。値は変えていない〕。トップのテンプレートは変えていない。
+  - 全体のテスト：`.\mvnw clean test` は **3,118 件・失敗 0**〔件数は同じ〕。ブラウザの確認は、まだ。

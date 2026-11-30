@@ -124,6 +124,22 @@ class ComparisonStyleSheetTest {
 		assertThat(css()).doesNotContain(".cell-sub");
 	}
 
+	/**
+	 * 表の下の凡例の規則（.legend）は、なくした（issue 041）。表の下の 1 行（.comparison-note）は、トップの今週の注記（.top-note）と、1 つの規則をセレクタを並べて共有する（値は 1 か所）。
+	 * どちらか片方だけの規則は、置かない（見た目がそろわなくなるため）
+	 */
+	@Test
+	void thereIsNoLegendRuleAndTheNoteSharesTheTopNoteRule() throws Exception {
+		String css = css();
+
+		assertThat(css).doesNotContain(".legend");
+		Matcher shared = Pattern.compile("(?m)^\\.top-note,\\s*\\.comparison-note\\s*\\{([^}]*)\\}").matcher(css);
+		assertThat(shared.find()).as("2 つのセレクタを並べた規則がある").isTrue();
+		assertThat(shared.group(1)).contains("color: var(--hb-text-sub)", "font-size: var(--hb-font-size-small)");
+		assertThat(css.split("\\.comparison-note\\b", -1).length - 1).as(".comparison-note を書くのは、共有の規則の 1 か所だけ").isEqualTo(1);
+		assertThat(Pattern.compile("(?m)^\\.top-note\\s*\\{").matcher(css).find()).as(".top-note だけの規則はない").isFalse();
+	}
+
 	/** 合計行：1.25rem（20px。4 段の中の大きさ）の太字、上の線を太く（3px）。issue 024 で決めた：小さくしない（予算設定の表の合計の行も同じ形だったが、issue 040 の段階 5 でなくした） */
 	@Test
 	void theTotalRowIsLargeWithAThickLineAbove() throws Exception {

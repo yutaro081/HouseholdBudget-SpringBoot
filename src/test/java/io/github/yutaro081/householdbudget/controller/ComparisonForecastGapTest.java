@@ -409,14 +409,17 @@ class ComparisonForecastGapTest {
 	// ---- 注記 ----
 
 	@Test
-	void theLegendMatchesTheColumnsOfTheSeason() throws Exception {
+	void theNoteBelowTheTableIsTheSameOneLineInTheCurrentAndThePastSeason() throws Exception {
 		fourCategories();
 
-		String current = page("/comparison");
-		String past = page("/comparison?year=2026&season=summer");
+		for (String path : new String[] { "/comparison", "/comparison?year=2026&season=summer" }) {
+			String body = page(path);
+			String afterTable = body.substring(body.indexOf("</table>"), body.indexOf("</main>"));
 
-		assertThat(current).contains("チップ：予算超え（赤）／使い残し（青。予算の1/3以下）／予算内（予算の1/3を超え、予算以下）／見込みとの差の赤：超える見込み").doesNotContain("💮");
-		assertThat(past).contains("チップ：予算超え（赤）／使い残し（青。予算の1/3以下）／予算内（予算の1/3を超え、予算以下）").doesNotContain("見込みとの差の赤", "💮");
+			assertThat(afterTable).as(path).containsOnlyOnce("<p class=\"comparison-note\">使い残し＝予算の 1/3 以下</p>");
+			assertThat(afterTable.split("<p[ >]", -1).length - 1).as(path + "：表の下の段落は 1 つだけ").isEqualTo(1);
+			assertThat(body).as(path).doesNotContain("チップ：", "見込みとの差の赤", "class=\"legend\"", "💮");
+		}
 	}
 
 	/** 縦の線は、見込みの列（col-forecast・forecast-cell）だけ。ほかのセルには、縦の線のクラス（Bootstrap の border-start・border-end・table-bordered など）を付けない。表は、今の季節も過去の季節も */

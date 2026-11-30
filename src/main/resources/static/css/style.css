@@ -1177,12 +1177,6 @@ table.list th.num {
     font-size: var(--hb-font-size-small);
 }
 
-/* 色の意味の注記（Q7-6 の C） */
-.legend {
-    color: var(--hb-text-sub);
-    font-size: var(--hb-font-size-small);
-}
-
 /*
  * トップ（設計書 2.3、5.11、issue 010）：季節のメーター、今週の円グラフ、今週の科目ごとのメーター。HTML と CSS だけで描く。
  * 円の角度・棒の長さ・「今日」の線の位置は、テンプレートが style 属性に入れる（数字だけ。設計書 7.5）。
@@ -1328,7 +1322,9 @@ table.list th.num {
     }
 }
 
-.top-note {
+/* 小さい補足の文：トップの注記（.top-note）と、予実比較の表の下の 1 行（.comparison-note。issue 041）。値は、この 1 か所で共有する。片方だけを変えたいときは、ここから分けて書く */
+.top-note,
+.comparison-note {
     color: var(--hb-text-sub);
     font-size: var(--hb-font-size-small);
 }

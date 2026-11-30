@@ -393,7 +393,7 @@ class ComparisonControllerTest {
 
 		// 合計行：予算は設定済みの科目の合計、実績は全科目の合計、差額は予算 − 実績
 		assertThat(rowOf(body, "合計")).contains("total-row", ">35,000<", ">13,200<", ">21,800<");
-		assertThat(body).contains("チップ：予算超え（赤）／使い残し（青。予算の1/3以下）／予算内（予算の1/3を超え、予算以下）");
+		assertThat(body).contains(NOTE);
 	}
 
 	/** 前の季節の予算は引き継がない：予算がない季節は、全科目が「未設定」 */
@@ -548,15 +548,20 @@ class ComparisonControllerTest {
 		assertThat(rowOf(body, "食費")).doesNotContain("visually-hidden", "💮");
 	}
 
-	/** 注記に、チップの説明がある（💮 は、なくなった） */
+	/** 表の下の 1 行（issue 041）：使い残しの基準だけ。クラスは予実比較のもの（見た目の規則は、トップの注記と共有） */
+	private static final String NOTE = "<p class=\"comparison-note\">使い残し＝予算の 1/3 以下</p>";
+
+	/** 表の下には、使い残しの基準の 1 行だけが出る。チップの色と意味を並べた凡例は、なくした（issue 041） */
 	@Test
-	void theLegendExplainsTheChips() throws Exception {
+	void theNoteBelowTheTableTellsOnlyTheLeftoverRule() throws Exception {
 		Owner a = createOwner("ctrlcmp15");
 		autumn(a, category(a, "食費"), 10_000, 5_000);
 
 		String body = open(a, "2026", "autumn");
 
-		assertThat(body).contains("チップ：予算超え（赤）／使い残し（青。予算の1/3以下）／予算内（予算の1/3を超え、予算以下）").doesNotContain("💮");
+		assertThat(count(body, NOTE)).isEqualTo(1);
+		assertThat(body.indexOf(NOTE)).as("表の下").isGreaterThan(body.indexOf("</table>"));
+		assertThat(body).doesNotContain("チップ：", "見込みとの差の赤", "class=\"legend\"", "💮");
 	}
 
 	/** 予算が設定されていない季節（全科目が未設定）は、科目の行にも合計行にも出ない。科目が0件なら表ごと出ない */
@@ -571,6 +576,7 @@ class ComparisonControllerTest {
 		Owner empty = createOwner("ctrlcmp17");
 		String noCategories = open(empty, "2026", "autumn");
 		assertThat(noCategories).doesNotContain("<table", "chip-within");
+		assertThat(noCategories).as("表がないときは、表の下の 1 行も出ない").doesNotContain("使い残し＝");
 	}
 
 	/** 行に、予算内の背景のクラス（row-within）は付かない。合計行だけ total-row。チップは、予算内の行（合計行も）に 3 つ（Q8-39 を置きかえた） */
