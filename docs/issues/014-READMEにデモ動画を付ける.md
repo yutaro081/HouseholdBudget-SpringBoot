@@ -60,3 +60,5 @@ README に、30 秒ほどのデモ動画（または GIF）を付けたい、と
 **動画の撮り直し（2026年11月9日）**：台本 A〔トップから録り始める。約 40 秒〕で撮り直し、README の動画の URL と説明文を直した。詳しくは [docs-screenshots-v1.6.md](../plans/docs-screenshots-v1.6.md)。
 
 **動画の撮り直し（v1.15。自動予算）**：台本は [docs-screenshots-v1.15.md](../plans/docs-screenshots-v1.15.md) の 4 章〔2026年11月12日に撮った今の動画の台本は文書になかったので、README の説明から書き起こした〕。
+
+**動画の撮り直し（v1.27。自動予算）**：台本は [docs-screenshots-v1.27.md](../plans/docs-screenshots-v1.27.md) の 4 章〔2026年11月30日。約 26 秒。予実比較（秋）を先に見せて、保存で終わる〕。
