@@ -88,7 +88,7 @@ public class AutoBudgetService {
 				&& !today.isBefore(previous.get().startDate()) && today.isBefore(previous.get().endDateExclusive());
 		Map<Long, Long> previousActuals = previous.map(s -> actuals.getOrDefault(s, Map.<Long, Long>of())).orElse(Map.of());
 
-		// 直前の季節のペースの数え始め（issue 020）：自分のいちばん最初の取引の日（なければ null）
+		// 直前の季節の日割り換算の数え始め（issue 020）：自分のいちばん最初の取引の日（なければ null）
 		LocalDate firstTransactionDate = transactionRepository.findFirstTransactionDate(userId).orElse(null);
 
 		List<AutoBudgetView.Row> rows = new ArrayList<>();
@@ -110,31 +110,23 @@ public class AutoBudgetService {
 			BudgetProposal.Result result = BudgetProposal.of(twiceMedian, trend.percent(), choice, previousActual, pace,
 					previousBudgetAmount, currentRow.amount());
 
-			Long paceAmount = (previousContainsToday && previousActual > 0 && pace.isPresent())
-					? pace.get().displayAmount()
-					: null;
-			rows.add(row(currentRow, previousBudgetAmount, previousActual, paceAmount, result, twiceMedian, years,
+			rows.add(row(currentRow, previousBudgetAmount, previousActual, result, twiceMedian, years,
 					yearsConsecutive, previousContainsToday, pace));
 		}
 
 		Long previousBudgetTotal = previousBudgets.isEmpty() ? null
 				: previousBudgets.values().stream().mapToLong(Budget::getAmount).sum();
-		Long previousPaceTotal = null;
-		if (previousContainsToday && previousActualTotal > 0) {
-			previousPaceTotal = SpendingPace.of(previousActualTotal, previous.get(), today, CountingStart.of(previous.get(), firstTransactionDate, today))
-					.map(SpendingPace.Pace::displayAmount).orElse(null);
-		}
 
 		boolean hasRecordYears = !recordSeasons.isEmpty();
 		boolean noMaterial = rows.stream().allMatch(r -> r.rule() == BudgetProposal.Rule.KEEP_CURRENT);
 
 		return new AutoBudgetView(choice, previous.orElse(null), previousBudgetTotal, previousActualTotal,
-				previousContainsToday, today, previousPaceTotal, hasRecordYears,
+				previousContainsToday, today, hasRecordYears,
 				trend.percent(), trendKindOf(trend), trend.capped(), noMaterial, rows);
 	}
 
 	private AutoBudgetView.Row row(BudgetEditView.Row currentRow, Long previousBudget, long previousActual,
-			Long paceAmount, BudgetProposal.Result result, OptionalLong twiceMedian, List<Integer> years,
+			BudgetProposal.Result result, OptionalLong twiceMedian, List<Integer> years,
 			boolean yearsConsecutive, boolean previousContainsToday, Optional<SpendingPace.Pace> pace) {
 		// ルールごとに、案のもとの種類・額・使った年を決める。
 		// switch 式なので、ルール（BudgetProposal.Rule）を足したら、ここを直すまでコンパイルが通らない
@@ -149,7 +141,7 @@ public class AutoBudgetService {
 		case KEEP_CURRENT -> new Basis(BasisKind.NONE, currentRow.amount(), List.of());
 		};
 		return new AutoBudgetView.Row(currentRow.categoryId(), currentRow.categoryName(), previousBudget,
-				previousActual, paceAmount, result.rule(), basis.kind(), basis.years(),
+				previousActual, result.rule(), basis.kind(), basis.years(),
 				result.rule() != BudgetProposal.Rule.MEDIAN || yearsConsecutive, basis.amount(), result.amount());
 	}
 

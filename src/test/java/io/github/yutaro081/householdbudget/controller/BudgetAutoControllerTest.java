@@ -709,19 +709,22 @@ class BudgetAutoControllerTest {
 		}
 	}
 
-	/** issue 020：「ペース 約 …」は、実績の下の 2 行目ではなく、同じ行の右に小さく（「5,600 / ペース 約 7,100」。予実比較の見込みの「7,900 / 25,000」と同じ書き方）。合計の行も同じ形 */
-	@Test
-	void thePaceNoteIsOnTheSameLineAsTheActual() throws Exception {
+	/**
+	 * issue 040 の段階 3：実績の列と合計の行は、実績の数字だけ（「/ ペース 約 …」は出さない。1〜3 のどれでも）。
+	 * 日割り換算の額は、それをもとに案を作った行の「案のもと」にだけ出る（医療費の「秋の日割り換算 4,600」）
+	 */
+	@ParameterizedTest(name = "auto={0}：実績の列と合計の行は、実績の数字だけ")
+	@ValueSource(strings = { "1", "2", "3" })
+	void theActualColumnAndTheTotalRowShowOnlyTheActual(String auto) throws Exception {
 		designExample();
 
-		String body = winter("1");
+		String body = winter(auto);
 
-		assertThat(rowOf(body, "医療費").get(3)).isEqualTo("3,600 / ペース 約 4,600");
-		assertThat(rowOf(body, "食費").get(3)).startsWith("49,200 / ペース 約");
-		assertThat(rowOf(body, "合計").get(3)).isEqualTo("80,400 / ペース 約 101,700");
-		assertThat(rowHtml(body, "医療費")).contains("<span>3,600</span><small class=\"auto-budget-note\"> / <span>ペース 約 4,600</span></small>");
-		assertThat(rowHtml(body, "合計")).contains("<small class=\"auto-budget-note\"> / <span>ペース 約 101,700</span></small>");
-		assertThat(budgetTable(body)).as("2 行目にしない（行を高くする d-block は、使わない）").doesNotContain("d-block");
+		assertThat(rowOf(body, "医療費").get(3)).isEqualTo("3,600");
+		assertThat(rowOf(body, "食費").get(3)).isEqualTo("49,200");
+		assertThat(rowOf(body, "合計").get(3)).isEqualTo("80,400");
+		assertThat(budgetTable(body)).as("表の中に「ペース」も、その補足の入れ物もない").doesNotContain("ペース", "auto-budget-note", "<br");
+		assertThat(rowOf(body, "医療費").get(1)).as("日割り換算の額は、案のもとに残る").isEqualTo("秋の日割り換算 4,600");
 	}
 
 	/** 右の 2 列（前の季節の実績・前の季節の予算）は、同じ幅にする印（budget-prev）。見出しも、科目の行も、合計の行も */
@@ -762,40 +765,25 @@ class BudgetAutoControllerTest {
 
 		String body = winter("1");
 
-		assertRow(body, "食費", "95,000", "49,200", "ペース 約 62,200", "冬の中央値 90,000", "99000");
-		assertRow(body, "交通費", "40,000", "5,600", "ペース 約 7,100", "冬の中央値 38,000", "42000");
-		assertRow(body, "雑費", "30,000", "22,000", "ペース 約 27,900", "冬の中央値 24,000", "27000");
-		assertRow(body, "医療費", "—", "3,600", "ペース 約 4,600", "秋の日割り換算 4,600", "5000");
-		assertRow(body, "日用品", "8,000", "0", null, "秋の予算 8,000", "8000");
-		assertRow(body, "娯楽", "—", "0", null, "材料なし", "5000");
+		assertRow(body, "食費", "95,000", "49,200", "冬の中央値 90,000", "99000");
+		assertRow(body, "交通費", "40,000", "5,600", "冬の中央値 38,000", "42000");
+		assertRow(body, "雑費", "30,000", "22,000", "冬の中央値 24,000", "27000");
+		assertRow(body, "医療費", "—", "3,600", "秋の日割り換算 4,600", "5000");
+		assertRow(body, "日用品", "8,000", "0", "秋の予算 8,000", "8000");
+		assertRow(body, "娯楽", "—", "0", "材料なし", "5000");
 	}
 
-	private void assertRow(String body, String name, String previousBudget, String actual, String pace, String basis,
-			String input) {
+	/** 直前の季節の実績のセルは、実績の数字だけ（issue 040 の段階 3 で「/ ペース 約 …」をなくした） */
+	private void assertRow(String body, String name, String previousBudget, String actual, String basis, String input) {
 		List<String> cells = rowOf(body, name);
 		assertThat(cells.get(4)).as(name + " 直前の予算").isEqualTo(previousBudget);
-		if (pace == null) {
-			assertThat(cells.get(3)).as(name + " 直前の実績").isEqualTo(actual);
-		} else {
-			assertThat(cells.get(3)).as(name + " 直前の実績").startsWith(actual).endsWith(pace);
-		}
+		assertThat(cells.get(3)).as(name + " 直前の実績").isEqualTo(actual);
 		assertThat(cells.get(3)).as(name + " 日付は各行に出さない（見出しに 1 回だけ）").doesNotContain("11/11").doesNotContain("まで");
 		assertThat(cells.get(1)).as(name + " 案のもと").isEqualTo(basis);
 		assertThat(amountInputOf(body, name)).as(name + " 入力欄").isEqualTo(input);
 	}
 
-	/** 「このペースなら」は、実績の右（同じ行）に小さく出す（small。issue 020） */
-	@Test
-	void paceIsSmall() throws Exception {
-		designExample();
-
-		String body = winter("1");
-
-		assertThat(body).containsPattern("(?s)<small[^>]*>\\s*/\\s*<span[^>]*>ペース 約 62,200</span>\\s*</small>");
-	}
-
-
-	/** 合計の行：直前の予算の合計（設定済みの科目だけ）、実績の合計とそのペース（合計から出す。科目の足し算とは 100 円ちがう）、案の合計 */
+	/** 合計の行：直前の予算の合計（設定済みの科目だけ）、実績の合計（数字だけ）、案の合計 */
 	@Test
 	void totalRowOfTheDesignExample() throws Exception {
 		designExample();
@@ -803,11 +791,11 @@ class BudgetAutoControllerTest {
 		List<String> total = rowOf(winter("1"), "合計");
 
 		assertThat(total.get(4)).isEqualTo("173,000");
-		assertThat(total.get(3)).startsWith("80,400").endsWith("ペース 約 101,700").doesNotContain("11/11");
+		assertThat(total.get(3)).isEqualTo("80,400");
 		assertThat(total.get(2)).contains("186,000");
 	}
 
-	/** 直前の季節が終わっているとき：「まで」も「このペースなら」も付けない。案のもとは「実績」。予算が 1 つもなければ合計は「未設定」 */
+	/** 直前の季節が終わっているとき：「まで」を付けない。案のもとは「実績」。予算が 1 つもなければ合計は「未設定」 */
 	@Test
 	void finishedPreviousSeasonShowsOnlyTheActual() throws Exception {
 		Category food = category("食費");
@@ -989,18 +977,6 @@ class BudgetAutoControllerTest {
 		assertThat(line3).isLessThan(choices);
 		assertThat(choices).isLessThan(table);
 	}
-
-	/** 「ペース」は実績と同じ 1 行に（issue 020：実績の下の 2 行目から、同じ行の右に移した）。折り返さない目印は、セルの nowrap（CSS の budget-prev）。改行 <br> を入れない */
-	@Test
-	void paceIsOneLine() throws Exception {
-		designExample();
-
-		String body = winter("1");
-
-		assertThat(body).contains("<small class=\"auto-budget-note\"> / <span>ペース 約 62,200</span></small>");
-		assertThat(budgetTable(body)).doesNotContain("<br");
-	}
-
 
 	// ================================================================
 	// 「保存」ボタンは上だけ（設計書 2.3）。表を囲むフォームの外から、form 属性で同じフォームを送る
@@ -1437,9 +1413,9 @@ class BudgetAutoControllerTest {
 		return m.group(1);
 	}
 
-	/** 補足の文字の色（#56625F）：今は「ペース 約 …」の補足だけが使う（issue 020 で、参考の 3 列は本文の色に戻した）。背景（#F6F8F8）・白との明るさの比が 4.5 以上。本文より少しだけ落ちている */
+	/** 補足の文字の色（#56625F）：小さな補足（.auto-budget-note。ボタンの横の一言、傾向の注記）が使う（issue 020 で、参考の 3 列は本文の色に戻した。issue 040 の段階 3 で、実績の右の「ペース 約 …」はなくした）。背景（#F6F8F8）・白との明るさの比が 4.5 以上。本文より少しだけ落ちている */
 	@Test
-	void thePaceNoteColorIsDimmerThanTheBodyButStillReadable() throws Exception {
+	void theNoteColorIsDimmerThanTheBodyButStillReadable() throws Exception {
 		String css = styleSheet();
 		String sub = variable(css, "hb-text-sub");
 		String text = variable(css, "hb-text");

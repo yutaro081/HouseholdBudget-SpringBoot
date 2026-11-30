@@ -58,9 +58,9 @@ class BudgetTableStyleSheetTest {
 		assertThat(rule(css, ".comparison-table tbody td")).as("予実比較の表と同じ大きさ").contains("font-size: var(--hb-font-size-body)");
 	}
 
-	/** 「ペース 約 …」の補足だけは、小さな灰色のまま */
+	/** 小さな補足（.auto-budget-note。ボタンの横の一言、傾向の注記）は、小さな灰色のまま（issue 040 の段階 3 で、実績の右の「ペース 約 …」はなくした） */
 	@Test
-	void onlyThePaceNoteStaysSmallAndGray() throws Exception {
+	void theSmallNoteStaysSmallAndGray() throws Exception {
 		String note = rule(css(), ".auto-budget-note");
 
 		assertThat(note).contains("color: var(--hb-text-sub)", "font-size: var(--hb-font-size-small)");
@@ -103,7 +103,7 @@ class BudgetTableStyleSheetTest {
 		assertThat(rule(css, ".budget-table tfoot th,\n.budget-table tfoot td")).contains("font-size: 1.25rem", "border-top: 3px solid var(--hb-text)");
 	}
 
-	/** 右の 2 列（前の季節の実績・前の季節の予算）は、同じ幅（18%）。「5,600 / ペース 約 7,100」が 1 行に収まるよう、折り返さない */
+	/** 右の 2 列（前の季節の実績・前の季節の予算）は、同じ幅（18%）で、折り返さない（列の幅は、issue 040 の段階 4 で見直す） */
 	@Test
 	void theTwoRightColumnsHaveTheSameWidthAndDoNotWrap() throws Exception {
 		String css = css();

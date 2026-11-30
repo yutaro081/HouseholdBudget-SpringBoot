@@ -17,8 +17,6 @@ import io.github.yutaro081.householdbudget.domain.SeasonPeriod;
  * @param previousActualTotal 直前の季節の実績の合計（全科目）
  * @param previousContainsToday 直前の季節が今日を含むか（含むときだけ、実績に「今日まで」の日付を付ける）
  * @param today               今日
- * @param previousPaceTotal   実績の合計の「このペースなら」（100 円切り上げ）。直前の季節が今日を含み、過ぎた日数が 14 日以上で、
- *                            実績の合計が 0 円より大きいときだけ。ないときは null
  * @param hasRecordYears      記録のある年が 1 つ以上あるか
  * @param trendPercent        案にかけた傾向の %（計算しなかったときは 100）
  * @param trendKind           傾向の種類（文の書き分け）
@@ -33,7 +31,6 @@ public record AutoBudgetView(
 		long previousActualTotal,
 		boolean previousContainsToday,
 		LocalDate today,
-		Long previousPaceTotal,
 		boolean hasRecordYears,
 		int trendPercent,
 		TrendKind trendKind,
@@ -61,7 +58,7 @@ public record AutoBudgetView(
 		AVERAGE,
 		/** ① 記録のある年が 1 つ：その年の額 */
 		SINGLE_YEAR,
-		/** ② 直前の季節が今日を含む：ペース */
+		/** ② 直前の季節が今日を含む：日割り換算（名前は PACE のまま） */
 		PACE,
 		/** ② 直前の季節が終わっている：実績 */
 		ACTUAL,
@@ -78,12 +75,11 @@ public record AutoBudgetView(
 	 * @param categoryName     科目名
 	 * @param previousBudget   直前の季節の予算（null ＝ 未設定）
 	 * @param previousActual   直前の季節の実績
-	 * @param paceAmount       「このペースなら」の額（100 円切り上げ）。直前の季節が今日を含み、14 日以上過ぎていて、実績が 0 円より大きいときだけ。ないときは null
 	 * @param rule             当てはまったルール（BudgetProposal.Rule。①〜④）
 	 * @param basisKind        案のもとの種類
 	 * @param years            ルール①のとき、もとの額に使った年（季節の年。古い順）。ほかは空
 	 * @param yearsConsecutive years が 1 年ずつ続いているか（飛んでいると false。「2023・2025 年」と書き分ける）
-	 * @param baseAmount       案のもとの額（ルール①：もとの額（中央値・平均・その年の額）、②：ペースの表示額または実績、③：直前の季節の予算、④：今の値）
+	 * @param baseAmount       案のもとの額（ルール①：もとの額（中央値・平均・その年の額）、②：日割り換算の表示額（100 円切り上げ）または実績、③：直前の季節の予算、④：今の値）
 	 * @param amount           案の額（円）
 	 */
 	public record Row(
@@ -91,7 +87,6 @@ public record AutoBudgetView(
 			String categoryName,
 			Long previousBudget,
 			long previousActual,
-			Long paceAmount,
 			BudgetProposal.Rule rule,
 			BasisKind basisKind,
 			List<Integer> years,

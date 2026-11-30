@@ -141,7 +141,8 @@ class CountingStartServiceTest {
 		assertThat(comparisonService.countingStart(none.id(), AUTUMN_2026, TODAY)).as("取引なし").isEqualTo(AUTUMN_2026.startDate());
 	}
 
-	/** 自動予算のペース：10/15 に記録を始め、秋の実績 9,000 円 → 11/11 に、9,000 × 91 ÷ 28 ＝ 29,250（表は 29,300） */
+	/** 自動予算の日割り換算：10/15 に記録を始め、秋の実績 9,000 円 → 11/11 に、9,000 × 91 ÷ 28 ＝ 29,250（案のもとは 29,300）。
+	 *  issue 040 の段階 3 で、実績の合計の「ペース」（previousPaceTotal）がなくなったので、科目の行の案のもとで確かめる（科目は 1 つなので、同じ額） */
 	@Test
 	void theAutoBudgetPaceCountsFromTheFirstTransaction() {
 		Owner a = createOwner("cstart7");
@@ -152,6 +153,8 @@ class CountingStartServiceTest {
 
 		AutoBudgetView view = autoBudgetService.propose(a.id(), WINTER_2026, ProposalChoice.OK, TODAY);
 
-		assertThat(view.previousPaceTotal()).isEqualTo(29_300L);
+		assertThat(view.rows()).hasSize(1);
+		assertThat(view.rows().get(0).basisKind()).isEqualTo(AutoBudgetView.BasisKind.PACE);
+		assertThat(view.rows().get(0).baseAmount()).isEqualTo(29_300L);
 	}
 }

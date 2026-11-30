@@ -552,9 +552,9 @@ class AutoBudgetServiceTest {
 		assertThat(view.previousActualTotal()).isZero();
 	}
 
-	/** 直前の季節が終わっているとき：今日を含まない。実績はそのまま（ペースの「このペースなら」は出さない） */
+	/** 直前の季節が終わっているとき：今日を含まない。実績はそのまま（案のもとは「実績」で、日割り換算にしない） */
 	@Test
-	void aFinishedPreviousSeasonIsUsedAsItIsWithoutAPaceNote() {
+	void aFinishedPreviousSeasonIsUsedAsItIs() {
 		Owner a = createOwner("autosvc22");
 		Category food = category(a, "食費");
 		spendIn(a, food, AUTUMN_2026, 15_200);
@@ -563,15 +563,13 @@ class AutoBudgetServiceTest {
 		AutoBudgetView.Row row = rowOf(view, food);
 
 		assertThat(view.previousContainsToday()).isFalse();
-		assertThat(view.previousPaceTotal()).isNull();
-		assertThat(row.paceAmount()).isNull();
 		assertThat(row.rule()).isEqualTo(Rule.PACE);
 		assertThat(row.basisKind()).isEqualTo(BasisKind.ACTUAL);
 		assertThat(row.baseAmount()).isEqualTo(15_200L);
 		assertThat(row.amount()).isEqualTo(16_000L);
 	}
 
-	/** 過ぎた日数が 14 日未満（13 日目）：ペースは使えない。②を飛ばして③へ。「このペースなら」も出さない */
+	/** 過ぎた日数が 14 日未満（13 日目）：日割り換算は使えない。②を飛ばして③へ（案のもとも、日割り換算ではなく予算） */
 	@Test
 	void thePaceIsNotUsedOnThe13thDayOfThePreviousSeason() {
 		Owner a = createOwner("autosvc23");
@@ -583,13 +581,13 @@ class AutoBudgetServiceTest {
 		AutoBudgetView.Row row = rowOf(view, food);
 
 		assertThat(view.previousContainsToday()).isTrue();
-		assertThat(view.previousPaceTotal()).isNull();
-		assertThat(row.paceAmount()).isNull();
 		assertThat(row.rule()).isEqualTo(Rule.PREVIOUS_BUDGET);
+		assertThat(row.basisKind()).isEqualTo(BasisKind.BUDGET);
+		assertThat(row.baseAmount()).isEqualTo(30_000L);
 		assertThat(row.amount()).isEqualTo(30_000L);
 	}
 
-	/** 14 日目：ペースを使う。5,000 × 91 ÷ 14 ＝ 32,500（表は 32,500、案は 33,000） */
+	/** 14 日目：日割り換算を使う。5,000 × 91 ÷ 14 ＝ 32,500（案のもとは 32,500、案は 33,000） */
 	@Test
 	void thePaceIsUsedFromThe14thDay() {
 		Owner a = createOwner("autosvc24");
@@ -601,8 +599,6 @@ class AutoBudgetServiceTest {
 		AutoBudgetView view = proposeOk(a, WINTER_2026, LocalDate.of(2026, 9, 14));
 		AutoBudgetView.Row row = rowOf(view, food);
 
-		assertThat(view.previousPaceTotal()).isEqualTo(32_500L);
-		assertThat(row.paceAmount()).isEqualTo(32_500L);
 		assertThat(row.rule()).isEqualTo(Rule.PACE);
 		assertThat(row.basisKind()).isEqualTo(BasisKind.PACE);
 		assertThat(row.baseAmount()).isEqualTo(32_500L);
@@ -920,16 +916,23 @@ class AutoBudgetServiceTest {
 		spendIn(b, bFood, p(2025, Season.WINTER), 900_000);
 		spendIn(b, bFood, p(2024, Season.WINTER), 900_000);
 		spendIn(b, bFood, AUTUMN_2026, 700_000);
+		// issue 040 の段階 3：b の取引を、a の科目（食費）に向けたもの（直前の季節）。user_id で絞らないと、a の食費の実績と日割り換算に入る
+		spendIn(b, aFood, AUTUMN_2026, 70_000);
 		budget(b, bFood, AUTUMN_2026, 800_000);
 		budget(b, bFood, WINTER_2026, 600_000);
 
 		AutoBudgetView forA = proposeOk(a, WINTER_2026, NOV_11_2026);
 
 		assertThat(forA.rows()).hasSize(1);
+		// 直前の季節の実績（表の秋の実績の列）と、案のもと（日割り換算）に、他人の取引が入らない。
+		// issue 040 の段階 3 で、実績の合計の「ペース」（previousPaceTotal）がなくなったので、その確かめを、ここの 3 つに置きかえた
+		AutoBudgetView.Row aRow = rowOf(forA, aFood);
+		assertThat(aRow.previousActual()).as("a の食費の、直前の季節の実績").isZero();
+		assertThat(aRow.basisKind()).as("日割り換算にならない（材料なし）").isEqualTo(BasisKind.NONE);
+		assertThat(aRow.baseAmount()).as("案のもとの額").isZero();
 		assertThat(forA.hasRecordYears()).isFalse();
-		assertThat(forA.previousActualTotal()).isZero();
+		assertThat(forA.previousActualTotal()).as("上の文の、直前の季節の実績").isZero();
 		assertThat(forA.previousBudgetTotal()).isNull();
-		assertThat(forA.previousPaceTotal()).isNull();
 		assertThat(forA.noMaterial()).isTrue();
 		assertThat(totalOf(forA)).isZero();
 		assertThat(rowOf(forA, aFood).rule()).isEqualTo(Rule.KEEP_CURRENT);
@@ -1048,7 +1051,6 @@ class AutoBudgetServiceTest {
 		assertThat(view.previousBudgetTotal()).isEqualTo(173_000L);          // 95,000 ＋ 40,000 ＋ 30,000 ＋ 8,000
 		assertThat(view.previousActualTotal()).isEqualTo(80_400L);
 		assertThat(view.previousContainsToday()).isTrue();
-		assertThat(view.previousPaceTotal()).isEqualTo(101_700L);            // 80,400 × 91 ÷ 72 ＝ 101,616.6… → 101,700
 		assertThat(view.hasRecordYears()).isTrue();
 		assertThat(view.trendPercent()).isEqualTo(110);
 		assertThat(view.trendKind()).isEqualTo(TrendKind.UP);
@@ -1063,9 +1065,7 @@ class AutoBudgetServiceTest {
 		assertThat(view.rows()).extracting(AutoBudgetView.Row::categoryName)
 				.containsExactly("食費", "交通費", "雑費", "医療費", "日用品", "娯楽");
 
-		// 表の「このペースなら」（実績 0 円の日用品・娯楽は出さない）
-		assertThat(view.rows()).extracting(AutoBudgetView.Row::paceAmount)
-				.containsExactly(62_200L, 7_100L, 27_900L, 4_600L, null, null);
+		// 表の実績の列（issue 040 の段階 3 で、「このペースなら」の額はなくした。日割り換算は、下の案のもとの医療費だけ）
 		assertThat(view.rows()).extracting(AutoBudgetView.Row::previousActual)
 				.containsExactly(49_200L, 5_600L, 22_000L, 3_600L, 0L, 0L);
 		assertThat(view.rows()).extracting(AutoBudgetView.Row::previousBudget)

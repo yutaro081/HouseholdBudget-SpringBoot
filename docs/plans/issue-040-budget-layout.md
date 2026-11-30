@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 040](../issues/040-予算画面の見直し.md)（予算額の列の位置、下の帯、案のもと、季節の移動、一言を外す、ペース）の手順書です。
 
-> **状態（2026年11月30日）**：◐ **作業中**。段階 2 まで実装した〔段階 2 のブラウザの確認は、これから〕。テストの件数：始める前は 3,095 件。段階 1 のあとも 3,095 件。段階 1-2 で 3,096 件。段階 2 で 3,089 件。
+> **状態（2026年11月30日）**：◐ **作業中**。段階 3 まで実装した〔段階 2・3 のブラウザの確認は、これから〕。テストの件数：始める前は 3,095 件。段階 1 のあとも 3,095 件。段階 1-2 で 3,096 件。段階 2 で 3,089 件。段階 3 のあとも 3,089 件。
 
 - ブランチ：`feature/issue-040-budget-layout`。秘密情報：パスワード・接続先の値は、どこにも書かない。
 - 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから、コードを直す〕。コミット・push・タグは本人。
@@ -324,6 +324,19 @@
   - コードの前に流した結果〔3 クラス 198 件〕：**10 件が失敗**〔どれも `BudgetAutoControllerTest` の画面の確かめ。コンパイルは通った〕。
   - コード：`messages.properties`〔見出しとセルのキー。`budget.auto.source.legend` を消した〕、`budgets/form.html`、`AutoBudgetView`、`AutoBudgetService`、`style.css`〔`.auto-source` の 2 つの規則を消し、コメントの「根拠」を直した〕。案の計算と、検索の絞り方は変えていない。
   - 全体のテスト：`.\mvnw clean test` は **3,089 件・失敗 0**〔前 3,096 件。`BudgetAutoControllerTest` 144 → 138 の −6、`BudgetTableStyleSheetTest` 14 → 13 の −1。`AutoBudgetServiceTest` は 47 件で同じ〕。ブラウザの確認は、まだ。
+- 2026年11月30日：**段階 3〔ペース〕を行った**〔守り〕。
+  - 文書：設計書 2.3〔見た目の項、実績のセル、合計行〕、4.5〔`SpendingPace`・`BudgetProposal` の説明。クラスの名前は変えない〕、4.6〔`findFirstTransactionDate` の説明〕、4.7〔`AutoBudgetView` から 2 つの値をなくしたこと〕、5.13〔自動予算と数え方が違う理由の言葉〕、5.14〔流れの図、日割り換算の節、ルールの図、`Rule` の説明、切り上げの説明、計算の例 ②③⑤、テストの説明〕。`docs/features.md` の ② の文。トップ・着地見込みの「ペース」は変えていない。
+  - **段階 2 の直し残し**：設計書 5.14 の `Rule` の説明に、段階 2 でなくした `Source` の文が残っていたので、ここで直した。
+  - テストを先に直した：
+    - `BudgetAutoControllerTest`：`thePaceNoteIsOnTheSameLineAsTheActual` を `theActualColumnAndTheTotalRowShowOnlyTheActual` に書きかえ〔1〜3 の 3 件。実績の列と合計の行は数字だけ、表の中に「ペース」・補足の入れ物・`<br` がない、案のもとの日割り換算は残る〕。`rowsOfTheDesignExampleAtOneHundredPercent` の `assertRow` から「ペース」の引数をなくした〔実績は数字と一致〕。`totalRowOfTheDesignExample` は実績の合計が `80,400` と一致。`paceIsSmall`・`paceIsOneLine` を消した〔上の書きかえたテストが同じことを見る〕。`thePaceNoteColorIs…` は、小さな補足〔ボタンの横の一言・傾向の注記〕の色のテストとして名前と説明を直した〔中身は同じ〕。
+    - `BudgetTableStyleSheetTest`：2 件の名前と説明だけを直した〔中身は同じ。`.auto-budget-note` はほかの補足が使い、右の 2 列の 18%・折り返さないは段階 4 で見直すため〕。
+    - `AutoBudgetServiceTest`：`paceAmount`・`previousPaceTotal` の確かめを外した〔終わった季節・13 日目・14 日目・設計の例〕。13 日目には、案のもとが日割り換算でない〔予算 30,000〕確かめを足した。
+    - `CountingStartServiceTest`：合計のペース 29,300 の確かめを、科目の行の案のもと〔`basisKind` が日割り換算、`baseAmount` が 29,300〕に置きかえた〔科目は 1 つなので同じ額。数え始めの日の確かめは減らない〕。
+  - **守りの置きかえ**〔`AutoBudgetServiceTest.otherUsersTransactionsAndBudgetsAreNeverUsed`〕：前は `previousPaceTotal` が `null`〔他人の実績が、実績の合計の「ペース」に入らない〕。後は、a の食費の行の、直前の季節の実績が 0・案のもとが「材料なし」〔日割り換算にならない〕・案のもとの額が 0。あわせて、**b の取引を a の科目に向けたもの〔直前の季節、70,000 円〕をテストのデータに足した**〔issue 038 と同じ形。前のデータは、b の取引が b の科目だけで、科目ごとの集計では a の行に入らないため、実績の絞りを外したときに、置きかえた確かめでは落ちない形だった〕。上の文の、直前の季節の実績〔`previousActualTotal` が 0〕の確かめは、前からある。
+  - コードの前に流した結果〔4 クラス 203 件〕：**5 件が失敗**〔`theActualColumnAndTheTotalRowShowOnlyTheActual` の 3 件、`rowsOfTheDesignExampleAtOneHundredPercent`、`totalRowOfTheDesignExample`。どれも画面の確かめで、コンパイルは通った〕。守りのテストは、コードの前から通った。
+  - コード：`budgets/form.html`〔実績のセルと合計の行の補足〕、`messages.properties`〔`budget.auto.pace` を消した〕、`AutoBudgetView`〔`previousPaceTotal`・`Row.paceAmount` を消した〕、`AutoBudgetService`〔その 2 つの計算を消した〕、`style.css`〔コメントだけ〕。**`SpendingPace`・案の計算・検索の `user_id` の絞りは変えていない**。関係する 10 クラス 468 件が通った。
+  - **わざと壊した確かめ**〔守り〕：`TransactionRepository.sumByCategoryAndMonth`〔直前の季節の実績と、日割り換算のもとの額を集める検索〕の `where t.userId = :userId` を、`where (t.userId = :userId or t.userId <> :userId)` にした〔絞りだけを外す。引数 `userId` を残さないと、検索を組み立てられずに、全部のテストが起動で止まるため〕。壊す前の SHA-256 は `179403ac…585a99`。`AutoBudgetServiceTest` を流すと 47 件中 24 件が落ち、守りのテストは、**置きかえた確かめ「a の食費の、直前の季節の実績」で落ちた**〔0 のはずが 70,000〕。ほかの 23 件は、開発用の DB にある、ほかのアカウントの取引が混ざったため。手で戻し、SHA-256 が壊す前と同じこと、差分がないことを確かめた。
+  - 全体のテスト：`.\mvnw clean test` は **3,089 件・失敗 0**〔件数は同じ。`BudgetAutoControllerTest` は 138 件のまま〔書きかえた 1 件が 3 件になり ＋2、消した 2 件で −2〕。`AutoBudgetServiceTest` 47 件、`CountingStartServiceTest` 5 件、`BudgetTableStyleSheetTest` 13 件は同じ〕。そのあと差分を読み、`AutoBudgetView` の説明のコメントの空白が 1 つ減っていたのを戻して、もう 1 回流した〔3,089 件・失敗 0〕。ブラウザの確認は、まだ。
 
 ## 8. 後回し
 
