@@ -856,7 +856,6 @@ table.list th.num {
     width: 100%;
     min-width: 44rem;
     table-layout: fixed;
-    margin-bottom: 0;
 }
 
 /* 列の幅は、中身に合わせて配る。
@@ -1054,6 +1053,8 @@ table.list th.num {
 }
 
 .table-card table {
+    /* 下の余白は 0（issue 040 の段階 1-2）：Bootstrap の .table の下の余白 1rem が残ると、最後の行の下に空白が出る。.table より強い指定なので、読み込む順番に頼らない。指定はここの 1 か所 */
+    margin-bottom: 0;
     --bs-table-bg: transparent;
     /* 行にマウスを載せたときの色（issue 024、issue 025 の段階 1）：薄い灰緑。薄いターコイズは使わない。Bootstrap の table-hover の変数を、白いカードの中の表すべてで上書きする（表に table-hover を付ける）。指定はここの 1 か所 */
     --bs-table-hover-bg: var(--hb-row-hover);
@@ -1867,10 +1868,6 @@ main.list-wide {
 }
 
 /* 取引一覧の目印 .list-card：カードの見た目（白、枠、角丸）は .table-card が決める（issue 024 の段階 12）。ここは中のセルの規則だけ */
-.list-card table.list {
-    margin-bottom: 0;
-}
-
 /* マスの左右の余白は 20px（案に合わせた例外。余白の目盛りの外。設計書 2.3）。見出しの行のマスも同じ */
 .list-card td {
     padding-left: 1.25rem;

@@ -83,8 +83,7 @@ class TableCardScreensTest {
 
 		assertThat(css).contains("--hb-row-hover: #EEF3F3");
 		assertThat(rule(css, ".table-card table")).contains("--bs-table-hover-bg: var(--hb-row-hover)", "--bs-table-hover-color: var(--hb-text)");
-		assertThat(rule(css, ".list-card table.list")).as("取引一覧の目印には、行の色を持たせない（.table-card と二重にしない）")
-				.doesNotContain("--bs-table-hover-bg", "--bs-table-hover-color");
+		// 取引一覧の目印 .list-card table.list の規則は、issue 040 の段階 1-2 でなくした。二重に指定していないことは、次の「1 か所」で確かめる
 		assertThat(css.split("--bs-table-hover-bg:", -1).length - 1).as("行の色の指定は 1 か所").isEqualTo(1);
 	}
 
@@ -104,6 +103,26 @@ class TableCardScreensTest {
 	@Test
 	void theTopPieListIsNotATableCardAndHasNoTableHover() throws Exception {
 		assertThat(template("top/index.html")).doesNotContain("table-card").doesNotContain("table-hover");
+	}
+
+	// ---- issue 040 の段階 1-2：表のカードの中の表は、下の余白を 0 にする ----
+
+	/**
+	 * 表のカードの中の表は、下の余白が 0（Bootstrap の .table の下の余白 1rem を残すと、最後の行の下に空白が出る）。
+	 * 指定は .table-card table の 1 か所で、6 つの画面の表に効く（表がカードのすぐ中にあり、余白を上書きする mb- のクラスがない）。
+	 * Bootstrap の .table より強い指定なので、読み込む順番に頼らない
+	 */
+	@Test
+	void everyTableInATableCardHasNoBottomMargin() throws Exception {
+		assertThat(rule(css(), ".table-card table")).containsPattern("margin-bottom:\\s*0;");
+
+		for (String name : new String[] { "transactions/list.html", "categories/list.html", "vendors/list.html", "payment-methods/list.html",
+				"comparison/index.html", "budgets/form.html" }) {
+			Matcher m = Pattern.compile("(?s)<div class=\"table-card[^\"]*\"[^>]*>\\s*<table([^>]*)>").matcher(template(name));
+
+			assertThat(m.find()).as(name + "：白いカードの中の表がある").isTrue();
+			assertThat(m.group(1)).as(name + "：余白を上書きするクラスがない").doesNotContainPattern("\\bm[by]?-[1-5]\\b");
+		}
 	}
 
 	// ---- 月の見出しの行の CSS（issue 025 の段階 2）----
