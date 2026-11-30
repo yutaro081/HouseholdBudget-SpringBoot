@@ -237,7 +237,7 @@ class ComparisonStyleSheetTest {
 		String css = css();
 
 		assertThat(rule(css, ".comparison-card")).contains("background-color: var(--hb-input-bg)", "border: 1px solid var(--hb-line)", "border-radius: var(--hb-radius-card)");
-		assertThat(rule(css, ".comparison-card-forecast")).as("見込みは、いちばん大きな字（28px）").contains("font-size: var(--hb-font-size-h1)", "font-weight: 700");
+		assertThat(rule(css, ".comparison-card-forecast")).as("見込みは 28px の太字（予算・実績と同じ大きさ）").contains("font-size: var(--hb-font-size-h1)", "font-weight: 700");
 	}
 
 	/** 表は白いカード：表のセルの背景（Bootstrap の --bs-table-bg は、ふだんページの背景色）を透明にして、カードの白を見せる（issue 024 の見直し） */

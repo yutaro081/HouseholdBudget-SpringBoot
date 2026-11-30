@@ -230,7 +230,7 @@ class ComparisonRedesignTest {
 	}
 
 	/**
-	 * 3 つの数字は、それぞれ「ラベルを上、数字を下」の 2 段（予算 → 実績 → 見込みの順。見込みがいちばん大きな字）。
+	 * 3 つの数字は、それぞれ「ラベルを上、数字を下」の 2 段（予算 → 実績 → 見込みの順。3 つの数字は同じ大きさ）。
 	 * 差の文は、3 つの数字の段のあとに、1 つの段落（数の行の中ではない。issue 041）。その下にメーター（「今日」の名前は、棒の上）。補足は一番下（issue 024）
 	 */
 	@Test
@@ -242,7 +242,7 @@ class ComparisonRedesignTest {
 
 		assertThat(count(card, "class=\"comparison-card-label\"")).as("ラベルは 3 つ").isEqualTo(3);
 		assertThat(count(card, "class=\"comparison-card-figure\"")).as("予算と実績の数字は 2 つ").isEqualTo(2);
-		assertThat(count(card, "class=\"comparison-card-forecast\"")).as("見込みの数字は、いちばん大きな字で 1 つ").isEqualTo(1);
+		assertThat(count(card, "class=\"comparison-card-forecast\"")).as("見込みの数字は 1 つ").isEqualTo(1);
 		String budgetLabel = "<span class=\"comparison-card-label\">予算</span><strong class=\"comparison-card-figure\">50,000円</strong>";
 		String actualLabel = "<span class=\"comparison-card-label\">実績（予算の 80%）</span><strong class=\"comparison-card-figure\">39,900円</strong>";
 		String forecastLabel = "<span class=\"comparison-card-label\">季節の終わりの見込み</span>";
