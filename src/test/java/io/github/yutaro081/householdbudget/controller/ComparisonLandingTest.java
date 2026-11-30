@@ -72,8 +72,10 @@ class ComparisonLandingTest {
 		return body.substring(start, body.indexOf("</section>", start));
 	}
 
-	/** 見込みが予算を上回るときの文（issue 024：「見込みは、予算を上回ります。」を、「予算より 約 ○円 多い見込みです。」に置きかえた）。この部分が、含まれるかどうかで確かめる */
+	/** 見込みが予算を上回るときの文（issue 024：「見込みは、予算を上回ります。」を、「予算より 約 ○円 多い見込みです。」に置きかえた）。出ないことは、この部分が含まれないことで確かめる（出ることは、書き出しからの全文 MORE で確かめる） */
 	private static final String OVER = "多い見込みです。";
+	/** 「多い」の文の全体（issue 041：書き出し「このペースだと、」を含める） */
+	private static final String MORE = "このペースだと、予算より 約 [0-9,]+円 多い見込みです。";
 	private static final String NOTE = "月ごとにまとめて払うものは、払う日で見込みが上下します。";
 
 	@Autowired
@@ -169,7 +171,7 @@ class ComparisonLandingTest {
 		spend(transport, 46_000);
 		spend(unset, 5_000);                // 合計の実績 81,000、合計の予算 100,000 → 106,427.12… → 106,500
 
-		assertThat(cardOf(page("/comparison"))).contains(sentence("106,500", "100,000")).contains(OVER);
+		assertThat(cardOf(page("/comparison"))).contains(sentence("106,500", "100,000")).containsPattern(MORE);
 	}
 
 	// ---- 「上回ります」：出る場合と出ない場合（金額で決まる） ----
@@ -182,8 +184,8 @@ class ComparisonLandingTest {
 
 		String body = page("/comparison");
 
-		assertThat(cardOf(body)).contains(sentence("100,300", "100,000")).contains(OVER);
-		assertThat(body.indexOf(OVER)).as("上回る文は、見込みの数字の下").isGreaterThan(body.indexOf("約 100,300円"));
+		assertThat(cardOf(body)).contains(sentence("100,300", "100,000")).containsPattern(MORE);
+		assertThat(body.indexOf("このペースだと、予算より")).as("上回る文は、見込みの数字の下").isGreaterThan(body.indexOf("約 100,300円"));
 		assertThat(body.indexOf(OVER)).as("表の上").isLessThan(body.indexOf("<table"));
 	}
 
@@ -203,7 +205,7 @@ class ComparisonLandingTest {
 		recordingStartedLongAgo(food);
 		spend(food, 69_001);                // 91,001.24… → 91,100
 
-		assertThat(cardOf(page("/comparison"))).contains(sentence("91,100", "91,000")).contains(OVER);
+		assertThat(cardOf(page("/comparison"))).contains(sentence("91,100", "91,000")).containsPattern(MORE);
 	}
 
 	/**
@@ -219,7 +221,7 @@ class ComparisonLandingTest {
 		String comparison = page("/comparison");
 		String top = page("/");
 
-		assertThat(comparison).contains(OVER);
+		assertThat(comparison).containsPattern(MORE);
 		assertThat(top.replaceAll("<[^>]+>", "")).contains("このペースだと、季節の終わりには 約 91,100円（予算の 100%）の見込みです。");
 		assertThat(top).as("トップには「上回ります」を出さない（Q018-2 の b）").doesNotContain(OVER);
 	}
@@ -267,7 +269,7 @@ class ComparisonLandingTest {
 		String body = page("/comparison");
 		String block = cardOf(body);
 
-		assertThat(block).contains(sentence("117,700", "100,000")).contains(OVER, NOTE);
+		assertThat(block).contains(sentence("117,700", "100,000")).containsPattern(MORE).contains(NOTE);
 		assertThat(block).doesNotContain("diff-over", "diff-low", "row-within", "week-over", "week-low", "💮", "text-danger", "alert", "color:");
 		assertThat(body).doesNotContain("このままだと", "超えそう", "超えます", "超えてしまう", "予算を超えています", "着地", "予測");
 	}
@@ -291,7 +293,7 @@ class ComparisonLandingTest {
 	}
 
 
-	// ---- 差の文（予算より 約 ○円 少ない・多い見込みです。同じなら「予算どおりの見込みです。」。多いときだけ赤。issue 024） ----
+	// ---- 差の文（このペースだと、予算より 約 ○円 少ない・多い見込みです。同じなら「このペースだと、予算どおりの見込みです。」。多いときだけ赤。issue 024・041） ----
 
 	@Test
 	void theVerdictSentenceTellsHowMuchMoreOrLessTheForecastIsThanTheBudget() throws Exception {
@@ -300,7 +302,7 @@ class ComparisonLandingTest {
 		spend(food, 76_000);                // 見込み 100,300、予算 100,000 → 300 円 多い
 
 		String more = cardOf(page("/comparison"));
-		assertThat(more).contains("予算より 約 300円 多い見込みです。").doesNotContain("少ない見込みです。", "予算どおりの見込みです。");
+		assertThat(more).contains("このペースだと、予算より 約 300円 多い見込みです。").doesNotContain("少ない見込みです。", "予算どおりの見込みです。");
 		assertThat(more).as("多いときだけ赤").contains("comparison-card-verdict comparison-card-verdict-over");
 	}
 
@@ -311,7 +313,7 @@ class ComparisonLandingTest {
 		spend(food, 60_000);                // 見込み 80,400 → 19,600 円 少ない（実績 60,000、季節の 72 日目）
 
 		String less = cardOf(page("/comparison"));
-		assertThat(less).contains("予算より 約 19,600円 少ない見込みです。").doesNotContain(OVER, "予算どおりの見込みです。", "comparison-card-verdict-over");
+		assertThat(less).contains("このペースだと、予算より 約 19,600円 少ない見込みです。").doesNotContain(OVER, "予算どおりの見込みです。", "comparison-card-verdict-over");
 		assertThat(less).contains("class=\"comparison-card-verdict\"");
 	}
 
@@ -323,7 +325,7 @@ class ComparisonLandingTest {
 
 		String card = cardOf(page("/comparison"));
 
-		assertThat(card).contains("予算どおりの見込みです。", "class=\"comparison-card-verdict\"").doesNotContain("少ない見込みです。", OVER, "comparison-card-verdict-over");
+		assertThat(card).contains("このペースだと、予算どおりの見込みです。", "class=\"comparison-card-verdict\"").doesNotContain("少ない見込みです。", OVER, "comparison-card-verdict-over");
 	}
 
 	/** 差は、表の見込みとの差の列（合計行）と同じ値。表示する見込みの額（100 円単位に切り上げ）と予算の差 */
@@ -335,7 +337,7 @@ class ComparisonLandingTest {
 
 		String body = page("/comparison");
 
-		assertThat(cardOf(body)).contains("予算より 約 17,700円 多い見込みです。");
+		assertThat(cardOf(body)).contains("このペースだと、予算より 約 17,700円 多い見込みです。");
 		assertThat(body.substring(body.indexOf("class=\"total-row\""))).contains("-17,700");
 	}
 
@@ -348,7 +350,7 @@ class ComparisonLandingTest {
 
 		String card = cardOf(page("/comparison"));
 
-		assertThat(card).containsPattern("予算より 約 [0-9]{1,3}(,[0-9]{3}){2}円 多い見込みです。");
+		assertThat(card).containsPattern("このペースだと、予算より 約 [0-9]{1,3}(,[0-9]{3}){2}円 多い見込みです。");
 		assertThat(card).doesNotContainPattern("約 [0-9]{4,}円");
 	}
 }

@@ -40,7 +40,7 @@ public record ComparisonView(ComparisonResult comparison, boolean showForecast, 
 	 * 要約カード（表の上。設計書 2.3）。
 	 *
 	 * @param forecast       合計の見込み（合計の行の見込みと同じ値）
-	 * @param verdict        差の文（「予算より 約 ○円 少ない／多い見込みです。」）の向き・額・赤にするか
+	 * @param verdict        差の文（「このペースだと、予算より 約 ○円 少ない／多い見込みです。」）の向き・額・赤にするか
 	 * @param usedPercent    予算のうち、使った割合（％。整数）
 	 * @param elapsedPercent 季節のうち、過ぎた日の割合（％。整数。「今日（79%）」）
 	 * @param meter          メーターの棒の長さと線の位置

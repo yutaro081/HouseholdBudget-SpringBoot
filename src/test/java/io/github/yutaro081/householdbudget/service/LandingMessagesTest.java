@@ -55,9 +55,10 @@ class LandingMessagesTest {
 		assertThat(p.getProperty("comparison.card.counting")).isEqualTo("{0}/{1} に記録を始めたので、その日から数えています。");
 		// issue 024：「見込みは、予算を上回ります。」の 1 行は、見込みと予算の差の文に置きかえた。{0}＝差の額（100 円単位）。「多い」のときだけ赤（画面の CSS）
 		assertThat(p.getProperty("comparison.landing.over")).as("「見込みは、予算を上回ります。」は、なくした").isNull();
-		assertThat(p.getProperty("comparison.verdict.less")).isEqualTo("予算より 約 {0}円 少ない見込みです。");
-		assertThat(p.getProperty("comparison.verdict.more")).isEqualTo("予算より 約 {0}円 多い見込みです。");
-		assertThat(p.getProperty("comparison.verdict.same")).isEqualTo("予算どおりの見込みです。");
+		// issue 041：書き出し「このペースだと、」を、トップの見込みの文とそろえた
+		assertThat(p.getProperty("comparison.verdict.less")).isEqualTo("このペースだと、予算より 約 {0}円 少ない見込みです。");
+		assertThat(p.getProperty("comparison.verdict.more")).isEqualTo("このペースだと、予算より 約 {0}円 多い見込みです。");
+		assertThat(p.getProperty("comparison.verdict.same")).isEqualTo("このペースだと、予算どおりの見込みです。");
 		assertThat(p.getProperty("comparison.card.used")).as("メーター上の「予算のうち ○% を使った」は、なくした（実績のラベルと同じ数字のため）").isNull();
 		assertThat(p.getProperty("comparison.landing.note")).isEqualTo("月ごとにまとめて払うものは、払う日で見込みが上下します。");
 	}

@@ -225,7 +225,7 @@ class ComparisonRedesignTest {
 		String cardText = body.substring(card, body.indexOf("<table"));
 		assertThat(cardText).contains("約 50,500円", "<strong class=\"comparison-card-figure\">50,000円</strong>", "<strong class=\"comparison-card-figure\">39,900円</strong>",
 				"実績（予算の 80%）", "季節の終わりの見込み", "class=\"top-meter\"", "今日（79%）");
-		assertThat(cardText).contains("予算より 約 500円 多い見込みです。", "月ごとにまとめて払うものは、払う日で見込みが上下します。");
+		assertThat(cardText).contains("このペースだと、予算より 約 500円 多い見込みです。", "月ごとにまとめて払うものは、払う日で見込みが上下します。");
 		assertThat(cardText).as("メーター上の文と、置きかえた 1 行は、なくした").doesNotContain("予算のうち", "見込みは、予算を上回ります。");
 	}
 
@@ -251,7 +251,7 @@ class ComparisonRedesignTest {
 		int actual = card.indexOf(actualLabel);
 		int forecastItem = card.indexOf(forecastLabel);
 		int forecast = card.indexOf("<strong class=\"comparison-card-forecast\">約 50,500円</strong>");
-		int verdict = card.indexOf("予算より 約 500円 多い見込みです。");
+		int verdict = card.indexOf("このペースだと、予算より 約 500円 多い見込みです。");
 		int today = card.indexOf("今日（79%）");
 		int meter = card.indexOf("class=\"top-meter\"");
 		assertThat(budget).isGreaterThanOrEqualTo(0).isLessThan(actual);
@@ -261,7 +261,7 @@ class ComparisonRedesignTest {
 		assertThat(card).as("見込みの数字と差の文を同じ行にする入れ物は、ない").doesNotContain("comparison-card-forecast-row");
 		assertThat(card).as("数字の列と、数字の段を閉じたあとに、差の文の段落。そのすぐ後ろがメーター").containsPattern(
 				"<strong class=\"comparison-card-forecast\">約 50,500円</strong>\\s*</div>\\s*</div>\\s*"
-						+ "<p class=\"comparison-card-verdict comparison-card-verdict-over\">予算より 約 500円 多い見込みです。</p>\\s*<div class=\"comparison-card-meter\">");
+						+ "<p class=\"comparison-card-verdict comparison-card-verdict-over\">このペースだと、予算より 約 500円 多い見込みです。</p>\\s*<div class=\"comparison-card-meter\">");
 		assertThat(verdict).as("差の文の下に、メーター（「今日」の名前は、棒の上）").isLessThan(today);
 		assertThat(today).isLessThan(meter);
 		assertThat(card.indexOf("月ごとにまとめて払うもの")).as("補足は、一番下").isGreaterThan(meter);
@@ -342,7 +342,7 @@ class ComparisonRedesignTest {
 		String body = page("/comparison");
 
 		assertThat(body).contains("class=\"comparison-card\"").doesNotContain("見込みは、予算を上回ります。", "多い見込みです。", "comparison-card-verdict-over");
-		assertThat(body).containsPattern("予算より 約 [0-9,]+円 少ない見込みです。");
+		assertThat(body).containsPattern("このペースだと、予算より 約 [0-9,]+円 少ない見込みです。");
 	}
 
 	@Test
