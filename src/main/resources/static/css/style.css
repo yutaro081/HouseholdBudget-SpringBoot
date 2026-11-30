@@ -53,6 +53,10 @@
     --hb-within-icon: #B4571A;
     --hb-divider: #C9D2D1;
     --hb-key-number-size: 1rem;
+    /* 予実比較の実績のリンクの下線（issue 041）：形、太さ、数からの離し方。長さは em（文字の大きさに合わせて変わる）。ブラウザで見て直すときは、ここだけ */
+    --hb-actual-link-underline-style: dotted;
+    --hb-actual-link-underline-thickness: 0.0625em;
+    --hb-actual-link-underline-offset: 0.25em;
     /* 予算設定：入力欄の数字の右の内側の余白（issue 024。issue 040 の段階 5 で表の合計の行をなくすまでは、合計のセルの右の余白にも使い、一の位をそろえていた） */
     --hb-budget-digit-inset: 0.75rem;
     /* 予算設定の表の列の幅（issue 040 の段階 4。設計書 2.3）：5 列の割合。合計は 100%。帯（段階 5）でも使う */
@@ -1022,6 +1026,20 @@ table.list th.num {
     text-align: right;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+}
+
+/* 実績のリンク（取引一覧へ。issue 041）：色はふつうのリンクのまま。下線は細い点線にして、数から少し離す（数の列に下線が並んで騒がしいため）。下線はいつも出す（色だけの手がかりにしない）。
+   マウスを載せたとき・キーボードで選んだときは実線。キーボードの枠は、ブラウザのふつうの枠のまま。Bootstrap の a・a:hover より強いセレクタなので、読み込む順番に頼らない */
+.comparison-table a.actual-link {
+    text-decoration-line: underline;
+    text-decoration-style: var(--hb-actual-link-underline-style);
+    text-decoration-thickness: var(--hb-actual-link-underline-thickness);
+    text-underline-offset: var(--hb-actual-link-underline-offset);
+}
+
+.comparison-table a.actual-link:hover,
+.comparison-table a.actual-link:focus-visible {
+    text-decoration-style: solid;
 }
 
 /* 表の見出しは、補足と同じ大きさ（13px）の太字、色は補足の文字（#56625F）。「残り」「見込みとの差」「差額」だけ、濃いターコイズ（上の規則）。13px の太字がにじまないかは、ブラウザで確かめる */

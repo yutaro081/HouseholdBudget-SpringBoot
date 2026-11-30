@@ -140,6 +140,48 @@ class ComparisonStyleSheetTest {
 		assertThat(Pattern.compile("(?m)^\\.top-note\\s*\\{").matcher(css).find()).as(".top-note だけの規則はない").isFalse();
 	}
 
+	/**
+	 * 実績のリンクの下線（issue 041）：ふだんは細い点線で、数から少し下へ離す。形・太さ・離し方は変数（長さは em）。下線はいつも出す（色だけの手がかりにしない）。色・枠は指定しない。
+	 * ここで確かめられるのは、規則の書き方まで。ブラウザで効いているか、点の形は、ブラウザで確かめる
+	 */
+	@Test
+	void theActualLinkHasAThinDottedUnderlineAwayFromTheNumber() throws Exception {
+		String css = css();
+		String link = rule(css, ".comparison-table a.actual-link");
+
+		assertThat(link).contains("text-decoration-line: underline", "text-decoration-style: var(--hb-actual-link-underline-style)",
+				"text-decoration-thickness: var(--hb-actual-link-underline-thickness)", "text-underline-offset: var(--hb-actual-link-underline-offset)");
+		assertThat(link).doesNotContain("color", "outline", "!important", "none");
+		String root = rule(css, ":root");
+		assertThat(root).contains("--hb-actual-link-underline-style: dotted;");
+		assertThat(root).containsPattern("--hb-actual-link-underline-thickness: [0-9.]+em;").containsPattern("--hb-actual-link-underline-offset: [0-9.]+em;");
+	}
+
+	/** マウスを載せたときと、キーボードで選んだときは実線。ブラウザのふつうの枠は消さず、自分の枠も足さない */
+	@Test
+	void theActualLinkIsSolidOnHoverAndOnKeyboardFocus() throws Exception {
+		Matcher m = Pattern.compile("(?m)^\\.comparison-table a\\.actual-link:hover,\\s*\\.comparison-table a\\.actual-link:focus-visible\\s*\\{([^}]*)\\}").matcher(css());
+
+		assertThat(m.find()).as(":hover と :focus-visible の規則がある").isTrue();
+		assertThat(m.group(1).strip()).isEqualTo("text-decoration-style: solid;");
+	}
+
+	/** セレクタは、Bootstrap の a・a:hover より強い「.comparison-table a.actual-link」で始める（読み込む順番に頼らない）。ほかの所のリンクには当たらない */
+	@Test
+	void everyActualLinkSelectorStartsFromTheComparisonTable() throws Exception {
+		Matcher rules = Pattern.compile("(?m)^([^{}]*actual-link[^{}]*)\\{").matcher(css());
+		int selectors = 0;
+		while (rules.find()) {
+			for (String selector : rules.group(1).split(",")) {
+				if (selector.contains("actual-link")) {
+					selectors++;
+					assertThat(selector.strip()).startsWith(".comparison-table a.actual-link");
+				}
+			}
+		}
+		assertThat(selectors).as("ふだん・マウス・キーボードの 3 つ").isEqualTo(3);
+	}
+
 	/** 合計行：1.25rem（20px。4 段の中の大きさ）の太字、上の線を太く（3px）。issue 024 で決めた：小さくしない（予算設定の表の合計の行も同じ形だったが、issue 040 の段階 5 でなくした） */
 	@Test
 	void theTotalRowIsLargeWithAThickLineAbove() throws Exception {

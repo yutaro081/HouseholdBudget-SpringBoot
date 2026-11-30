@@ -866,6 +866,29 @@ class ComparisonControllerTest {
 		assertThat(body).doesNotContain("category=" + theirs.getId() + "&amp;");
 	}
 
+	/** 下線の形を変えるためのクラス actual-link（issue 041）は、実績のリンクだけに付く。季節の移動やメニューなど、ほかのリンクには付かない */
+	@Test
+	void onlyTheActualLinksCarryTheActualLinkClass() throws Exception {
+		Owner a = createOwner("cmplnk7");
+		autumn(a, category(a, "食費"), 10_000, 100);
+		autumn(a, category(a, "日用品"), 10_000, 200);
+		autumn(a, category(a, "使わない"), 10_000, 0);
+
+		String body = open(a, "2026", "autumn");
+
+		java.util.List<String> marked = new java.util.ArrayList<>();
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("<a\\b[^>]*\\bactual-link\\b[^>]*>").matcher(body);
+		while (m.find()) {
+			marked.add(m.group());
+		}
+		assertThat(marked).hasSize(2).allSatisfy(tag -> assertThat(tag).contains("class=\"actual-link\"", "href=\"/transactions?category="));
+		assertThat(transactionLinkCount(tbodyOf(body))).as("表の取引一覧へのリンクは、全部が印つき").isEqualTo(2);
+		assertThat(count(body, "actual-link")).as("ほかの所には、ない").isEqualTo(2);
+
+		String noCategories = open(createOwner("cmplnk8"), "2026", "autumn");
+		assertThat(noCategories).as("「科目の画面へ」や季節の移動のリンクには付かない").contains("科目の画面へ").doesNotContain("actual-link");
+	}
+
 	/** テスト案 4：title は「2026年 秋・食費の取引を見る」。冬は期間を添える。科目名は無害化して出す */
 	@Test
 	void theLinkTitleSaysWhatOpensAndIsEscaped() throws Exception {
