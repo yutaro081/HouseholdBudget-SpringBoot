@@ -745,6 +745,33 @@ class BudgetAutoControllerTest {
 		assertThat(countOf(rowHtml(body, "合計"), "budget-prev")).isEqualTo(2);
 	}
 
+	/** issue 040 の段階 4：表のクラス has-basis は、押した後（1〜3）だけ。見出しは、列の幅を指定するクラスを持つ */
+	@Test
+	void theTableAndTheHeadingsCarryTheColumnWidthClasses() throws Exception {
+		designExample();
+
+		String plain = winter(null);
+		assertThat(tableTag(plain)).doesNotContain("has-basis");
+		assertThat(thTags(plain).get(0)).contains("budget-category");
+		assertThat(thTags(plain).get(1)).contains("budget-amount");
+
+		for (String auto : new String[] { "1", "2", "3" }) {
+			String body = winter(auto);
+			assertThat(tableTag(body)).as("auto=" + auto).contains("has-basis");
+			List<String> th = thTags(body);
+			String[] classes = { "budget-category", "budget-basis", "budget-amount", "budget-actual", "budget-previous" };
+			for (int i = 0; i < classes.length; i++) {
+				assertThat(th.get(i)).as("auto=" + auto + " 見出し " + i).containsPattern("class=\"[^\"]*\\b" + classes[i] + "\\b");
+			}
+		}
+	}
+
+	private static String tableTag(String body) {
+		Matcher m = Pattern.compile("<table[^>]*budget-table[^>]*>").matcher(body);
+		assertThat(m.find()).as("予算の表がある").isTrue();
+		return m.group();
+	}
+
 	/** 科目の行は、すべて 5 つのセル（合計の行も）。科目の登録順 */
 	@Test
 	void everyRowHasFiveCellsInRegistrationOrder() throws Exception {
@@ -1172,7 +1199,7 @@ class BudgetAutoControllerTest {
 		assertThat(plain.get(1)).as("ふだんの画面の予算額も").contains("num");
 	}
 
-	/** 案のもとの列（科目の右の 2 番目。issue 020 で並びを変えた）：見出しもセルも右寄せ（num）で、幅を狭くする印（budget-basis）。他の列には付けない */
+	/** 案のもとの列（科目の右の 2 番目。issue 020 で並びを変えた）：見出しもセルも右寄せ（num）で、案のもとの列の印（budget-basis。左の余白と、列の幅）。他の列には付けない */
 	@Test
 	void basisColumnIsRightAlignedWithRoomOnTheLeft() throws Exception {
 		designExample();

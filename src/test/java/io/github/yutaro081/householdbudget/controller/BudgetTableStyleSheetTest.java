@@ -1,6 +1,7 @@
 package io.github.yutaro081.householdbudget.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * 予算設定の表の CSS（style.css）のテスト（設計書 2.3「予算設定」、issue 020 の見直し）。
- * 案のもとの列を狭くして実績の列のすぐ右に寄せる。予算額の列を目立たせる（入力欄の文字を大きく、見出しを濃いターコイズに）。
+ * 列の幅は割合の変数で決める（issue 040 の段階 4）。予算額の列を目立たせる（入力欄の文字を大きく、見出しを濃いターコイズに）。
  * 見た目そのもの（間が空いて見えないか）は、ここでは確かめられない。ブラウザで確かめる。
  */
 class BudgetTableStyleSheetTest {
@@ -28,13 +29,72 @@ class BudgetTableStyleSheetTest {
 		return m.group(1);
 	}
 
-	/** 案のもとの列は中身に合わせて狭くする（幅 1%。セルは折り返さない）。ほかの列は、残りを分ける */
+	// ---- issue 040 の段階 4：列の幅。予算額の欄の左の端が、「自動予算」を押す前と後で同じ。効いているかは、ブラウザで確かめる ----
+
+	/** 変数（:root で 1 回だけ決める）の数を読む。単位は unit（%・rem） */
+	private static double number(String css, String name, String unit) {
+		Matcher m = Pattern.compile(Pattern.quote(name) + ":\\s*([0-9.]+)" + Pattern.quote(unit) + "\\s*;").matcher(css);
+		assertThat(m.find()).as("変数 " + name + "（" + unit + "）がある").isTrue();
+		double value = Double.parseDouble(m.group(1));
+		assertThat(m.find()).as(name + " は 1 回だけ決める").isFalse();
+		return value;
+	}
+
+	/** 5 列の割合の変数があり、合計が 100% */
 	@Test
-	void theBasisColumnShrinksToItsContentSoItStaysRightNextToTheActualColumn() throws Exception {
+	void theFiveColumnWidthsAreVariablesThatAddUpTo100Percent() throws Exception {
+		String css = css();
+		double sum = 0;
+		for (String name : new String[] { "category", "basis", "amount", "actual", "previous" }) {
+			sum += number(css, "--hb-budget-col-" + name, "%");
+		}
+
+		assertThat(sum).isCloseTo(100.0, within(0.0001));
+	}
+
+	/** 手で計算した 3 つの数が、元の割合と合っている（割合を直して、こちらを直し忘れたら落ちる） */
+	@Test
+	void theThreeCalculatedNumbersMatchTheColumnWidths() throws Exception {
+		String css = css();
+		double category = number(css, "--hb-budget-col-category", "%");
+		double basis = number(css, "--hb-budget-col-basis", "%");
+		double amount = number(css, "--hb-budget-col-amount", "%");
+		double before = category + basis + amount;
+		// 入力欄の幅（em。文字は 1rem）＋ セルの左右の余白（Bootstrap の 0.5rem ずつ）
+		Matcher input = Pattern.compile("(?s)\\.budget-table input\\[type=\"text\"\\]\\s*\\{[^}]*?width:\\s*([0-9.]+)em").matcher(css);
+		assertThat(input.find()).as("入力欄の幅").isTrue();
+		double cell = Double.parseDouble(input.group(1)) + 0.5 * 2;
+
+		assertThat(number(css, "--hb-budget-col-amount-before", "%")).as("押す前の予算額の列 ＝ 予算額 ÷（科目＋案のもと＋予算額）")
+				.isCloseTo(amount / before * 100, within(0.001));
+		double min = number(css, "--hb-budget-min-width", "rem");
+		assertThat(min).as("押した後の最小の幅 ＝ 欄のある列の幅 ÷ 予算額の割合").isCloseTo(cell / (amount / 100), within(0.001));
+		assertThat(number(css, "--hb-budget-min-width-before", "rem")).as("押す前の最小の幅 ＝ 押した後の最小の幅 × 押す前の表の割合")
+				.isCloseTo(min * before / 100, within(0.001));
+	}
+
+	/** 表は table-layout: fixed。押した後の列の幅は、変数（%）だけで指定し、列には calc() を使わない */
+	@Test
+	void theTableIsFixedAndTheColumnsUseOnlyTheVariables() throws Exception {
 		String css = css();
 
-		assertThat(rule(css, ".budget-table th.budget-basis")).as("見出しも折り返さない（途中で折れて読みにくいため）").contains("width: 1%", "white-space: nowrap");
-		assertThat(rule(css, ".budget-table td.budget-basis")).contains("width: 1%", "white-space: nowrap");
+		assertThat(rule(css, ".budget-table")).contains("table-layout: fixed", "min-width: var(--hb-budget-min-width)");
+		for (String name : new String[] { "category", "basis", "amount", "actual", "previous" }) {
+			assertThat(rule(css, ".budget-table.has-basis th.budget-" + name)).as(name).contains("width: var(--hb-budget-col-" + name + ")")
+					.doesNotContain("calc(");
+		}
+		assertThat(css).as("列（th・td）の幅に calc() を使わない").doesNotContainPattern("(?m)^\\.budget-table[^{]*\\b(th|td)\\.[^{]*\\{[^}]*(?<!-)width:\\s*calc\\(");
+	}
+
+	/** 押す前は、表の幅を 3 つの列の割合の合計に縮め、予算額の列は計算した値。Bootstrap の .table より強い指定 */
+	@Test
+	void beforeTheButtonTheTableShrinksAndTheAmountColumnUsesTheCalculatedValue() throws Exception {
+		String css = css();
+
+		assertThat(rule(css, ".budget-table:not(.has-basis)")).contains(
+				"width: calc(var(--hb-budget-col-category) + var(--hb-budget-col-basis) + var(--hb-budget-col-amount))",
+				"min-width: var(--hb-budget-min-width-before)");
+		assertThat(rule(css, ".budget-table:not(.has-basis) th.budget-amount")).contains("width: var(--hb-budget-col-amount-before)");
 	}
 
 	/** 実績の列との間は、1rem の左の余白だけ（それまでの 2.5rem から狭めた） */
@@ -103,13 +163,12 @@ class BudgetTableStyleSheetTest {
 		assertThat(rule(css, ".budget-table tfoot th,\n.budget-table tfoot td")).contains("font-size: 1.25rem", "border-top: 3px solid var(--hb-text)");
 	}
 
-	/** 右の 2 列（前の季節の実績・前の季節の予算）は、同じ幅（18%）で、折り返さない（列の幅は、issue 040 の段階 4 で見直す） */
+	/** 右の 2 列（前の季節の実績・前の季節の予算）の数字は折り返さない。幅は列の割合の変数（issue 040 の段階 4。以前は 18%） */
 	@Test
-	void theTwoRightColumnsHaveTheSameWidthAndDoNotWrap() throws Exception {
+	void theNumbersOfTheTwoRightColumnsDoNotWrap() throws Exception {
 		String css = css();
 
-		assertThat(rule(css, ".budget-table th.budget-prev")).contains("width: 18%");
-		assertThat(rule(css, ".budget-table td.budget-prev")).contains("width: 18%", "white-space: nowrap");
+		assertThat(rule(css, ".budget-table td.budget-prev")).contains("white-space: nowrap");
 		assertThat(css).as("「ペース」を 2 行目に置いていた時の規則（行いっぱいの block の下線の幅）は、なくした").doesNotContain("small.auto-source");
 	}
 

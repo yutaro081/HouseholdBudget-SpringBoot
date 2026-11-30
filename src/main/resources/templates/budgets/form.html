@@ -88,16 +88,17 @@
           th:object="${budgetForm}" method="post" novalidate
           th:attr="data-budget-save-confirm=#{budget.save.confirm(${'' + budgetView.period.year}, ${seasonName})},
                    data-budget-save-confirm-total=#{budget.save.confirm.total(${'' + budgetView.period.year}, ${seasonName}, '{total}')}">
+        <!--/* 表の has-basis：「自動予算」を押した後の印。列の幅は、押す前と後で CSS が変える（issue 040 の段階 4。予算額の欄の左の端を同じ所にする） */-->
         <div class="table-card table-responsive">
-        <table class="list budget-table table table-hover align-middle">
+        <table class="list budget-table table table-hover align-middle" th:classappend="${auto != null} ? 'has-basis'">
             <thead>
             <tr>
-                <th>科目</th>
+                <th class="budget-category">科目</th>
                 <th class="num budget-basis" th:if="${auto != null}" th:text="#{budget.auto.head.basis}">案のもと</th>
                 <th class="num budget-amount">予算額（円）</th>
-                <th class="num budget-prev" th:if="${auto != null}"
+                <th class="num budget-prev budget-actual" th:if="${auto != null}"
                     th:text="${auto.previousSeason != null} ? (#{budget.auto.head.actual(#{|season.${auto.previousSeason.season.urlName}|})} + ${untilToday}) : #{budget.auto.head.actual.none}">秋の実績（11/11 まで）</th>
-                <th class="num budget-prev" th:if="${auto != null}"
+                <th class="num budget-prev budget-previous" th:if="${auto != null}"
                     th:text="${auto.previousSeason != null} ? #{budget.auto.head.budget(#{|season.${auto.previousSeason.season.urlName}|})} : #{budget.auto.head.budget.none}">秋の予算</th>
             </tr>
             </thead>

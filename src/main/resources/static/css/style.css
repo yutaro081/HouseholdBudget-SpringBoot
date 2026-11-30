@@ -55,6 +55,17 @@
     --hb-key-number-size: 1rem;
     /* 予算設定：入力欄の数字の右端と、合計の数字の右端（一の位）をそろえる余白。入力欄の右の内側の余白と、合計のセルの右の余白に、同じ値を使う（issue 024） */
     --hb-budget-digit-inset: 0.75rem;
+    /* 予算設定の表の列の幅（issue 040 の段階 4。設計書 2.3）：5 列の割合。合計は 100%。帯（段階 5）でも使う */
+    --hb-budget-col-category: 22%;
+    --hb-budget-col-basis: 24%;
+    --hb-budget-col-amount: 20%;
+    --hb-budget-col-actual: 17%;
+    --hb-budget-col-previous: 17%;
+    /* 下の 3 つは、上の割合から計算した値。列の幅に calc() を使わないため、ここに書く。上の割合を直したら、ここも直す（BudgetTableStyleSheetTest が確かめる）。
+       66% は、押す前の表の幅 ＝ 科目 22 ＋ 案のもと 24 ＋ 予算額 20。11rem は、入力欄 10em ＋ セルの左右の余白 0.5rem ずつ */
+    --hb-budget-col-amount-before: 30.303%;    /* 押す前の予算額の列 ＝ 20 ÷ 66 */
+    --hb-budget-min-width: 55rem;              /* 押した後の表の最小の幅 ＝ 11rem ÷ 20% */
+    --hb-budget-min-width-before: 36.3rem;     /* 押す前の表の最小の幅 ＝ 55rem × 66% */
     --hb-input-border: #849290;
     --hb-input-bg: #FFFFFF;
     --hb-apricot: #FFF2E5;
@@ -2074,20 +2085,47 @@ main.list-wide {
     font-size: var(--hb-font-size-body);
 }
 
-/* 案のもとの列：右寄せ（クラス num）。中身に合わせて狭くし（幅 1%、セルは折り返さない）、実績の列のすぐ右に寄せる（issue 020。それまでは、列が均等に広がって、実績との間が空いていた）。
-   左の実績の列の数字とくっつかないよう、左の余白は 1rem 残す */
+/* 列の幅（issue 040 の段階 4）：「自動予算」を押す前と後で、予算額の欄の左の端を同じ所にする。幅は :root の変数。
+   押した後（has-basis）は 5 列を割合で決める。押す前は 2 列で、表の幅を「科目＋案のもと＋予算額」に縮め、予算額の列は計算した値（科目の列は残り）。
+   列の幅に calc() は使わない。表の幅の calc() は列ではないので使う。table-layout と min-width は Bootstrap の .table に指定がなく、
+   width は .table（100%）より強い指定にするので、読み込む順番に頼らない。表の最小の幅より狭い画面では、横にスクロールする */
+.budget-table {
+    table-layout: fixed;
+    min-width: var(--hb-budget-min-width);
+}
+
+.budget-table:not(.has-basis) {
+    width: calc(var(--hb-budget-col-category) + var(--hb-budget-col-basis) + var(--hb-budget-col-amount));
+    min-width: var(--hb-budget-min-width-before);
+}
+
+.budget-table.has-basis th.budget-category {
+    width: var(--hb-budget-col-category);
+}
+
+.budget-table.has-basis th.budget-basis {
+    width: var(--hb-budget-col-basis);
+}
+
+.budget-table.has-basis th.budget-amount {
+    width: var(--hb-budget-col-amount);
+}
+
+.budget-table.has-basis th.budget-actual {
+    width: var(--hb-budget-col-actual);
+}
+
+.budget-table.has-basis th.budget-previous {
+    width: var(--hb-budget-col-previous);
+}
+
+.budget-table:not(.has-basis) th.budget-amount {
+    width: var(--hb-budget-col-amount-before);
+}
+
+/* 案のもとの列：右寄せ（クラス num）。長い文は折り返す。左の列の数字とくっつかないよう、左の余白は 1rem 残す */
 .budget-table .budget-basis {
     padding-left: 1rem;
-}
-
-.budget-table th.budget-basis {
-    width: 1%;
-    white-space: nowrap;
-}
-
-.budget-table td.budget-basis {
-    width: 1%;
-    white-space: nowrap;
 }
 
 /* 予算額の列：太字で目立たせる。入力欄は、セルの右に寄せて、見出し・合計の数字の右端にそろえる。見出しは濃いターコイズ（#0B6E6B。issue 020。大きさ・太さは、ほかの見出しと同じ） */
@@ -2099,14 +2137,8 @@ main.list-wide {
     color: var(--hb-teal-text);
 }
 
-/* 右の 2 列（前の季節の実績・前の季節の予算）は、同じ幅（18%）で、折り返さない（issue 020。当時は「5,600 / ペース 約 7,100」を 1 行に収めるためだった。
-   「ペース」は issue 040 の段階 3 でなくした。列の幅は、issue 040 の段階 4 で見直す） */
-.budget-table th.budget-prev {
-    width: 18%;
-}
-
+/* 右の 2 列（前の季節の実績・前の季節の予算）の数字は、折り返さない（issue 020）。幅は上の列の幅（issue 040 の段階 4。以前は 18%） */
 .budget-table td.budget-prev {
-    width: 18%;
     white-space: nowrap;
 }
 
