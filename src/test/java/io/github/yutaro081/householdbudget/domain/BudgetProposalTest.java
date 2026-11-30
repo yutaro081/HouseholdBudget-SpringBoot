@@ -544,7 +544,7 @@ class BudgetProposalTest {
 
 	@Test
 	void designExamplePaceTableAndItsTotalRowDifferBy100Yen() {
-		// 表の「このペースなら」：食費 62,200、交通費 7,100、雑費 27,900、医療費 4,600。合計の行は 101,700（科目の足し算は 101,800）
+		// 日割り換算の額（100 円単位に切り上げ）：食費 62,200、交通費 7,100、雑費 27,900、医療費 4,600。4 科目の実績の合計から出すと 101,700（科目の足し算は 101,800）。画面の実績の列には出さない（issue 040）
 		long food = autumnPace(49_200).orElseThrow().displayAmount();
 		long transport = autumnPace(5_600).orElseThrow().displayAmount();
 		long sundries = autumnPace(22_000).orElseThrow().displayAmount();

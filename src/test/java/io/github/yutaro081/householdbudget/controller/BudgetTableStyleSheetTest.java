@@ -208,7 +208,7 @@ class BudgetTableStyleSheetTest {
 		for (String name : new String[] { "letter-spacing", "padding-left" }) {
 			assertThat(value(save, name)).as("保存の " + name).isEqualTo(value(formSave, name));
 		}
-		assertThat(bar).as("帯の角は丸めない（本人がブラウザで見て決める）").doesNotContain("border-radius");
+		assertThat(bar).as("帯の角は丸めない（本人がブラウザで見て決めた）").doesNotContain("border-radius");
 	}
 
 	/**

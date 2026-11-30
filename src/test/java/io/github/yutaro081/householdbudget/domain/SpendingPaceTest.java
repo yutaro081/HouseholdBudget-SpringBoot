@@ -55,7 +55,7 @@ class SpendingPaceTest {
 			"5600, 7100",      // 7,077.77…
 			"22000, 27900",    // 27,805.55…
 			"3600, 4600",      // 4,550
-			"80400, 101700"    // 合計の行：101,616.66… 。科目ごとの足し算（101,800）とは 100 円ちがう
+			"80400, 101700"    // 4 科目の実績の合計：101,616.66… 。科目ごとの足し算（101,800）とは 100 円ちがう
 	})
 	void displayRoundsUpToHundredYenOnNovember11(long actual, long expectedDisplay) {
 		assertThat(autumnOn(actual, 11, 11).orElseThrow().displayAmount()).isEqualTo(expectedDisplay);
