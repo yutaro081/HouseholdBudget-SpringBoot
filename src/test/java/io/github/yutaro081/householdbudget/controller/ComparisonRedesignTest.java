@@ -231,10 +231,10 @@ class ComparisonRedesignTest {
 
 	/**
 	 * 3 つの数字は、それぞれ「ラベルを上、数字を下」の 2 段（予算 → 実績 → 見込みの順。見込みがいちばん大きな字）。
-	 * 差の文は、見込みの数字のすぐ右（同じ行）。その下にメーター（「今日」の名前は、棒の上）。補足は一番下（issue 024）
+	 * 差の文は、3 つの数字の段のあとに、1 つの段落（数の行の中ではない。issue 041）。その下にメーター（「今日」の名前は、棒の上）。補足は一番下（issue 024）
 	 */
 	@Test
-	void theCardHasThreeLabeledFiguresWithTheVerdictRightOfTheForecastThenTheMeterAndTheNotes() throws Exception {
+	void theCardHasThreeLabeledFiguresThenTheVerdictOnItsOwnLineThenTheMeterAndTheNotes() throws Exception {
 		fourCategories();
 
 		String body = page("/comparison");
@@ -250,17 +250,18 @@ class ComparisonRedesignTest {
 		int budget = card.indexOf(budgetLabel);
 		int actual = card.indexOf(actualLabel);
 		int forecastItem = card.indexOf(forecastLabel);
-		int row = card.indexOf("class=\"comparison-card-forecast-row\"");
 		int forecast = card.indexOf("<strong class=\"comparison-card-forecast\">約 50,500円</strong>");
 		int verdict = card.indexOf("予算より 約 500円 多い見込みです。");
 		int today = card.indexOf("今日（79%）");
 		int meter = card.indexOf("class=\"top-meter\"");
 		assertThat(budget).isGreaterThanOrEqualTo(0).isLessThan(actual);
 		assertThat(actual).as("実績のあとに見込み").isLessThan(forecastItem);
-		assertThat(forecastItem).as("見込みのラベルの下に、数字と差の文の行").isLessThan(row);
-		assertThat(row).isLessThan(forecast);
-		assertThat(forecast).as("差の文は、見込みの数字のすぐ右（同じ行の中）").isLessThan(verdict);
-		assertThat(card.indexOf("</div>", row)).as("差の文は、見込みの行の中").isGreaterThan(verdict);
+		assertThat(forecastItem).as("見込みのラベルの下に、数字").isLessThan(forecast);
+		assertThat(forecast).isLessThan(verdict);
+		assertThat(card).as("見込みの数字と差の文を同じ行にする入れ物は、ない").doesNotContain("comparison-card-forecast-row");
+		assertThat(card).as("数字の列と、数字の段を閉じたあとに、差の文の段落。そのすぐ後ろがメーター").containsPattern(
+				"<strong class=\"comparison-card-forecast\">約 50,500円</strong>\\s*</div>\\s*</div>\\s*"
+						+ "<p class=\"comparison-card-verdict comparison-card-verdict-over\">予算より 約 500円 多い見込みです。</p>\\s*<div class=\"comparison-card-meter\">");
 		assertThat(verdict).as("差の文の下に、メーター（「今日」の名前は、棒の上）").isLessThan(today);
 		assertThat(today).isLessThan(meter);
 		assertThat(card.indexOf("月ごとにまとめて払うもの")).as("補足は、一番下").isGreaterThan(meter);

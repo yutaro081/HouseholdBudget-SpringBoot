@@ -222,7 +222,7 @@ class ComparisonStyleSheetTest {
 		assertThat(css).as("メーターは、カードの幅いっぱい（幅の上限をなくした）").doesNotContain("max-width: 32rem");
 	}
 
-	/** 上の段は、1：1：2 の 3 列（1 列目 予算、2 列目 実績、3 列目 見込みと差の文）。列の中は左寄せ。幅 768px 以上で 3 列、それより狭いときは縦に並ぶ（1 列）。3 列目に入らない差の文は、見込みの下に回り込む（.comparison-card-forecast-row の flex-wrap） */
+	/** 上の段は、1：1：2 の 3 列（1 列目 予算、2 列目 実績、3 列目 見込み）。列の中は左寄せ。幅 768px 以上で 3 列、それより狭いときは縦に並ぶ（1 列） */
 	@Test
 	void theTopRowOfTheCardIsThreeColumnsInTheRatioOneOneTwoOnWideScreensAndOneColumnOnNarrowOnes() throws Exception {
 		String css = css();
@@ -230,7 +230,6 @@ class ComparisonStyleSheetTest {
 		assertThat(css).containsPattern("(?s)@media \\(min-width: 768px\\)\\s*\\{\\s*\\.comparison-card-figures\\s*\\{[^}]*grid-template-columns: 1fr 1fr 2fr");
 		assertThat(rule(css, ".comparison-card-figures")).as("せまいときは 1 列").contains("grid-template-columns: 1fr;");
 		assertThat(rule(css, ".comparison-card-item")).as("列の中は、左寄せ").doesNotContain("text-align: right", "text-align: center", "align-items: center", "align-items: flex-end");
-		assertThat(rule(css, ".comparison-card-forecast-row")).as("3 列目に入らない差の文は、下に回り込む").contains("flex-wrap: wrap");
 	}
 
 	@Test
@@ -274,7 +273,7 @@ class ComparisonStyleSheetTest {
 
 	/**
 	 * 要約カードの文字の大きさは 4 段：ラベルは 13px の 400（色は補足の文字 #56625F）、予算・実績の数字は 20px の太字、見込みの数字は 28px の太字、差の文は 16px の 400（多いときだけ赤）。
-	 * 3 つの数字の間は 48px（var(--hb-space-7)）。差の文は、見込みの数字のすぐ右で、下の線（ベースライン）を見込みの数字にそろえる。メーター上のラベルと、「上回ります」の行の規則は、なくなった
+	 * 3 つの数字の間は 48px（var(--hb-space-7)）。差の文は、数字の段の下の、独立した段落（下の余白は変数。issue 041）。メーター上のラベルと、「上回ります」の行の規則は、なくなった
 	 */
 	@Test
 	void theCardFiguresLabelsAndTheVerdictUseTheFourSizes() throws Exception {
@@ -287,22 +286,19 @@ class ComparisonStyleSheetTest {
 		assertThat(rule(css, ".comparison-card-verdict")).contains("font-size: var(--hb-font-size-body)", "font-weight: 400");
 		assertThat(rule(css, ".comparison-card-verdict-over")).contains("color: var(--hb-over)");
 		assertThat(rule(css, ".comparison-card-figures")).contains("var(--hb-space-7)");
-		assertThat(rule(css, ".comparison-card-forecast-row")).contains("display: flex", "align-items: baseline", "flex-wrap: wrap");
+		assertThat(rule(css, ".comparison-card-verdict")).as("下の余白は、余白の変数。上の間は、数字の段の下の余白が受け持つ").contains("margin: 0 0 var(--hb-space-2);");
+		assertThat(css).as("見込みの数字と差の文を同じ行に並べる規則は、なくした（issue 041）").doesNotContain(".comparison-card-forecast-row");
 		assertThat(rule(css, ":root")).as("48px").contains("--hb-space-7: 3rem");
 		assertThat(css).doesNotContain(".comparison-card-labels", ".comparison-card-over", ".comparison-card-amount");
 	}
 
-	/**
-	 * 3 つの数字の下の線（ベースライン）は、いつも見込みの数字にそろう。3 つの数字は同じ大きさ（28px）で、列は上そろえ（align-items: start）。
-	 * 差の文が見込みの下に回り込んでも、予算・実績の数字は、差の文の行にそろわない（last baseline は使わない）。見込みの行の中では、差の文を、見込みの数字の下の線にそろえる
-	 */
+	/** 3 つの数字の下の線（ベースライン）は、そろう。3 つの数字は同じ大きさ（28px）で、列は上そろえ（align-items: start。last baseline は使わない） */
 	@Test
-	void theThreeNumbersShareTheSameSizeAndTopAlignmentSoTheirBaselinesMatchEvenWhenTheVerdictWraps() throws Exception {
+	void theThreeNumbersShareTheSameSizeAndTopAlignmentSoTheirBaselinesMatch() throws Exception {
 		String css = css();
 
 		assertThat(rule(css, ".comparison-card-figure")).contains("font-size: var(--hb-font-size-h1)");
 		assertThat(rule(css, ".comparison-card-forecast")).contains("font-size: var(--hb-font-size-h1)");
 		assertThat(rule(css, ".comparison-card-figures")).contains("align-items: start").doesNotContain("last baseline");
-		assertThat(rule(css, ".comparison-card-forecast-row")).as("差の文は、見込みの数字の下の線にそろえる").contains("align-items: baseline");
 	}
 }

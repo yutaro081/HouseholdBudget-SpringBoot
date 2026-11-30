@@ -1127,9 +1127,9 @@ table.list th.num {
     margin-bottom: var(--hb-space-4);
 }
 
-/* 上の段：カードの幅に合わせて、1：1：2 の 3 列に分ける（1 列目 予算、2 列目 実績、3 列目 見込みと差の文。列の中は左寄せ。間は 48px）。
-   幅 768px より狭いときは、縦に並ぶ（1 列）。3 列目に入らない差の文は、見込みの下に回り込む（.comparison-card-forecast-row）。
-   それぞれ「ラベルを上、数字を下」の 2 段。3 つの数字は同じ大きさ（28px）で、列は上そろえ（align-items: start）なので、数字の下の線は、いつも見込みの数字にそろう（差の文が見込みの下に回り込んでも、差の文の行にはそろわない）。
+/* 上の段：カードの幅に合わせて、1：1：2 の 3 列に分ける（1 列目 予算、2 列目 実績、3 列目 見込み。列の中は左寄せ。間は 48px）。
+   幅 768px より狭いときは、縦に並ぶ（1 列）。差の文は、この段の下の、独立した段落（issue 041）。
+   それぞれ「ラベルを上、数字を下」の 2 段。3 つの数字は同じ大きさ（28px）で、列は上そろえ（align-items: start）なので、数字の下の線はそろう。
    文字の大きさは 4 段：ラベルは 13px の 400（補足の文字の色）、予算・実績・見込みの数字は 28px（h1）の太字（issue 024） */
 .comparison-card-figures {
     display: grid;
@@ -1166,17 +1166,10 @@ table.list th.num {
     font-weight: 700;
 }
 
-/* 見込みの数字と、差の文を、同じ行に並べる（差の文は、数字のすぐ右。下の線をそろえる）。幅が足りないときは、差の文が下に回り込む */
-.comparison-card-forecast-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: var(--hb-space-4);
-}
-
-/* 差の文「予算より 約 ○円 少ない（多い）見込みです。」：16px の 400。多いときだけ赤（予算超過の意味の色。--hb-over。色だけに頼らず、「多い」の文字で言う） */
+/* 差の文「予算より 約 ○円 少ない（多い）見込みです。」：数字の段の下、メーターの上の 1 つの段落（issue 041）。16px の 400。多いときだけ赤（予算超過の意味の色。--hb-over。色だけに頼らず、「多い」の文字で言う）。
+   上の間は、数字の段の下の余白（.comparison-card-figures）が受け持つ */
 .comparison-card-verdict {
-    margin: 0;
+    margin: 0 0 var(--hb-space-2);
     font-size: var(--hb-font-size-body);
     font-weight: 400;
 }
