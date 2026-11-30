@@ -358,7 +358,7 @@ class ComparisonForecastGapTest {
 
 		String row = rowOf(page("/comparison"), "超過の科目");
 
-		assertThat(cellHtml(row, 1)).contains("<span class=\"chip chip-over\">予算超え</span>");
+		assertThat(cellHtml(row, 1)).contains("<span class=\"chip chip-over\" title=\"実績が予算より多い\">予算超え</span>");
 		assertThat(cellHtml(row, 4)).contains("diff-over", "<span>-1,000</span>").doesNotContain("chip", "cell-mark");
 		assertThat(cellHtml(row, 6)).as("見込みとの差も赤（見込みが予算を超える）").contains("gap-over", "超える見込み");
 		assertThat(row).as("今の季節では、差額のクラス（diff-cell）は使わない").doesNotContain("diff-cell");
@@ -372,9 +372,38 @@ class ComparisonForecastGapTest {
 
 		String row = rowOf(page("/comparison"), "食費");
 
-		assertThat(cellHtml(row, 1)).contains("<span class=\"chip chip-low\">使い残し</span>");
+		assertThat(cellHtml(row, 1)).contains("<span class=\"chip chip-low\" title=\"実績が予算の 1/3 以下\">使い残し</span>");
 		assertThat(cellHtml(row, 4)).as("青い数字はない（青はチップだけ）").doesNotContain("diff-low", "diff-over", "chip");
 		assertThat(cellHtml(row, 6)).doesNotContain("gap-over", "超える見込み");
+	}
+
+	// ---- チップの説明（issue 041） ----
+
+	/** 「超える見込み」のチップには、説明の title を付けない（言葉で足りる。状況のチップには付く） */
+	@Test
+	void theOverForecastChipHasNoTitle() throws Exception {
+		fourCategories();
+
+		String body = page("/comparison");
+
+		for (String name : new String[] { "交通費", "合計" }) {
+			assertThat(cellHtml(rowOf(body, name), 6)).as(name).contains("<span class=\"chip chip-over\">超える見込み</span>").doesNotContain("title=");
+			assertThat(cellHtml(rowOf(body, name), 1)).as(name + " の状況のチップには付く").contains("title=\"実績が予算");
+		}
+	}
+
+	/** 過去の季節の「状況」のチップにも、同じ title が付く */
+	@Test
+	void theStatusChipsOfAPastSeasonHaveTheTitleToo() throws Exception {
+		Category food = categoryRepository.save(new Category(userId, "食費"));
+		budgetRepository.save(new Budget(userId, food, 2026, Season.SUMMER, 1_000));
+		spend(food, LocalDate.of(2026, 7, 3), 2_000);
+
+		String body = page("/comparison?year=2026&season=summer");
+
+		for (String name : new String[] { "食費", "合計" }) {
+			assertThat(cellHtml(rowOf(body, name), 1)).as(name).contains("<span class=\"chip chip-over\" title=\"実績が予算より多い\">予算超え</span>");
+		}
 	}
 
 	// ---- 注記 ----

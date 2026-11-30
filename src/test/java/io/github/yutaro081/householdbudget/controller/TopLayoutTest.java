@@ -429,6 +429,7 @@ class TopLayoutTest {
 
 		assertThat(progress).contains("<span class=\"chip chip-over\">予算超え ＋100円</span>", "<span class=\"chip chip-low\">使い残し</span>", "chip chip-within");
 		assertThat(progress).doesNotContain("week-over", "week-low", "week-within", "💮", "visually-hidden", "赤：", "青：", "オーバー", "予算を超えています");
+		assertThat(progress).as("予実比較のチップの説明（title。issue 041）は、トップのチップには付かない").doesNotContainPattern("<span class=\"chip [^>]*title=");
 		int row = progress.indexOf(">超過<");
 		assertThat(row).isGreaterThanOrEqualTo(0);
 		assertThat(row).as("科目名の横（名前のあと）").isLessThan(progress.indexOf("chip-over", row));

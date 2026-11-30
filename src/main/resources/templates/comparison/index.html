@@ -50,7 +50,7 @@
          今の季節（7 列）：科目／今の状況（チップ）／予算／実績／残り（差額と同じ値。マイナスのときだけ diff-over＝赤い数字）／見込み（数字だけ）／見込みとの差（gap-cell。マイナスのときだけ gap-over と「超える見込み」のチップ）。
          過去・未来の季節（5 列）：科目／状況（チップ）／予算／実績／差額（diff-cell）。
          列を足しても崩れないよう、「最後の列」ではなく、セルにだけ付くクラスで指定する。
-         チップ（予算超え・使い残し・予算内）は、状況のセルに、fragments/chip の部品で出す。色の判定も予算内の判定も BudgetColorJudge で済んでいて、ここでは判定しない（行の色の変数 row.color と row.withinBudget を、部品に渡すだけ）。
+         チップ（予算超え・使い残し・予算内）は、状況のセルに、fragments/chip の部品で出す。色の判定も予算内の判定も BudgetColorJudge で済んでいて、ここでは判定しない（行の色の変数 row.color と row.withinBudget を、部品に渡すだけ）。状況のチップには、判定の基準の説明（title）を付ける（部品の 3 つ目の引数を true。issue 041）。「超える見込み」には付けない。
          <tr> のクラスは、合計行の total-row だけ（行の背景の row-within は、なくした）。
          見込みの列は、今の季節だけ（showForecast）。見込みを出さない科目（予算が未設定・0円）は「—」。見込みが予算を上回る科目だけ、見込みとの差の数字の左に、同じ行のチップ「超える見込み」。表の下に文は出さない。
          文言はテンプレートに直接書く（Q7-5）。科目名は th:text で出す。th:utext は使わない（7.5） */-->
@@ -82,7 +82,7 @@
             <tr th:each="line : ${view.lines}"
                 th:with="row=${line.row}, forecast=${line.forecast}">
                 <td th:text="${row.categoryName}">食費</td>
-                <td class="status-cell"><th:block th:replace="~{fragments/chip :: status(${row.color.name()}, ${row.withinBudget})}"></th:block></td>
+                <td class="status-cell"><th:block th:replace="~{fragments/chip :: status(${row.color.name()}, ${row.withinBudget}, true)}"></th:block></td>
                 <td class="num" th:text="${row.budget != null} ? ${#numbers.formatInteger(row.budget, 1, 'COMMA')} : '未設定'">30,000</td>
                 <td class="num" th:with="actual=${#numbers.formatInteger(row.actual, 1, 'COMMA')}"><a th:if="${row.actual > 0}" th:href="@{/transactions(category=${row.categoryId}, year=${p.year}, season=${p.season.urlName})}" th:title="#{comparison.actual.link.title(${seasonLabel}, ${row.categoryName})}" th:text="${actual}">1,500</a><th:block th:unless="${row.actual > 0}" th:text="${actual}">0</th:block></td>
                 <td class="num remain-cell" th:if="${showForecast}" th:classappend="${row.color.name() == 'RED'} ? 'diff-over'">
@@ -102,7 +102,7 @@
             </tr>
             <tr class="total-row">
                 <td>合計</td>
-                <td class="status-cell"><th:block th:replace="~{fragments/chip :: status(${comparison.total.color.name()}, ${comparison.total.withinBudget})}"></th:block></td>
+                <td class="status-cell"><th:block th:replace="~{fragments/chip :: status(${comparison.total.color.name()}, ${comparison.total.withinBudget}, true)}"></th:block></td>
                 <td class="num" th:text="${comparison.total.budget != null} ? ${#numbers.formatInteger(comparison.total.budget, 1, 'COMMA')} : '未設定'">75,000</td>
                 <td class="num" th:text="${#numbers.formatInteger(comparison.total.actual, 1, 'COMMA')}">1,500</td>
                 <td class="num remain-cell" th:if="${showForecast}" th:classappend="${comparison.total.color.name() == 'RED'} ? 'diff-over'">

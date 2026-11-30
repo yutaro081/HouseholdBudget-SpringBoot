@@ -280,8 +280,8 @@ class ComparisonRedesignTest {
 		String body = page("/comparison");
 
 		assertThat(rowOf(body, "交通費")).contains("<span class=\"chip chip-over\">超える見込み</span><span>-2,500</span>");
-		assertThat(rowOf(body, "超過の科目")).contains("<span class=\"chip chip-over\">予算超え</span>", "<span>-1,000</span>");
-		assertThat(rowOf(body, "余裕の科目")).contains("<span class=\"chip chip-low\">使い残し</span>", "<span>80,000</span>");
+		assertThat(rowOf(body, "超過の科目")).contains("<span class=\"chip chip-over\" title=\"実績が予算より多い\">予算超え</span>", "<span>-1,000</span>");
+		assertThat(rowOf(body, "余裕の科目")).contains("<span class=\"chip chip-low\" title=\"実績が予算の 1/3 以下\">使い残し</span>", "<span>80,000</span>");
 	}
 
 	/** 差額のセルにだけ diff-cell が付く（科目の行も合計行も）。予算・実績・見込みのセルには付かない。色のクラス（diff-over・diff-low）とは別 */
@@ -385,7 +385,7 @@ class ComparisonRedesignTest {
 
 		assertThat(row).startsWith("<tr>");
 		assertThat(count(row, "diff-over")).as("色のクラスは差額のセルだけ").isEqualTo(1);
-		assertThat(row).contains("<span class=\"chip chip-over\">予算超え</span>");
+		assertThat(row).contains("<span class=\"chip chip-over\" title=\"実績が予算より多い\">予算超え</span>");
 		String diff = row.substring(row.indexOf("diff-over") - 20);
 		assertThat(diff).contains("-1,000").doesNotContain("予算超え");
 	}

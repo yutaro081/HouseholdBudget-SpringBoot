@@ -416,7 +416,41 @@ class ComparisonControllerTest {
 	// ================================================================
 
 	/** 予算内のチップ：あんず色の背景の札。花のアイコン（飾り）と、画面に見える文字「予算内」 */
-	private static final String CHIP_WITHIN = "<span class=\"chip chip-within\"><span class=\"chip-icon\"><svg";
+	private static final String CHIP_WITHIN = "<span class=\"chip chip-within\" title=\"実績が予算の 1/3 より多く、予算以下\"><span class=\"chip-icon\"><svg";
+	private static final String CHIP_OVER = "<span class=\"chip chip-over\" title=\"実績が予算より多い\">予算超え</span>";
+	private static final String CHIP_LOW = "<span class=\"chip chip-low\" title=\"実績が予算の 1/3 以下\">使い残し</span>";
+
+	/** 状況のチップの説明（issue 041）：科目の行と合計行の、3 種類のチップに、判定の基準の title が付く。予算が未設定の行はチップも title もない */
+	@Test
+	void theStatusChipsHaveATitleThatTellsTheRuleOnTheCategoryRowsAndTheTotalRow() throws Exception {
+		Owner a = createOwner("ctrlcmp23");
+		autumn(a, category(a, "超過"), 5_000, 6_000);       // 赤
+		autumn(a, category(a, "余裕"), 20_000, 1_500);      // 青
+		autumn(a, category(a, "ふつう"), 10_000, 5_000);    // 予算内
+		autumn(a, category(a, "予算なし"), null, 700);       // 予算が未設定
+
+		String body = open(a, "2026", "autumn");
+
+		assertThat(statusCellOf(rowOf(body, "超過"))).contains(CHIP_OVER);
+		assertThat(statusCellOf(rowOf(body, "余裕"))).contains(CHIP_LOW);
+		assertThat(statusCellOf(rowOf(body, "ふつう"))).contains(CHIP_WITHIN);
+		assertThat(statusCellOf(rowOf(body, "予算なし"))).doesNotContain("chip", "title=");
+		// 合計行：予算 35,000、実績 13,200 → 予算内
+		assertThat(statusCellOf(rowOf(body, "合計"))).contains(CHIP_WITHIN);
+		assertThat(count(tbodyOf(body), "title=\"実績が")).as("チップのある 3 行と合計行").isEqualTo(4);
+	}
+
+	/** 合計行が予算超え・使い残しのときも、同じ title が付く */
+	@Test
+	void theTotalRowChipsHaveTheSameTitles() throws Exception {
+		Owner red = createOwner("ctrlcmp24");
+		autumn(red, category(red, "食費"), 30_000, 30_001);
+		assertThat(statusCellOf(rowOf(open(red, "2026", "autumn"), "合計"))).contains(CHIP_OVER);
+
+		Owner blue = createOwner("ctrlcmp25");
+		autumn(blue, category(blue, "食費"), 30_000, 1_000);
+		assertThat(statusCellOf(rowOf(open(blue, "2026", "autumn"), "合計"))).contains(CHIP_LOW);
+	}
 
 	/** 表の本体（&lt;tbody&gt; の中）。注記を含めずに、行だけを調べるため */
 	private static String tbodyOf(String body) {
@@ -617,10 +651,10 @@ class ComparisonControllerTest {
 		String over = rowOf(body, "超過");
 		assertThat(over).startsWith("<tr>").contains("chip-over", "予算超え", "diff-over").doesNotContain("chip-low", "使い残し", "chip-within");
 		assertThat(count(over, "diff-over")).as("赤い数字のクラスは差額のセルだけ").isEqualTo(1);
-		assertThat(statusCellOf(over)).contains("<span class=\"chip chip-over\">予算超え</span>");
+		assertThat(statusCellOf(over)).contains(CHIP_OVER);
 		String low = rowOf(body, "余裕");
 		assertThat(low).startsWith("<tr>").contains("chip-low", "使い残し").doesNotContain("diff-over", "diff-low", "chip-over", "予算超え");
-		assertThat(statusCellOf(low)).contains("<span class=\"chip chip-low\">使い残し</span>");
+		assertThat(statusCellOf(low)).contains(CHIP_LOW);
 		String normal = rowOf(body, "ふつう");
 		assertThat(normal).startsWith("<tr>").contains("chip-within").doesNotContain("diff-over", "diff-low", "chip-over", "chip-low", "予算超え", "使い残し");
 		assertThat(rowOf(body, "予算なし")).startsWith("<tr>").doesNotContain("diff-over", "diff-low", "chip");

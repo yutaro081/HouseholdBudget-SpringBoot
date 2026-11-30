@@ -115,6 +115,7 @@ class AuthLayoutTest {
 			assertThat(html).as(path + "：チップは fragments/chip のもの。順番は 予算超え → 使い残し → 予算内").containsPattern(
 					"(?s)<span class=\"chip chip-over\">予算超え</span>\\s*<span class=\"chip chip-low\">使い残し</span>\\s*<span class=\"chip chip-within\"><span class=\"chip-icon\"><svg.*?</svg></span>予算内</span>");
 			assertThat(html).as(path + "：予算超えのチップに金額は付けない").doesNotContain("＋", "円");
+			assertThat(html).as(path + "：予実比較のチップの説明（title。issue 041）は付けない").doesNotContain("title=");
 			assertThat(count(html, "class=\"chip ")).as(path).isEqualTo(3);
 			assertThat(html).as(path + "：予算内のチップは花のアイコンつき（aria-hidden）").contains("aria-hidden=\"true\"");
 			assertThat(main).as(path + "：前の言い方（予算内だけ）は使わない").doesNotContain("予算の 1/3 を超えて", "予算以内に収まった科目には", "💮");

@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 041](../issues/041-予実比較の見直し.md)（見込みの列、凡例、実績のリンク、要約カードの文）の手順書です。
 
-> **状態（2026年11月30日）**：◐ **対応中**。段階 0〔文書〕と段階 1〔「/ 予算」を消す〕を行った。`.\mvnw clean test` は **3,113 件**成功〔始める前も 3,113 件〕。段階 1 のブラウザの確認は、まだ。
+> **状態（2026年11月30日）**：◐ **対応中**。段階 0〔文書〕、段階 1〔「/ 予算」を消す〕、段階 2〔チップに `title`〕を行った。`.\mvnw clean test` は **3,117 件**成功〔始める前は 3,113 件。段階 1 のあとも 3,113 件。段階 2 で 3,117 件〕。段階 2 のブラウザの確認は、まだ。
 
 - ブランチ：`feature/issue-041-comparison-layout`。秘密情報：パスワード・接続先の値は、どこにも書かない。
 - 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから、コードを直す〕。コミット・push・タグは本人。
@@ -22,6 +22,8 @@
 | 5 | 要約カードの文は案 B：「このペースだと、予算より 約 ○円 少ない見込みです。」〔多いとき・予算どおりのときも同じ書き出し〕。3 つの数の段のあと、メーターの前に 1 行で置く | 11月30日 |
 | 6 | 段階：0 文書 → 1「/ 予算」を消す → 2 チップに `title` → 3 凡例を短い 1 行に → 4 リンクの下線 → 5 文を下の 1 行へ → 6 言い方を変える → 7 仕上げ | 11月30日 |
 | 7 | 見込みの列の幅〔17%〕は、はじめはそのまま。ブラウザで見て、狭めるかを決める | 11月30日 |
+| 8 | 見込みの列の幅は **17% のまま**〔段階 1 のあとに、本人がブラウザで見て、余白は気にならなかった〕。決まったこと 7 の結論 | 11月30日 |
+| 9 | 関係するテストだけを流すときは、`clean` を付けなくてよい〔最後の全体のテストだけ `.\mvnw clean test`〕。`clean` はビルドの出力を消すだけなので、「消すコマンド」には当たらない | 11月30日 |
 
 ## 2. 調べた結果〔2026年11月30日〕
 
@@ -224,3 +226,10 @@
   - テストを先に直した：`ComparisonForecastGapTest`〔`theForecastCellShowsTheForecastAndTheBudgetInSmallGray` を `theForecastCellShowsOnlyTheForecast` に書きかえ、ほかの 4 つのテストの値と確かめを数字だけにした〕、`TopWeekPickTest`〔見込みのセルは数字だけ〕、`ComparisonStyleSheetTest`〔`theBudgetInTheForecastCellIsSmallAndGray` を `thereIsNoRuleForABudgetBesideTheForecast` に書きかえた。説明の文も 1 か所直した〕。コードの前に流した結果〔3 クラス 57 件〕：**6 件が失敗**〔`ComparisonForecastGapTest` 4、`ComparisonStyleSheetTest` 1、`TopWeekPickTest` 1。どれも画面と CSS の確かめで、コンパイルは通った〕。
   - コード：`comparison/index.html`〔科目の行と合計の行の `span.cell-sub` を外した〕、`style.css`〔`.comparison-table .cell-sub` の規則を外し、列の幅のコメントを直した〕。外す前に、`cell-sub` を使うのが、この 2 か所と CSS の 1 つの規則だけであることを検索で確かめた。列の幅は変えていない。
   - 全体のテスト：`.\mvnw clean test` は **3,113 件・失敗 0**〔件数は同じ。足し引きなし〕。ブラウザの確認は、まだ。
+- 2026年11月30日：本人が、段階 1 をブラウザで確かめた。見込みの列の幅は 17% のまま〔決まったこと 8〕。あわせて、テストの流し方が示された〔決まったこと 9〕。
+- 2026年11月30日：**段階 2〔チップに `title`〕を行った**。
+  - 文書：設計書 2.3〔状況のチップと色の項に、説明の `title`・文・付けない所を足した。ログイン・登録の紹介の説明文に「`title` は付けない」を足した〕。
+  - テストを先に直した：`ComparisonControllerTest` に 2 件足し〔科目の行と合計の行の 3 種類の `title`、合計行が予算超え・使い残しのときの `title`〕、定数と 2 か所の確かめを `title` つきにした。`ComparisonForecastGapTest` に 2 件足し〔「超える見込み」に `title` がない、過去の季節の `title`〕、2 か所を直した。`ComparisonRedesignTest` の 3 か所を直した。`AuthLayoutTest` と `TopLayoutTest` に、「`title` が付かない」確かめを 1 つずつ足した〔テストの件数は変わらない〕。
+  - コードの前に流した結果〔8 クラス 273 件〕：**10 件が失敗**〔どれも予実比較の画面の確かめで、コンパイルは通った〕。紹介文とトップの確かめは、コードの前から通った〔変えない所の見張り〕。
+  - コード：`fragments/chip.html`〔`status` に `withTitle` を足した〕、`comparison/index.html`〔2 か所を true、コメント〕、`fragments/auth-intro.html`〔3 か所を false、コメント〕、`messages.properties`〔`chip.over.title`・`chip.low.title`・`chip.within.title`〕。`statusWithAmount` と、凡例は変えていない。
+  - 全体のテスト：`.\mvnw clean test` は **3,117 件・失敗 0**〔前 3,113 件。`ComparisonControllerTest` ＋2、`ComparisonForecastGapTest` ＋2〕。ブラウザの確認は、まだ。
