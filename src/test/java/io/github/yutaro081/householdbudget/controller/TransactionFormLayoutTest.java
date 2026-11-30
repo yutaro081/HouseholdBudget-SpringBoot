@@ -504,7 +504,7 @@ class TransactionFormLayoutTest {
 		assertThat(rule(css, ".form-bar-buttons > .btn-primary")).as("帯の保存だけ（どの幅でも）：文字の間をあけ、最後の文字の後ろに付く分を左にも足して、真ん中にする")
 				.contains("letter-spacing: var(--hb-form-bar-save-spacing)",
 						"padding-left: calc(var(--bs-btn-padding-x) + var(--hb-form-bar-save-spacing))");
-		assertThat(rule(css, "html:has(.form-bar)")).as("広さは 1 か所で、em で書く（見て直せるよう、数は決めつけない）")
+		assertThat(rule(css, ":root")).as("広さは 1 か所（:root。予算設定の帯の保存も使う。issue 040 の段階 5 で html:has(.form-bar) から移した）で、em で書く（見て直せるよう、数は決めつけない）")
 				.containsPattern("--hb-form-bar-save-spacing: [0-9.]+em;");
 		assertThat(rule(css, ".form-actions")).as("科目などの変更画面のために残す").contains("border-top: 1px solid var(--hb-line)", "justify-content: flex-end");
 	}

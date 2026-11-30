@@ -8,7 +8,7 @@
       th:with="auto=${budgetView.auto},
                seasonName=#{|season.${budgetView.period.season.urlName}|},
                hasRows=${!#lists.isEmpty(budgetView.rows)},
-               saveInChoices=${budgetView.auto != null and !budgetView.auto.noMaterial},
+               showChoices=${budgetView.auto != null and !budgetView.auto.noMaterial},
                untilToday=${budgetView.auto != null and budgetView.auto.previousContainsToday}
                    ? #{budget.auto.untilToday(|${budgetView.auto.today.monthValue}/${budgetView.auto.today.dayOfMonth}|)} : ''">
     <!--/* 成功メッセージ（保存しました）の表示場所（画面の上部、設計書 2.3） */-->
@@ -28,14 +28,13 @@
 
     <!--/* 「自動予算」ボタンと、ボタンの横の一言（設計書 2.3、issue 019）。GET のリンクで、押しても保存しない。
          過去の同じ季節が範囲（2000年春）より前しかないとき、科目が0件のときは出さない（autoAvailable）。
-         「保存」ボタンは上にだけ置く（下にはない）。表を囲むフォームの外にあるので、form 属性で同じフォームを送る（CSRF のトークンはフォームの中）。
-         ふだんの画面では、この行の右端。案を入れたあと（選ぶリンクがあるとき）は、選ぶリンクの行の右端 */-->
-    <section class="auto-budget-card" th:if="${hasRows}">
-    <div class="auto-budget-action" th:if="${budgetView.autoAvailable or !saveInChoices}">
-        <a class="btn auto-budget-button" th:if="${budgetView.autoAvailable}" th:attr="data-budget-confirm=#{budget.auto.confirm}"
+         「保存」ボタンは、このカードには置かない（issue 040 の段階 5 で、フォームの最後の、画面の下の帯へ移した）。
+         カードは、中身があるときだけ出す（ボタンを出さない季節で、案を入れていないときは、空の白いカードになるため） */-->
+    <section class="auto-budget-card" th:if="${hasRows and (budgetView.autoAvailable or auto != null)}">
+    <div class="auto-budget-action" th:if="${budgetView.autoAvailable}">
+        <a class="btn auto-budget-button" th:attr="data-budget-confirm=#{budget.auto.confirm}"
            th:href="@{/budgets(year=${budgetView.period.year}, season=${budgetView.period.season.urlName}, auto=1)}"><th:block th:replace="~{fragments/icons :: icon('sparkle', 20, 2)}"></th:block><span th:text="#{budget.auto.button}">自動予算</span></a>
-        <span class="auto-budget-note" th:if="${budgetView.autoAvailable}" th:text="#{budget.auto.note}">手で直した額は、ボタンを押すと消えます。</span>
-        <button type="submit" form="budget-form" class="btn btn-primary budget-save" th:unless="${saveInChoices}">保存</button>
+        <span class="auto-budget-note" th:text="#{budget.auto.note}">手で直した額は、ボタンを押すと消えます。</span>
     </div>
 
     <!--/* 案を入れたあとだけ：最初の文（設計書 5.14）。すべて messages.properties の固定の文。
@@ -65,15 +64,15 @@
         </th:block>
     </div>
 
-    <!--/* 案を入れたあとだけ：3つをくっつけた切りかえボタン（btn-group。中身は GET のリンク。最初の文の下。いまの選択は薄いターコイズ＋aria-current。選び直すたびに、もとから計算し直す）と、右端の保存ボタン（塗り）。材料がないときは出さない */-->
-    <div class="auto-budget-choices" th:if="${saveInChoices}">
+    <!--/* 案を入れたあとだけ：3つをくっつけた切りかえボタン（btn-group。中身は GET のリンク。最初の文の下。いまの選択は薄いターコイズ＋aria-current。選び直すたびに、もとから計算し直す）。
+         材料がないときは出さない。右端にあった保存ボタンは、issue 040 の段階 5 で、下の帯へ移した */-->
+    <div class="auto-budget-choices" th:if="${showChoices}">
         <div class="btn-group" role="group" aria-label="案の割合の切りかえ">
             <a th:each="n : ${ {1, 2, 3} }" class="btn btn-outline-secondary"
                th:href="@{/budgets(year=${budgetView.period.year}, season=${budgetView.period.season.urlName}, auto=${n})}"
                th:attr="aria-current=${auto.choice.ordinal() + 1 == n} ? 'true' : null, data-budget-confirm=#{budget.auto.confirm}"
                th:text="#{|budget.auto.choice.${n}|}">1. これで OK</a>
         </div>
-        <button type="submit" form="budget-form" class="btn btn-primary budget-save">保存</button>
     </div>
     </section>
 
@@ -82,7 +81,8 @@
          「未保存」のチップ（以前は「（この季節は未設定）」の印。issue 019 で変えた）は、その季節の予算が保存されていない行に出す（Q26）。保存すると、全科目の行が作られ、印が消える。
          エラーのとき（表示し直し）は、全行の入力値が残り、エラーのある行の横にメッセージが出る（6.9）。
          科目名は th:text で出す。th:utext は使わない（7.5）。保存していない入力は、前・次の季節のリンクで移動すると、確認なしで捨てられる（Q27 の d）。
-         案を入れたあとだけ、表は5列（科目／案のもと／予算額／直前の季節の実績／直前の季節の予算。issue 020 で、決める列を科目のすぐ右に置く並びに変えた。合計の行も同じ並び）。ふだんは2列 */-->
+         案を入れたあとだけ、表は5列（科目／案のもと／予算額／直前の季節の実績／直前の季節の予算。issue 020 で、決める列を科目のすぐ右に置く並びに変えた）。ふだんは2列。
+         表の合計の行は、issue 040 の段階 5 でなくした（予算額の合計は下の帯。直前の季節の予算と実績の合計は、最初の文の 1 行目） */-->
     <form id="budget-form" th:unless="${#lists.isEmpty(budgetView.rows)}"
           th:action="@{/budgets(year=${budgetView.period.year}, season=${budgetView.period.season.urlName})}"
           th:object="${budgetForm}" method="post" novalidate
@@ -139,27 +139,19 @@
                 </td>
             </tr>
             </tbody>
-            <!--/* 合計の行（ふだんの画面にも出す）。予算額の合計は、開いたときの欄の値の足し算（JavaScript が無効のときの表示）。
-                 入力エラーで表示し直したときは「—」。固定の2つの文は、ふだんは hidden（budget-total.js が、数字でない欄・空の欄があるときだけ見せる） */-->
-            <tfoot>
-            <tr>
-                <th scope="row">合計</th>
-                <td th:if="${auto != null}"></td>
-                <td class="num budget-total-cell">
-                    <strong class="budget-total budget-sum" data-budget-total th:text="${budgetView.total != null} ? ${#numbers.formatInteger(budgetView.total, 1, 'COMMA')} : '—'">186,000</strong>
-                    <div class="small text-danger" hidden data-budget-not-number th:text="#{budget.total.notNumber}">数字でない欄があります</div>
-                    <div class="small text-danger" hidden data-budget-empty th:text="#{budget.total.empty}">空の欄があります</div>
-                </td>
-                <td class="num budget-prev" th:if="${auto != null}">
-                    <span class="budget-sum" th:text="${#numbers.formatInteger(auto.previousActualTotal, 1, 'COMMA')}">80,400</span>
-                </td>
-                <td class="num budget-prev" th:if="${auto != null}">
-                    <span class="budget-sum" th:if="${auto.previousBudgetTotal != null}" th:text="${#numbers.formatInteger(auto.previousBudgetTotal, 1, 'COMMA')}">173,000</span>
-                    <span class="budget-dash" th:unless="${auto.previousBudgetTotal != null}">—</span>
-                </td>
-            </tr>
-            </tfoot>
         </table>
+        </div>
+        <!--/* 画面の下に固定する帯（issue 040 の段階 5。設計書 2.3）：予算額の合計と「保存」。ページを下に動かしても、いつも画面の下に見える（CSS の sticky）。
+             フォームの最後（表のカードの後ろ。横スクロールの入れ物の外。中に置くと、画面の下に貼り付かない）。保存はフォームの中なので form 属性は要らない（CSRF のトークンも同じフォームの中）。
+             合計は、開いたときの欄の値の足し算（JavaScript が無効のときの表示）。入力エラーで表示し直したときは「—」。「円」はいつも出す（budget-total.js は、数字の span だけを書き直す）。
+             固定の2つの文は、ふだんは hidden（budget-total.js が、数字でない欄・空の欄があるときだけ見せる）。キャンセルは置かない（やめるときは、ほかの画面へ移る） */-->
+        <div class="budget-bar">
+            <div class="budget-bar-total">
+                <div class="small text-danger" hidden data-budget-not-number th:text="#{budget.total.notNumber}">数字でない欄があります</div>
+                <div class="small text-danger" hidden data-budget-empty th:text="#{budget.total.empty}">空の欄があります</div>
+                <p class="budget-bar-sum">予算額の合計 <strong><span data-budget-total th:text="${budgetView.total != null} ? ${#numbers.formatInteger(budgetView.total, 1, 'COMMA')} : '—'">186,000</span>円</strong></p>
+            </div>
+            <button type="submit" class="btn btn-primary">保存</button>
         </div>
     </form>
 </main>

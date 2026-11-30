@@ -3,6 +3,7 @@ package io.github.yutaro081.householdbudget.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Clock;
@@ -23,6 +24,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -242,7 +244,7 @@ class BudgetAutoControllerTest {
 		return cellsOf(m.group(1));
 	}
 
-	/** 見出し以外の行（科目の行と、最後の合計の行）。1 行は セルの文字の並び */
+	/** 見出し以外の行（科目の行。表の合計の行は、issue 040 の段階 5 でなくした）。1 行は セルの文字の並び */
 	private static List<List<String>> bodyRows(String html) {
 		String table = budgetTable(html).replaceAll("(?s)<thead>.*?</thead>", "");
 		List<List<String>> rows = new ArrayList<>();
@@ -262,7 +264,7 @@ class BudgetAutoControllerTest {
 		return cells;
 	}
 
-	/** 科目名（または「合計」）で始まる行 */
+	/** 科目名で始まる行 */
 	private static List<String> rowOf(String html, String label) {
 		return bodyRows(html).stream().filter(cells -> !cells.isEmpty() && cells.get(0).startsWith(label)).findFirst()
 				.orElseThrow(() -> new AssertionError("行がない：" + label));
@@ -285,7 +287,7 @@ class BudgetAutoControllerTest {
 		throw new AssertionError("行がない：" + label);
 	}
 
-	/** 科目名（または「合計」）で始まる行の HTML（&lt;tr&gt; の中身）。印（クラス）の場所を調べるために使う */
+	/** 科目名で始まる行の HTML（&lt;tr&gt; の中身）。印（クラス）の場所を調べるために使う */
 	private static String rowHtml(String html, String label) {
 		Matcher rowMatcher = Pattern.compile("(?s)<tr[^>]*>(.*?)</tr>").matcher(budgetTable(html));
 		while (rowMatcher.find()) {
@@ -294,6 +296,34 @@ class BudgetAutoControllerTest {
 			}
 		}
 		throw new AssertionError("行がない：" + label);
+	}
+
+	private static final String BAR_TAG = "<div class=\"budget-bar\">";
+
+	/** 保存のフォーム（&lt;form id="budget-form"&gt; から、その &lt;/form&gt; の手前まで） */
+	private static String saveForm(String html) {
+		Matcher m = Pattern.compile("<form[^>]*\\bid=\"budget-form\"[^>]*>").matcher(html);
+		assertThat(m.find()).as("保存のフォームがある").isTrue();
+		int end = html.indexOf("</form>", m.start());
+		assertThat(end).as("保存のフォームの終わり").isPositive();
+		return html.substring(m.start(), end);
+	}
+
+	/** 画面の下の帯（issue 040 の段階 5）：帯の始まりから、その後ろの &lt;/form&gt; の手前まで。帯は 1 つだけ */
+	private static String barHtml(String html) {
+		int start = html.indexOf(BAR_TAG);
+		assertThat(start).as("帯がある").isPositive();
+		assertThat(html.indexOf(BAR_TAG, start + 1)).as("帯は 1 つだけ").isNegative();
+		int end = html.indexOf("</form>", start);
+		assertThat(end).as("帯の後ろに、フォームの終わりがある").isPositive();
+		return html.substring(start, end);
+	}
+
+	/** 帯の合計の文字（例「予算額の合計 186,000円」） */
+	private static String barSum(String html) {
+		Matcher m = Pattern.compile("(?s)<p class=\"budget-bar-sum\">(.*?)</p>").matcher(barHtml(html));
+		assertThat(m.find()).as("帯の合計がある").isTrue();
+		return plain(m.group(1));
 	}
 
 	/** 「自動予算」ボタン（auto=1 への <a>）の開始タグ。なければ null */
@@ -417,18 +447,19 @@ class BudgetAutoControllerTest {
 		assertThat(rowOf(body, "娯楽").get(0)).doesNotContain("未保存");
 	}
 
-	/** ふだんの画面にも、合計の行（保存済み 5,000 円＋0 円×5）と、ふだんは隠した 2 つの固定の文 */
+	/** ふだんの画面にも、帯の合計（保存済み 5,000 円＋0 円×5）と、ふだんは隠した 2 つの固定の文（帯の中）。表の合計の行は、issue 040 の段階 5 でなくした */
 	@Test
-	void plainScreenHasTotalRowWithHiddenWarnings() throws Exception {
+	void plainScreenHasTheBarTotalWithHiddenWarnings() throws Exception {
 		designExample();
 
 		String body = winter(null);
-		List<String> total = rowOf(body, "合計");
+		String bar = barHtml(body);
 
-		assertThat(total).hasSize(2);
-		assertThat(total.get(1)).contains("5,000");
-		assertThat(body).containsPattern("(?s)<[^>]*\\bhidden\\b[^>]*>\\s*数字でない欄があります\\s*</");
-		assertThat(body).containsPattern("(?s)<[^>]*\\bhidden\\b[^>]*>\\s*空の欄があります\\s*</");
+		assertThat(barSum(body)).isEqualTo("予算額の合計 5,000円");
+		assertThat(bar).containsPattern("(?s)<[^>]*\\bhidden\\b[^>]*>\\s*数字でない欄があります\\s*</");
+		assertThat(bar).containsPattern("(?s)<[^>]*\\bhidden\\b[^>]*>\\s*空の欄があります\\s*</");
+		assertThat(bodyRows(body)).as("表の行は科目だけ（合計の行はない）").hasSize(6)
+				.allSatisfy(cells -> assertThat(cells.get(0)).doesNotStartWith("合計"));
 	}
 
 	// ================================================================
@@ -537,7 +568,7 @@ class BudgetAutoControllerTest {
 		assertThat(text).doesNotContain("実績がないので");
 	}
 
-	/** 3 行目（案の合計の文）と、その付記は、なくした。合計は表の一番下の合計の行で分かる */
+	/** 3 行目（案の合計の文）と、その付記は、なくした。合計は画面の下の帯で分かる（issue 040 の段階 5 までは、表の一番下の合計の行） */
 	@ParameterizedTest(name = "auto={0}：3 行目と付記は出ない")
 	@ValueSource(strings = { "1", "2", "3" })
 	void theTotalSentenceAndItsSuffixAreGone(String auto) throws Exception {
@@ -548,7 +579,7 @@ class BudgetAutoControllerTest {
 
 		assertThat(text).doesNotContain("をもとにした自動予算は").doesNotContain("自動予算は");
 		assertThat(text).doesNotContain("一部の科目は").doesNotContain("すべての科目が").doesNotContain("直前の季節をもとにしています");
-		assertThat(rowOf(body, "合計").get(2)).as("合計は合計の行で分かる").contains(auto.equals("1") ? "186,000" : (auto.equals("2") ? "170,000" : "205,000"));
+		assertThat(barSum(body)).as("合計は帯で分かる").isEqualTo("予算額の合計 " + (auto.equals("1") ? "186,000" : (auto.equals("2") ? "170,000" : "205,000")) + "円");
 	}
 
 
@@ -578,7 +609,7 @@ class BudgetAutoControllerTest {
 		assertThat(text).contains(sentence);
 		assertThat(text).contains("※ 過去の冬の額は、だいたい 2 年前の水準です。");
 		assertThat(text).doesNotContain("自動予算は");
-		assertThat(rowOf(winter("1"), "合計").get(2)).contains(total);
+		assertThat(barSum(winter("1"))).isEqualTo("予算額の合計 " + total + "円");
 		assertThat(text).contains("直前の季節（2026 年 秋）は予算 未設定・実績 0 円（11/11 まで）でした。");
 	}
 
@@ -677,10 +708,10 @@ class BudgetAutoControllerTest {
 
 	/**
 	 * issue 020：列の並びは「科目／案のもと／予算額／前の季節の実績／前の季節の予算」。決める列（案のもと・予算額）を科目のすぐ右に、参考の列を右に置く。
-	 * 合計の行も同じ並び（合計／空／予算額の合計／実績の合計／予算の合計）。ふだんの画面（2 列）は、今のまま
+	 * ふだんの画面（2 列）は、今のまま。表の合計の行は、issue 040 の段階 5 でなくした（予算額の合計は帯、実績と予算の合計は最初の文の 1 行目）
 	 */
 	@Test
-	void columnsAreInTheDecidedOrderAndTheTotalRowFollowsIt() throws Exception {
+	void columnsAreInTheDecidedOrderAndThereIsNoTotalRow() throws Exception {
 		designExample();
 
 		String body = winter("1");
@@ -688,11 +719,9 @@ class BudgetAutoControllerTest {
 		List<String> food = rowOf(body, "食費");
 		assertThat(food.get(1)).as("案のもとは、科目のすぐ右").isEqualTo("冬の中央値 90,000");
 		assertThat(food.get(2)).as("予算額の列は、入力欄だけ（文字はない）").isEmpty();
-		List<String> total = rowOf(body, "合計");
-		assertThat(total.get(1)).as("案のもとの列の合計は空").isEmpty();
-		assertThat(total.get(2)).as("予算額の合計").contains("186,000");
-		assertThat(total.get(3)).as("実績の合計").startsWith("80,400");
-		assertThat(total.get(4)).as("予算の合計").isEqualTo("173,000");
+		assertThat(budgetTable(body)).as("表に合計の行（tfoot）はない").doesNotContain("<tfoot", "合計");
+		assertThat(barSum(body)).as("予算額の合計は帯").isEqualTo("予算額の合計 186,000円");
+		assertThat(plain(body)).as("実績と予算の合計は、最初の文の 1 行目").contains("予算 173,000 円・実績 80,400 円（11/11 まで）");
 		assertThat(headerCells(winter(null))).as("ふだんの画面は 2 列のまま").containsExactly("科目", "予算額（円）");
 	}
 
@@ -710,24 +739,24 @@ class BudgetAutoControllerTest {
 	}
 
 	/**
-	 * issue 040 の段階 3：実績の列と合計の行は、実績の数字だけ（「/ ペース 約 …」は出さない。1〜3 のどれでも）。
+	 * issue 040 の段階 3：実績の列は、実績の数字だけ（「/ ペース 約 …」は出さない。1〜3 のどれでも）。実績の合計（段階 5 で、表の合計の行から最初の文の 1 行目だけに）も、数字だけ。
 	 * 日割り換算の額は、それをもとに案を作った行の「案のもと」にだけ出る（医療費の「秋の日割り換算 4,600」）
 	 */
-	@ParameterizedTest(name = "auto={0}：実績の列と合計の行は、実績の数字だけ")
+	@ParameterizedTest(name = "auto={0}：実績の列と実績の合計は、実績の数字だけ")
 	@ValueSource(strings = { "1", "2", "3" })
-	void theActualColumnAndTheTotalRowShowOnlyTheActual(String auto) throws Exception {
+	void theActualColumnAndTheActualTotalShowOnlyTheActual(String auto) throws Exception {
 		designExample();
 
 		String body = winter(auto);
 
 		assertThat(rowOf(body, "医療費").get(3)).isEqualTo("3,600");
 		assertThat(rowOf(body, "食費").get(3)).isEqualTo("49,200");
-		assertThat(rowOf(body, "合計").get(3)).isEqualTo("80,400");
+		assertThat(plain(body)).contains("実績 80,400 円（11/11 まで）でした。").doesNotContain("ペース");
 		assertThat(budgetTable(body)).as("表の中に「ペース」も、その補足の入れ物もない").doesNotContain("ペース", "auto-budget-note", "<br");
 		assertThat(rowOf(body, "医療費").get(1)).as("日割り換算の額は、案のもとに残る").isEqualTo("秋の日割り換算 4,600");
 	}
 
-	/** 右の 2 列（前の季節の実績・前の季節の予算）は、同じ幅にする印（budget-prev）。見出しも、科目の行も、合計の行も */
+	/** 右の 2 列（前の季節の実績・前の季節の予算）は、同じ幅にする印（budget-prev）。見出しも、科目の行も（合計の行は、issue 040 の段階 5 でなくした） */
 	@Test
 	void theTwoRightColumnsShareTheSameWidthClass() throws Exception {
 		designExample();
@@ -742,7 +771,7 @@ class BudgetAutoControllerTest {
 			assertThat(th.get(i)).as("見出し " + i).doesNotContain("budget-prev");
 		}
 		assertThat(countOf(rowHtml(body, "食費"), "budget-prev")).isEqualTo(2);
-		assertThat(countOf(rowHtml(body, "合計"), "budget-prev")).isEqualTo(2);
+		assertThat(countOf(budgetTable(body), "<td class=\"num budget-prev\"")).as("セルは、科目 6 行 × 2 だけ").isEqualTo(6 * 2);
 	}
 
 	/** issue 040 の段階 4：表のクラス has-basis は、押した後（1〜3）だけ。見出しは、列の幅を指定するクラスを持つ */
@@ -772,17 +801,17 @@ class BudgetAutoControllerTest {
 		return m.group();
 	}
 
-	/** 科目の行は、すべて 5 つのセル（合計の行も）。科目の登録順 */
+	/** 科目の行は、すべて 5 つのセル。科目の登録順。表の最後に合計の行はない（issue 040 の段階 5） */
 	@Test
 	void everyRowHasFiveCellsInRegistrationOrder() throws Exception {
 		designExample();
 
 		List<List<String>> rows = bodyRows(winter("1"));
 
-		assertThat(rows).hasSize(7);
+		assertThat(rows).hasSize(6);
 		assertThat(rows).allSatisfy(cells -> assertThat(cells).hasSize(5));
 		assertThat(rows.stream().map(cells -> cells.get(0).replace("未保存", "").trim()).toList())
-				.containsExactly("食費", "交通費", "雑費", "医療費", "日用品", "娯楽", "合計");
+				.containsExactly("食費", "交通費", "雑費", "医療費", "日用品", "娯楽");
 	}
 
 	/** 案の入力欄・直前の季節の予算と実績・案のもとのセル（設計書 5.14 の例。割合 100%） */
@@ -810,19 +839,18 @@ class BudgetAutoControllerTest {
 		assertThat(amountInputOf(body, name)).as(name + " 入力欄").isEqualTo(input);
 	}
 
-	/** 合計の行：直前の予算の合計（設定済みの科目だけ）、実績の合計（数字だけ）、案の合計 */
+	/** 設計書の例の合計（issue 040 の段階 5 で、表の合計の行から移した）：案の合計は帯、直前の予算の合計（設定済みの科目だけ）と実績の合計（数字だけ）は最初の文の 1 行目 */
 	@Test
-	void totalRowOfTheDesignExample() throws Exception {
+	void totalsOfTheDesignExample() throws Exception {
 		designExample();
 
-		List<String> total = rowOf(winter("1"), "合計");
+		String body = winter("1");
 
-		assertThat(total.get(4)).isEqualTo("173,000");
-		assertThat(total.get(3)).isEqualTo("80,400");
-		assertThat(total.get(2)).contains("186,000");
+		assertThat(barSum(body)).isEqualTo("予算額の合計 186,000円");
+		assertThat(plain(body)).contains("直前の季節（2026 年 秋）は予算 173,000 円・実績 80,400 円（11/11 まで）でした。");
 	}
 
-	/** 直前の季節が終わっているとき：「まで」を付けない。案のもとは「実績」。予算が 1 つもなければ合計は「未設定」 */
+	/** 直前の季節が終わっているとき：「まで」を付けない。案のもとは「実績」。予算が 1 つもなければ、最初の文の予算は「未設定」（issue 040 の段階 5 までは、表の合計の行の「—」） */
 	@Test
 	void finishedPreviousSeasonShowsOnlyTheActual() throws Exception {
 		Category food = category("食費");
@@ -835,10 +863,8 @@ class BudgetAutoControllerTest {
 		assertThat(row.get(4)).isEqualTo("—");
 		assertThat(row.get(3)).isEqualTo("15,200");
 		assertThat(row.get(1)).isEqualTo("夏の実績 15,200");
-		List<String> total = rowOf(body, "合計");
-		assertThat(total.get(4)).isEqualTo("—");
-		assertThat(total.get(3)).isEqualTo("15,200");
-		assertThat(total.get(2)).contains("16,000");
+		assertThat(plain(body)).contains("直前の季節（2026 年 夏）は予算 未設定・実績 15,200 円でした。");
+		assertThat(barSum(body)).isEqualTo("予算額の合計 16,000円");
 	}
 
 	/** 記録のある年が 2 つなら「平均」 */
@@ -898,7 +924,7 @@ class BudgetAutoControllerTest {
 		assertThat(amountInputOf(body, "医療費")).isEqualTo(medical);
 		assertThat(amountInputOf(body, "日用品")).isEqualTo(supplies);
 		assertThat(amountInputOf(body, "娯楽")).isEqualTo(fun);
-		assertThat(rowOf(body, "合計").get(2)).contains(total);
+		assertThat(barSum(body)).isEqualTo("予算額の合計 " + total + "円");
 
 		for (int n = 1; n <= 3; n++) {
 			String tag = choiceTag(body, n);
@@ -1006,7 +1032,7 @@ class BudgetAutoControllerTest {
 	}
 
 	// ================================================================
-	// 「保存」ボタンは上だけ（設計書 2.3）。表を囲むフォームの外から、form 属性で同じフォームを送る
+	// 「保存」ボタンは、画面の下の帯の中に 1 つだけ（issue 040 の段階 5。設計書 2.3）。帯は保存のフォームの最後
 	// ================================================================
 
 	private static final Pattern SAVE_BUTTON = Pattern.compile("(?s)<button[^>]*>\\s*保存\\s*</button>");
@@ -1015,98 +1041,141 @@ class BudgetAutoControllerTest {
 		Matcher m = SAVE_BUTTON.matcher(body);
 		assertThat(m.find()).as("保存ボタンがある").isTrue();
 		String tag = m.group();
-		assertThat(m.find()).as("保存ボタンは1つだけ（表の下にはない）").isFalse();
+		assertThat(m.find()).as("保存ボタンは1つだけ").isFalse();
 		return tag;
 	}
 
-	/** 保存ボタンは 1 つで、表より前（上）。表を囲むフォームの外にあり、form 属性でそのフォームを指す。塗りのボタン */
-	@ParameterizedTest(name = "auto={0}：保存ボタンは上に 1 つ、同じフォームを送る")
+	/** タグの属性の値（なければ null）。&amp;amp; は & に戻す */
+	private static String attribute(String tag, String name) {
+		Matcher m = Pattern.compile("\\s" + Pattern.quote(name) + "=\"([^\"]*)\"").matcher(tag);
+		return m.find() ? m.group(1).replace("&amp;", "&") : null;
+	}
+
+	/**
+	 * 守り（CSRF。設計書 7.6。issue 040 の段階 5 で書きかえた）：「保存」は画面に 1 つで、帯の中。帯は保存のフォームの中で、
+	 * フォームの中に、CSRF のトークン（_csrf）と、予算額の欄の全部がある。保存は form 属性を使わない（フォームの中のボタンなので要らない）。
+	 * <b>送るとトークンが付くこと</b>：ブラウザが送るのは、押したボタンのフォームの中の欄なので、画面のフォームの中の欄（hidden を含む）だけを、
+	 * 同じセッションで送ると、保存できる（トークンがないと 403。BudgetControllerTest.postWithoutCsrfTokenIsForbiddenAndSavesNothing）。
+	 * 〔書きかえる前は、保存がフォームの外〔上のカード〕にあり、form 属性でフォームの id を指すこと、トークンと欄 rows[0].amount がフォームの中にあること、
+	 * 保存が 1 つで塗りのボタンであることを確かめていた〕
+	 */
+	@ParameterizedTest(name = "auto={0}：保存は、トークンのあるフォームの中で、送るとトークンが付く")
 	@ValueSource(strings = { "", "1", "2", "3" })
-	void saveButtonIsOnlyAtTheTopAndSubmitsTheSameForm(String auto) throws Exception {
+	void theSaveButtonIsInsideTheFormThatHasTheCsrfToken(String auto) throws Exception {
+		designExample();
+		MockHttpSession session = new MockHttpSession();
+
+		String body = mockMvc.perform(request("2026", "winter", auto.isEmpty() ? null : auto).session(session))
+				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+		String form = saveForm(body);
+		String tag = saveButtonTag(body);
+
+		assertThat(form).as("保存はフォームの中").contains(tag);
+		assertThat(form).as("帯はフォームの中").contains(BAR_TAG);
+		assertThat(barHtml(body)).as("保存は帯の中").contains(tag);
+		assertThat(tag).contains("type=\"submit\"").contains("btn-primary");
+		assertThat(tag).as("form 属性は使わない").doesNotContain("form=");
+		Matcher token = Pattern.compile("<input[^>]*\\sname=\"_csrf\"[^>]*>").matcher(form);
+		assertThat(token.find()).as("トークンはフォームの中").isTrue();
+		assertThat(attribute(token.group(), "value")).as("トークンの値がある").isNotBlank();
+		assertThat(countOf(form, "data-budget-amount")).as("予算額の欄は、全部（6 つ）フォームの中").isEqualTo(6);
+		assertThat(countOf(body, "data-budget-amount")).isEqualTo(6);
+
+		// 送るとトークンが付く：フォームの中の欄（name のある input）だけを、フォームの送り先へ、同じセッションで送る
+		MockHttpServletRequestBuilder send = post(attribute(form.substring(0, form.indexOf('>') + 1), "action")).session(session).with(login);
+		Matcher input = Pattern.compile("<input[^>]*>").matcher(form);
+		int fields = 0;
+		while (input.find()) {
+			String name = attribute(input.group(), "name");
+			if (name != null) {
+				String value = attribute(input.group(), "value");
+				send.param(name, value == null ? "" : value);
+				fields++;
+			}
+		}
+		assertThat(fields).as("トークン 1 ＋ 科目 6 行 × 2（科目の ID と予算額）").isEqualTo(1 + 6 * 2);
+		int before = budgetRowsOfUser();
+		mockMvc.perform(send).andExpect(status().is3xxRedirection());
+		assertThat(budgetRowsOfUser()).as("保存された（冬の行が、保存済みの娯楽のほかに 5 つ増える）").isEqualTo(before + 5);
+	}
+
+	/** 帯は、保存のフォームの最後（表のカードの後ろ）で、横スクロールの入れ物（table-responsive）の外（中に置くと、画面の下に貼り付かない）。中身は合計と保存だけ */
+	@ParameterizedTest(name = "auto={0}：帯はフォームの最後で、横スクロールの入れ物の外")
+	@ValueSource(strings = { "", "1" })
+	void theBarIsTheLastPartOfTheFormOutsideTheScrollBox(String auto) throws Exception {
 		designExample();
 
 		String body = winter(auto.isEmpty() ? null : auto);
-		String tag = saveButtonTag(body);
+		String form = saveForm(body);
+		int card = form.indexOf("<div class=\"table-card table-responsive\">");
+		int bar = form.indexOf(BAR_TAG);
 
-		Matcher formTag = Pattern.compile("<form[^>]*\\bid=\"([^\"]+)\"[^>]*method=\"post\"[^>]*>|<form[^>]*method=\"post\"[^>]*\\bid=\"([^\"]+)\"[^>]*>").matcher(body);
-		assertThat(formTag.find()).as("保存のフォーム（POST）に id がある").isTrue();
-		String formId = formTag.group(1) != null ? formTag.group(1) : formTag.group(2);
-		assertThat(tag).contains("type=\"submit\"").contains("form=\"" + formId + "\"").contains("btn-primary");
-		assertThat(body.indexOf(tag)).as("表より前").isLessThan(body.indexOf("budget-table"));
-		assertThat(body.indexOf(tag)).as("フォームの外（フォームより前）").isLessThan(body.indexOf(formTag.group()));
-		assertThat(body.substring(body.indexOf("</table>"))).as("表の下に保存ボタンはない").doesNotContain(">保存</button>");
-		// CSRF のトークンは、保存のフォームの中にあり、上のボタンからも付く（同じフォームを送るため）
-		String formBody = body.substring(body.indexOf(formTag.group()), body.indexOf("</form>", body.indexOf(formTag.group())));
-		assertThat(formBody).contains("name=\"_csrf\"");
-		assertThat(formBody).as("入力欄はそのフォームの中").contains("rows[0].amount");
+		assertThat(card).as("表のカード").isPositive();
+		assertThat(bar).as("帯は表の後ろ").isGreaterThan(form.indexOf("</table>"));
+		String between = form.substring(card, bar);
+		assertThat(countOf(between, "<div")).as("表のカード（横スクロールの入れ物）は、帯の前で閉じている").isEqualTo(countOf(between, "</div>"));
+		String afterSave = form.substring(form.indexOf("</button>", bar) + "</button>".length());
+		assertThat(afterSave.strip()).as("保存は帯の最後で、帯はフォームの最後（あとは帯の閉じだけ）").isEqualTo("</div>");
+		assertThat(barHtml(body)).contains("予算額の合計", "data-budget-total", "data-budget-not-number", "data-budget-empty")
+				.as("帯に「キャンセル」は置かない").doesNotContain("キャンセル");
 	}
 
-	/** ふだんの画面：保存ボタンは「自動予算」ボタンと同じ行（間に行の終わりがない）の、そのあと（右端）。リンクの行はない */
-	@Test
-	void saveButtonIsOnTheSameRowAsTheAutoButtonOnTheRight() throws Exception {
+	/** 自動予算のカードの行（「自動予算」ボタンの行、1〜3 の切りかえの行）には、保存を置かない（issue 040 の段階 5 で、帯へ移した） */
+	@ParameterizedTest(name = "auto={0}：カードの行に保存はない")
+	@ValueSource(strings = { "", "2" })
+	void theRowsOfTheAutoBudgetCardHaveNoSaveButton(String auto) throws Exception {
 		designExample();
 
-		String body = winter(null);
-		String save = saveButtonTag(body);
-		String button = autoButtonTag(body);
-
-		int from = body.indexOf(button);
-		int to = body.indexOf(save);
-		assertThat(to).isGreaterThan(from);
-		assertThat(body.substring(from, to)).as("同じ行（同じ入れ物の中）").doesNotContain("</div>");
-		assertThat(save).as("右端").contains("budget-save");
+		String body = winter(auto.isEmpty() ? null : auto);
+		int action = body.indexOf("class=\"auto-budget-action\"");
+		assertThat(action).isPositive();
+		String actionRow = body.substring(action, body.indexOf("</div>", action));
+		assertThat(actionRow).contains("auto-budget-button", "auto-budget-note").doesNotContain("<button", "budget-save");
+		if (!auto.isEmpty()) {
+			int choices = body.indexOf("class=\"auto-budget-choices\"");
+			assertThat(choices).isPositive();
+			assertThat(body.substring(choices, body.indexOf("</section>", choices))).contains("btn-group").doesNotContain("<button", "budget-save");
+		}
 	}
 
-	/** 案を入れたあと：保存ボタンは、1〜3 のリンクと同じ行の右端。リンクのあと。塗りのボタン。リンクとは間をあける（CSS） */
+	/**
+	 * 「自動予算」ボタンを出さない季節（2000 年）でも、帯の合計と保存はある。案を入れていないときは、自動予算のカードを出さない
+	 * （保存を帯へ移したので、中身のない白いカードが残るため。issue 040 の段階 5）。案を入れたとき（材料なし）は、文があるのでカードを出す
+	 */
 	@Test
-	void saveButtonIsOnTheSameRowAsTheChoiceLinksOnTheRight() throws Exception {
-		designExample();
-
-		String body = winter("2");
-		String save = saveButtonTag(body);
-
-		int lastLink = body.indexOf("3. 上乗せしたい");
-		int to = body.indexOf(save);
-		assertThat(to).as("3 つめのリンクのあと").isGreaterThan(lastLink);
-		assertThat(count(body.substring(lastLink, to), "</div>")).as("同じ行：間にあるのは切りかえボタンの閉じだけ").isEqualTo(1);
-		assertThat(save).contains("btn-primary").contains("budget-save");
-		assertThat(autoButtonTag(body)).isNotNull();
-		assertThat(body.indexOf(autoButtonTag(body))).as("「自動予算」ボタンの行とは別の行").isLessThan(body.indexOf("直前の季節（"));
-	}
-
-	/** 自動予算のボタンを出さない画面（2000 年）や、材料がなくて選ぶリンクがない画面でも、保存ボタンは上に 1 つある */
-	@Test
-	void saveButtonStillExistsWithoutTheAutoButtonOrTheChoiceLinks() throws Exception {
+	void withoutTheAutoButtonTheBarStillHasTheSaveAndNoEmptyCardIsShown() throws Exception {
 		Category food = category("食費");
 		budget(food, p(2000, Season.SPRING), 7_000);
 		flush();
 
 		String noButton = page("2000", "spring", null);
-		saveButtonTag(noButton);
 		assertThat(autoButtonTag(noButton)).isNull();
-		assertThat(noButton.indexOf(">保存</button>")).isLessThan(noButton.indexOf("budget-table"));
+		assertThat(barHtml(noButton)).contains(saveButtonTag(noButton));
+		assertThat(barSum(noButton)).isEqualTo("予算額の合計 7,000円");
+		assertThat(noButton).as("中身のないカードは出さない").doesNotContain("auto-budget-card");
 
 		String noMaterial = page("2000", "spring", "1");
-		saveButtonTag(noMaterial);
-		assertThat(noMaterial.indexOf(">保存</button>")).isLessThan(noMaterial.indexOf("budget-table"));
+		assertThat(barHtml(noMaterial)).contains(saveButtonTag(noMaterial));
+		assertThat(noMaterial).contains("auto-budget-card");
+		assertThat(plain(noMaterial)).contains("案を作れる材料がありません");
 	}
 
-	/** 科目が 0 件のときは、保存ボタンもフォームも出さない（今までどおり） */
+	/** 科目が 0 件のときは、保存ボタンもフォームも帯も出さない（今までどおり） */
 	@Test
 	void noSaveButtonWithoutCategories() throws Exception {
 		String body = winter(null);
 
 		assertThat(body).doesNotContain(">保存</button>").doesNotContain("action=\"/budgets?");   // ログアウトも POST なので、保存の URL で見分ける
+		assertThat(body).doesNotContain(BAR_TAG);
 	}
 
-	/** 保存ボタンを右端に寄せ、リンクと間をあける規則が、自作の CSS にある */
+	/** 前の保存の置き場所と、表の合計の行の規則（.budget-save、.budget-sum、budget-total-cell、表の tfoot）は、issue 040 の段階 5 でなくした。帯の規則は BudgetTableStyleSheetTest */
 	@Test
-	void styleSheetPutsTheSaveButtonOnTheRight() throws Exception {
-		String css = new String(new org.springframework.core.io.ClassPathResource("static/css/style.css").getContentAsByteArray(),
-				java.nio.charset.StandardCharsets.UTF_8);
+	void styleSheetHasNoRuleForTheOldSaveButtonOrTheTotalRow() throws Exception {
+		String css = styleSheet().replaceAll("(?s)/\\*.*?\\*/", "");
 
-		assertThat(css).containsPattern("(?s)\\.budget-save\\s*\\{[^}]*margin-left:\\s*auto");
-		assertThat(css).containsPattern("(?s)\\.auto-budget-choices\\s*\\{[^}]*gap:");
+		assertThat(css).doesNotContain(".budget-save", ".budget-sum", "budget-total-cell", ".budget-table tfoot");
+		assertThat(css).containsPattern("(?s)\\.auto-budget-choices\\s*\\{[^}]*display:\\s*flex");
 	}
 
 	// ================================================================
@@ -1141,7 +1210,7 @@ class BudgetAutoControllerTest {
 		}
 		assertThat(plain(group.group(1))).contains("1. これで OK").contains("2. 節約したい（さらに 10% 減らす）").contains("3. 上乗せしたい（さらに 10% 増やす）");
 		assertThat(saveButtonTag(body)).as("保存は塗りのボタン").contains("btn-primary").doesNotContain("outline");
-		assertThat(body.indexOf("</div>", body.indexOf("btn-group"))).as("保存は切りかえボタンの外（右端）").isLessThan(body.indexOf(saveButtonTag(body)));
+		assertThat(body.indexOf(saveButtonTag(body))).as("保存は切りかえボタンの外（表の後ろの、下の帯。issue 040 の段階 5）").isGreaterThan(body.indexOf("</table>"));
 	}
 
 	/** 選んでいる切りかえボタンは、メニューの「今の画面」と同じ薄いターコイズの地に濃い文字 */
@@ -1281,7 +1350,7 @@ class BudgetAutoControllerTest {
 		assertThat(body).doesNotContain("未設定</td>");
 	}
 
-	/** 自作の CSS：表のセルは本文の色（灰色にしない。issue 020）、予算額の列は太い、「—」は薄い灰色、合計の行は 1.25rem で上の線が太い */
+	/** 自作の CSS：表のセルは本文の色（灰色にしない。issue 020）、予算額の列は太い、「—」は薄い灰色。合計の行の規則（1.25rem、太い上の線）は、合計の行と一緒になくした（issue 040 の段階 5） */
 	@Test
 	void styleSheetStylesTheTable() throws Exception {
 		String css = new String(new org.springframework.core.io.ClassPathResource("static/css/style.css").getContentAsByteArray(),
@@ -1290,8 +1359,7 @@ class BudgetAutoControllerTest {
 		assertThat(css).containsPattern("(?s)\\.budget-table tbody td[^{]*\\{[^}]*color:\\s*var\\(--hb-text\\)");
 		assertThat(css).containsPattern("(?s)\\.budget-amount[^{]*\\{[^}]*font-weight:\\s*700");
 		assertThat(css).containsPattern("(?s)\\.budget-dash\\s*\\{[^}]*color:\\s*var\\(--hb-text-sub\\)");
-		assertThat(css).containsPattern("(?s)tfoot[^{]*\\{[^}]*font-size:\\s*1\\.25rem");
-		assertThat(css).containsPattern("(?s)tfoot[^{]*\\{[^}]*border-top:\\s*[3-9]px");
+		assertThat(css.replaceAll("(?s)/\\*.*?\\*/", "")).doesNotContainPattern("\\.budget-table[^{]*tfoot");
 	}
 
 	/** 見出しは、どの季節でも「案のもと」。①のセルの季節の名前は、画面の季節（秋のとき「秋」） */
@@ -1400,23 +1468,19 @@ class BudgetAutoControllerTest {
 		assertThat(String.join(" ", rulesWith(css, ".budget-ref"))).as("参考の 3 列は小さくしない").doesNotContain("font-size");
 	}
 
-	/** 合計の行の数字は、どの列も同じ色・同じ大きさ・同じ太さ（budget-sum）。予算額の合計だけ違う、をなくす */
-	@Test
-	void totalRowNumbersShareOneStyle() throws Exception {
+	/**
+	 * 帯の合計（issue 040 の段階 5。表の合計の行の数字〔budget-sum〕から置きかえた）：「予算額の合計」の言葉のあとに、数字と「円」を strong に入れる
+	 * （CSS で 20px の太字。BudgetTableStyleSheetTest）。JavaScript が書き直すのは、数字の span（data-budget-total）だけなので、「円」はいつも残る
+	 */
+	@ParameterizedTest(name = "auto={0}：帯の合計は、言葉 → 数字と円（strong）")
+	@ValueSource(strings = { "", "1" })
+	void theBarTotalHasTheWordsThenTheNumberAndYenInStrong(String auto) throws Exception {
 		designExample();
 
-		String body = winter("1");
-		Matcher foot = Pattern.compile("(?s)<tfoot>(.*?)</tfoot>").matcher(body);
-		assertThat(foot.find()).isTrue();
-		Matcher sums = Pattern.compile("<(span|strong)[^>]*budget-sum[^>]*>\\s*([0-9,]+)\\s*</").matcher(foot.group(1));
-		List<String> numbers = new ArrayList<>();
-		while (sums.find()) {
-			numbers.add(sums.group(2));
-		}
-		assertThat(numbers).as("予算額・直前の実績・直前の予算の合計の 3 つが、同じクラス（見出しと同じ並び）").containsExactly("186,000", "80,400", "173,000");
+		String bar = barHtml(winter(auto.isEmpty() ? null : auto));
 
-		String sum = String.join(" ", rulesWith(styleSheet(), ".budget-sum"));
-		assertThat(sum).containsPattern("color:\\s*var\\(--hb-text\\)").containsPattern("font-size:\\s*1\\.25rem").containsPattern("font-weight:\\s*700");
+		assertThat(bar).containsPattern("(?s)<p class=\"budget-bar-sum\">\\s*予算額の合計\\s*<strong><span data-budget-total>"
+				+ (auto.isEmpty() ? "5,000" : "186,000") + "</span>円</strong>\\s*</p>");
 	}
 
 	private static double luminance(String hex) {
@@ -1508,17 +1572,18 @@ class BudgetAutoControllerTest {
 		assertThat(countOf(body, "data-budget-amount")).isEqualTo(6);
 	}
 
-	/** 合計の数字の入れ物に data-budget-total。固定の 2 つの文にも、それぞれ印。2 つとも hidden のまま */
+	/** 合計の数字の入れ物に data-budget-total。固定の 2 つの文にも、それぞれ印。2 つとも hidden のまま。3 つとも帯の中（issue 040 の段階 5 で、印ごと帯へ移した） */
 	@Test
 	void totalAndTheTwoFixedSentencesAreMarked() throws Exception {
 		designExample();
 
 		String body = winter(null);
+		String bar = barHtml(body);
 
 		assertThat(countOf(body, "data-budget-total")).isEqualTo(1);
-		assertThat(body).containsPattern("(?s)<strong[^>]*\\bdata-budget-total\\b[^>]*>\\s*5,000\\s*</strong>");
-		assertThat(body).containsPattern("(?s)<(?=[^>]*\\bhidden\\b)[^>]*\\bdata-budget-not-number\\b[^>]*>\\s*数字でない欄があります\\s*</");
-		assertThat(body).containsPattern("(?s)<(?=[^>]*\\bhidden\\b)[^>]*\\bdata-budget-empty\\b[^>]*>\\s*空の欄があります\\s*</");
+		assertThat(bar).containsPattern("(?s)<span[^>]*\\bdata-budget-total\\b[^>]*>\\s*5,000\\s*</span>円");
+		assertThat(bar).containsPattern("(?s)<(?=[^>]*\\bhidden\\b)[^>]*\\bdata-budget-not-number\\b[^>]*>\\s*数字でない欄があります\\s*</");
+		assertThat(bar).containsPattern("(?s)<(?=[^>]*\\bhidden\\b)[^>]*\\bdata-budget-empty\\b[^>]*>\\s*空の欄があります\\s*</");
 		assertThat(countOf(body, "data-budget-not-number")).isEqualTo(1);
 		assertThat(countOf(body, "data-budget-empty")).isEqualTo(1);
 	}
@@ -1564,7 +1629,7 @@ class BudgetAutoControllerTest {
 		assertThat(script).doesNotContain("手で直した額は消えます");
 	}
 
-	/** 入力エラーで表示し直した画面でも、印と読み込みは同じ（合計は「—」で、JavaScript が開いたときに計算する） */
+	/** 入力エラーで表示し直した画面でも、印と読み込みは同じ（帯の合計は「—円」で、JavaScript が開いたときに計算する。「円」は、いつも出す〔Q040-1〕） */
 	@Test
 	void markersAlsoExistOnTheRedisplayedScreenAfterAnInputError() throws Exception {
 		Category food = category("食費");
@@ -1577,7 +1642,8 @@ class BudgetAutoControllerTest {
 
 		assertThat(body).contains(SCRIPT_TAG);
 		assertThat(body).contains("data-budget-amount").contains("data-budget-total");
-		assertThat(body).containsPattern("(?s)<strong[^>]*\\bdata-budget-total\\b[^>]*>\\s*—\\s*</strong>");
+		assertThat(barHtml(body)).containsPattern("(?s)<span[^>]*\\bdata-budget-total\\b[^>]*>\\s*—\\s*</span>円");
+		assertThat(barSum(body)).isEqualTo("予算額の合計 —円");
 	}
 
 
@@ -1604,7 +1670,7 @@ class BudgetAutoControllerTest {
 	private static final String SAVE_CONFIRM_TOTAL = "2026 年 冬の予算を保存します（合計 {total} 円）。よろしいですか？";
 	private static final String SAVE_CONFIRM_PLAIN = "2026 年 冬の予算を保存します。よろしいですか？";
 
-	/** 「自動予算」の説明の文、1〜3 のボタン、保存が、白いカード（auto-budget-card）の中に入る。ふだんの画面は、ボタン・一言・保存 */
+	/** 「自動予算」の説明の文、1〜3 のボタンが、白いカード（auto-budget-card）の中に入る。ふだんの画面は、ボタン・一言。保存は、カードの中に置かない（issue 040 の段階 5 で、下の帯へ） */
 	@ParameterizedTest(name = "auto={0}：自動予算のカード")
 	@ValueSource(strings = { "", "1", "2", "3" })
 	void theAutoBudgetPartsAreInsideOneCard(String auto) throws Exception {
@@ -1616,7 +1682,7 @@ class BudgetAutoControllerTest {
 		assertThat(start).as("カードがある").isGreaterThan(0);
 		assertThat(countOf(body, "class=\"auto-budget-card")).isEqualTo(1);
 		String card = body.substring(start, body.indexOf("<form", start));
-		assertThat(card).contains("auto-budget-button").contains(">保存</button>");
+		assertThat(card).contains("auto-budget-button").doesNotContain(">保存</button>");
 		if (!auto.isEmpty()) {
 			assertThat(card).contains("auto-budget-summary").contains("btn-group").contains("直前の季節（");
 		}
@@ -1640,16 +1706,17 @@ class BudgetAutoControllerTest {
 		assertThat(body).containsPattern("(?s)<div class=\"table-card table-responsive\">\\s*<table[^>]*budget-table");
 	}
 
-	/** 合計の数字のセルに、一の位をそろえる印（budget-total-cell）。ふだんも、案を入れたあとも、1 つだけ */
-	@ParameterizedTest(name = "auto={0}：合計のセルの印")
+	/** 予算額の合計は、帯の中に 1 つだけ。表の合計の行（tfoot）と、合計のセルの印（budget-total-cell）は、issue 040 の段階 5 でなくした。ふだんも、案を入れたあとも */
+	@ParameterizedTest(name = "auto={0}：合計は帯の中だけ")
 	@ValueSource(strings = { "", "1" })
-	void theTotalCellHasTheAlignmentClass(String auto) throws Exception {
+	void theTotalIsOnlyInTheBar(String auto) throws Exception {
 		designExample();
 
 		String body = winter(auto.isEmpty() ? null : auto);
 
-		assertThat(countOf(body, "budget-total-cell")).isEqualTo(1);
-		assertThat(body).containsPattern("(?s)<td class=\"num budget-total-cell\">\\s*<strong[^>]*data-budget-total");
+		assertThat(countOf(body, "data-budget-total")).isEqualTo(1);
+		assertThat(barHtml(body)).contains("data-budget-total");
+		assertThat(body).doesNotContain("<tfoot", "budget-total-cell");
 	}
 
 	private static String formTag(String body) {

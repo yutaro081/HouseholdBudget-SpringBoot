@@ -124,9 +124,9 @@ class ComparisonStyleSheetTest {
 		assertThat(rule(css(), ".comparison-table .cell-sub")).contains("color: var(--hb-text-sub)", "font-size: var(--hb-font-size-small)", "font-weight: 400");
 	}
 
-	/** 合計行（予算設定の合計の行と同じ形）：1.25rem（20px。4 段の中の大きさ）の太字、上の線を太く（3px）。issue 024 で決めた：小さくしない */
+	/** 合計行：1.25rem（20px。4 段の中の大きさ）の太字、上の線を太く（3px）。issue 024 で決めた：小さくしない（予算設定の表の合計の行も同じ形だったが、issue 040 の段階 5 でなくした） */
 	@Test
-	void theTotalRowIsLargeWithAThickLineAboveLikeTheBudgetScreen() throws Exception {
+	void theTotalRowIsLargeWithAThickLineAbove() throws Exception {
 		String total = rule(css(), ".comparison-table tr.total-row td");
 
 		assertThat(total).contains("font-size: 1.25rem", "font-weight: 700", "border-top: 3px solid var(--hb-text)");

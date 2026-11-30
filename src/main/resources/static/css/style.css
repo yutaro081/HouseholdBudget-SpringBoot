@@ -53,7 +53,7 @@
     --hb-within-icon: #B4571A;
     --hb-divider: #C9D2D1;
     --hb-key-number-size: 1rem;
-    /* 予算設定：入力欄の数字の右端と、合計の数字の右端（一の位）をそろえる余白。入力欄の右の内側の余白と、合計のセルの右の余白に、同じ値を使う（issue 024） */
+    /* 予算設定：入力欄の数字の右の内側の余白（issue 024。issue 040 の段階 5 で表の合計の行をなくすまでは、合計のセルの右の余白にも使い、一の位をそろえていた） */
     --hb-budget-digit-inset: 0.75rem;
     /* 予算設定の表の列の幅（issue 040 の段階 4。設計書 2.3）：5 列の割合。合計は 100%。帯（段階 5）でも使う */
     --hb-budget-col-category: 22%;
@@ -66,6 +66,8 @@
     --hb-budget-col-amount-before: 30.303%;    /* 押す前の予算額の列 ＝ 20 ÷ 66 */
     --hb-budget-min-width: 55rem;              /* 押した後の表の最小の幅 ＝ 11rem ÷ 20% */
     --hb-budget-min-width-before: 36.3rem;     /* 押す前の表の最小の幅 ＝ 55rem × 66% */
+    /* 下に固定する帯の「保存」の、文字の間の広さ（取引の登録画面と予算設定の帯。issue 038 の段階 2-3。予算設定でも使うので、issue 040 の段階 5 で html:has(.form-bar) から移した）。変えるときは、ここだけ */
+    --hb-form-bar-save-spacing: 0.5em;
     --hb-input-border: #849290;
     --hb-input-bg: #FFFFFF;
     --hb-apricot: #FFF2E5;
@@ -318,7 +320,6 @@ main.form-wide {
  */
 html:has(.form-bar) {
     --hb-form-bar-height: 4rem;
-    --hb-form-bar-save-spacing: 0.5em;   /* 帯の「保存」の、文字の間の広さ。変えるときは、ここだけ */
     scroll-padding-bottom: var(--hb-form-bar-height);   /* Tab で移った欄が、帯の下に隠れないように */
 }
 
@@ -825,7 +826,7 @@ table.list th.num {
     margin: 0 0 16px;
 }
 
-/* 予算設定の表：予算額の入力欄。取引の登録画面の金額の欄（.amount-input）と同じ枠（issue 020）：2px のターコイズ（--hb-teal。基本のターコイズは枠にだけ使う）の枠、数字は右寄せ。文字は表のセルと同じ 1rem（issue 024）。一の位は、右の内側の余白（--hb-budget-digit-inset）で、合計の数字の右端にそろえる */
+/* 予算設定の表：予算額の入力欄。取引の登録画面の金額の欄（.amount-input）と同じ枠（issue 020）：2px のターコイズ（--hb-teal。基本のターコイズは枠にだけ使う）の枠、数字は右寄せ。文字は表のセルと同じ 1rem（issue 024）。数字の右の内側の余白は --hb-budget-digit-inset */
 .budget-table input[type="text"] {
     width: 10em;
     border: 2px solid var(--hb-teal);
@@ -1008,7 +1009,7 @@ table.list th.num {
     margin-right: var(--hb-space-2);
 }
 
-/* 合計行（予算設定の合計行と同じ形）：大きな文字（1.25rem。4 段の中の大きさ）、上の線を太く。チップの大きさは変わらない（13px） */
+/* 合計行：大きな文字（1.25rem。4 段の中の大きさ）、上の線を太く。チップの大きさは変わらない（13px）（予算設定の表の合計行も同じ形だったが、issue 040 の段階 5 でなくした） */
 .comparison-table tr.total-row td {
     font-size: 1.25rem;
     font-weight: 700;
@@ -1990,7 +1991,7 @@ main.list-wide {
 
 /* 予算設定の「自動予算」（設計書 2.3、issue 019）：ボタンと一言、選ぶリンク、最初の文、表の数字 */
 
-/* 自動予算のカード（issue 024）：ボタンと一言、案の文、1〜3 の切りかえ、保存を入れる白いカード。左に 4px のターコイズの線（複写のお知らせ alert-info と同じ形）。基本のターコイズは線だけ */
+/* 自動予算のカード（issue 024）：ボタンと一言、案の文、1〜3 の切りかえを入れる白いカード（保存は、issue 040 の段階 5 で下の帯へ移した）。左に 4px のターコイズの線（複写のお知らせ alert-info と同じ形）。基本のターコイズは線だけ */
 .auto-budget-card {
     display: flex;
     flex-direction: column;
@@ -2034,12 +2035,11 @@ main.list-wide {
     font-size: var(--hb-font-size-small);
 }
 
-/* 選ぶリンク 3 つと保存ボタンの行：保存ボタンは右端。リンクとは間をあける（押し間違えない） */
+/* 選ぶリンク 3 つの行（issue 040 の段階 5 までは、右端に保存ボタンがあり、リンクとの間をあけていた。保存は下の帯へ移した） */
 .auto-budget-choices {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 32px;
 }
 
 /* 切りかえボタン（btn-group）：選んでいるものは、メニューの「今の画面」と同じ薄いターコイズの地に濃い文字（太さ 700）。保存は塗り、切りかえは枠線で、見た目を変える */
@@ -2047,10 +2047,6 @@ main.list-wide {
     background-color: var(--hb-teal-pale);
     color: var(--hb-teal-text);
     font-weight: 700;
-}
-
-.budget-save {
-    margin-left: auto;
 }
 
 .auto-budget-summary p {
@@ -2061,13 +2057,12 @@ main.list-wide {
     margin-bottom: 0;
 }
 
-.budget-table td.num,
-.budget-table tfoot td:last-child {
+.budget-table td.num {
     text-align: right;
 }
 
 /* 予算設定の表の見た目（設計書 2.3、issue 019。ブラウザで見て決めた）。数字の列は見出しも右寄せ。
-   参考の列（直前の季節の予算・実績・案のもと）は灰色で少し小さく、予算額の列は太くして目立たせる。合計の行は大きく、上の線を太く */
+   参考の列（直前の季節の予算・実績・案のもと）は灰色で少し小さく、予算額の列は太くして目立たせる（表の合計の行は、issue 040 の段階 5 でなくした） */
 .budget-table th.num {
     text-align: right;
 }
@@ -2128,7 +2123,7 @@ main.list-wide {
     padding-left: 1rem;
 }
 
-/* 予算額の列：太字で目立たせる。入力欄は、セルの右に寄せて、見出し・合計の数字の右端にそろえる。見出しは濃いターコイズ（#0B6E6B。issue 020。大きさ・太さは、ほかの見出しと同じ） */
+/* 予算額の列：太字で目立たせる。入力欄は、セルの右に寄せて、見出しの右端（と、992px 以上では下の帯の合計の右の端）にそろえる。見出しは濃いターコイズ（#0B6E6B。issue 020。大きさ・太さは、ほかの見出しと同じ） */
 .budget-table td.budget-amount {
     font-weight: 700;
 }
@@ -2147,27 +2142,88 @@ main.list-wide {
     font-weight: 700;
 }
 
-/* 合計の行の数字：どの列も同じ色・大きさ・太さ */
-.budget-table .budget-sum {
-    color: var(--hb-text);
-    font-size: 1.25rem;
-    font-weight: 700;
-}
-
 /* 前の季節の予算が未設定のときの「—」 */
 .budget-dash {
     color: var(--hb-text-sub);
 }
 
-.budget-table tfoot th,
-.budget-table tfoot td {
-    font-size: 1.25rem;
-    border-top: 3px solid var(--hb-text);
+/*
+ * 予算設定の画面の下に固定する帯（issue 040 の段階 5。設計書 2.3）：予算額の合計と保存。ページを下に動かしても、いつも画面の下に見える（sticky）。
+ * いちばん下まで動かすと、表のカードの下に収まり、隠さない（外側の要素に、はみ出しを隠す指定〔overflow〕を置かないこと。置くと sticky が効かなくなる）。
+ * 見た目は、取引の登録画面の帯（.form-bar）を写した（地は白、上の端に区切りの線とうすい影、文字は本文の色、z-index 20）。.form-bar は白いカードの中にある前提で、
+ * 左右と下にはみ出させ、下の角だけ丸めているので、共有しない（取引の画面の規則には触れない）。同じ値は、BudgetTableStyleSheetTest が .form-bar と比べる。
+ * 角は丸めない（本人がブラウザで見て決める）。ふだん（992px 未満）は、はじめから 2 行（上の行に合計、下の行に保存。どちらも右寄せ。行の間は 8px）。992px 以上は下の @media
+ */
+html:has(.budget-bar) {
+    --hb-budget-bar-height: 6.5rem;   /* 2 行：上下の余白 12px × 2 ＋ 合計の行 30px ＋ 行の間 8px ＋ ボタン 約 38px ＝ 約 100px に、少し余裕を見る（取引の画面と同じ計算） */
+    scroll-padding-bottom: var(--hb-budget-bar-height);   /* Tab で移った欄が、帯の下に隠れないように */
 }
 
-/* 合計の数字のセル：右の余白を、セルの余白（0.5rem）＋ 入力欄の枠（2px）＋ 入力欄の右の内側の余白に。入力欄の数字と合計の数字の一の位が、縦にそろう（issue 024） */
-.budget-table tfoot td.budget-total-cell {
-    padding-right: calc(0.5rem + 2px + var(--hb-budget-digit-inset));
+.budget-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--hb-space-2) var(--hb-space-4);
+    min-height: var(--hb-budget-bar-height);
+    padding: var(--hb-space-3) var(--hb-space-4);
+    background-color: var(--hb-input-bg);
+    color: var(--hb-text);
+    border-top: 1px solid var(--hb-line);
+    box-shadow: 0 -2px 8px rgba(36, 48, 47, 0.08);
+}
+
+/* 合計の箱：「数字でない欄があります」「空の欄があります」（hidden。budget-total.js が見せる）→ 合計、の順に、右寄せで並べる。992px 未満は 1 行目いっぱい */
+.budget-bar-total {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-end;
+    column-gap: var(--hb-space-3);
+}
+
+/* 「予算額の合計」の言葉は本文の大きさ。数字と「円」は 20px の太字（取引の画面の明細の合計と同じ。言葉と数字は、ベースラインでそろう） */
+.budget-bar-sum {
+    margin: 0;
+}
+
+.budget-bar-sum strong {
+    font-size: var(--hb-font-size-h2);
+    font-weight: 700;
+}
+
+/* 帯の「保存」（どの幅でも）：最小の幅は、取引の画面の「キャンセル」と同じ（「5」は「キャンセル」の字数。全角の字は 1 文字が 1em。px は書かない）。
+   「保」と「存」の間は、取引の画面の帯の保存と同じ変数（letter-spacing は最後の文字の後ろにも付くので、同じ分を左の内側の余白に足して、文字を真ん中にする）。
+   --bs-btn-padding-x・--bs-btn-border-width は、Bootstrap のボタンの左右の余白と枠の太さ。こちらの指定は .btn より強いので、読み込む順番に頼らず勝つ */
+.budget-bar > .btn-primary {
+    min-width: calc(5em + 2 * var(--bs-btn-padding-x) + 2 * var(--bs-btn-border-width));
+    letter-spacing: var(--hb-form-bar-save-spacing);
+    padding-left: calc(var(--bs-btn-padding-x) + var(--hb-form-bar-save-spacing));
+}
+
+/* 992px 以上：1 行（高さ 4rem）。合計の箱の幅を、表の列の変数の「科目＋案のもと＋予算額」（66%）にして、中を右寄せにする。
+   箱の右の内側の余白を、表のセルの右の余白（Bootstrap の .table のセルの 0.5rem）と同じにして、合計（「円」を含む）の右の端を、予算額の欄の右の端にそろえる（押す前も、押した後も）。
+   帯の左右の内側の余白は 0（割合を、表と同じ幅から計算するため。表のカードの枠 1px の分のずれは、1px 未満）。保存は、合計のすぐ右（間は上の gap の --hb-space-4）。
+   992px 以上では、表は横にスクロールしない見込み（本体の幅が、表の最小の幅 55rem より広い）。この @media は、上の規則より後ろに置く（同じ強さの指定は、後ろが勝つ） */
+@media (min-width: 992px) {
+    html:has(.budget-bar) {
+        --hb-budget-bar-height: 4rem;
+    }
+
+    .budget-bar {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        padding: var(--hb-space-3) 0;
+    }
+
+    .budget-bar-total {
+        flex: 0 0 calc(var(--hb-budget-col-category) + var(--hb-budget-col-basis) + var(--hb-budget-col-amount));
+        padding-right: 0.5rem;
+    }
 }
 
 /* お知らせの枠（issue 021。設計書 2.3「色の決まり」）：成功・失敗・案内・複写のお知らせを、同じ形にそろえる。

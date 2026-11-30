@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.within;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -138,29 +140,146 @@ class BudgetTableStyleSheetTest {
 		assertThat(card.replace("border-left: 4px solid var(--hb-teal);", "")).as("基本のターコイズは線だけ").doesNotContain("var(--hb-teal)");
 	}
 
-	/** 一の位をそろえる：入力欄の数字の右端と、合計の数字の右端は、同じ余白の変数（1 つ）で決める */
+	/** 入力欄の数字の右の余白は、変数 1 つで決める（issue 024 では、この余白で、合計の行の数字と一の位をそろえていた。合計の行は、issue 040 の段階 5 でなくした） */
 	@Test
-	void theLastDigitOfTheInputsAndTheTotalAreAlignedByOneVariable() throws Exception {
+	void theRightPaddingOfTheInputsIsOneVariable() throws Exception {
 		String css = css();
 		Matcher definition = Pattern.compile("--hb-budget-digit-inset:\s*([^;]+);").matcher(css);
 
 		assertThat(definition.find()).as("余白の変数がある").isTrue();
 		assertThat(definition.find()).as("変数は 1 つだけ決める").isFalse();
 		assertThat(rule(css, ".budget-table input[type=\"text\"]")).contains("padding-right: var(--hb-budget-digit-inset)");
-		String total = rule(css, ".budget-table tfoot td.budget-total-cell");
-		assertThat(total).as("合計のセルの右の余白 ＝ セルの余白 ＋ 入力欄の枠 2px ＋ 入力欄の内側の余白")
-				.contains("padding-right: calc(0.5rem + 2px + var(--hb-budget-digit-inset))");
+		assertThat(css).as("合計のセルの規則は、なくした").doesNotContain("budget-total-cell");
 	}
 
-	/** 文字の大きさは 4 段（入力欄・セル・「自動予算」ボタンは 1rem）。合計の行は、20px の太字のまま（上の太い線 3px も） */
+	/** 文字の大きさは 4 段（入力欄・セル・「自動予算」ボタンは 1rem）。帯の合計の数字と「円」は 20px の太字（issue 040 の段階 5。表の合計の行の 1.25rem・太字を引きつぐ。取引の画面の明細の合計と同じ） */
 	@Test
-	void sizesAreOnTheFourStepsAndTheTotalRowStaysAt20px() throws Exception {
+	void sizesAreOnTheFourStepsAndTheBarTotalIs20pxBold() throws Exception {
 		String css = css();
 
 		assertThat(rule(css, ".budget-table input[type=\"text\"]")).contains("font-size: var(--hb-font-size-body)").doesNotContain("1.125rem");
 		assertThat(rule(css, ".btn.auto-budget-button")).contains("--bs-btn-font-size: var(--hb-font-size-body)").doesNotContain("1.0625rem");
-		assertThat(rule(css, ".budget-table .budget-sum")).contains("font-size: 1.25rem", "font-weight: 700");
-		assertThat(rule(css, ".budget-table tfoot th,\n.budget-table tfoot td")).contains("font-size: 1.25rem", "border-top: 3px solid var(--hb-text)");
+		assertThat(rule(css, ".budget-bar-sum strong")).contains("font-size: var(--hb-font-size-h2)", "font-weight: 700");
+		assertThat(rule(css, ".budget-bar-sum")).as("言葉は本文の大きさ。p の下の余白は 0").contains("margin: 0").doesNotContain("font-size");
+		assertThat(css).as("表の合計の行の規則は、なくした").doesNotContain(".budget-sum", ".budget-table tfoot");
+	}
+
+	// ---- issue 040 の段階 5：画面の下に固定する帯（予算額の合計と保存）。貼り付くか、そろうかは、ブラウザで確かめる ----
+
+	/** @media の中の規則（字下げした「selector { … }」）。同じ @media が何回あっても、その中から 1 つだけ見つかる */
+	private static String mediaRule(String css, String query, String selector) {
+		Matcher media = Pattern.compile("(?s)@media " + Pattern.quote(query) + " \\{(.*?)\\n\\}").matcher(css);
+		String found = null;
+		while (media.find()) {
+			Matcher m = Pattern.compile("(?m)^\\s+" + Pattern.quote(selector) + "\\s*\\{([^}]*)\\}").matcher(media.group(1));
+			if (m.find()) {
+				assertThat(found).as(query + " の " + selector + " は 1 つだけ").isNull();
+				found = m.group(1);
+			}
+		}
+		assertThat(found).as(query + " の中の規則 " + selector + " がある").isNotNull();
+		return found;
+	}
+
+	/** 規則の中の宣言の値（「name: 値;」の値） */
+	private static String value(String rule, String name) {
+		Matcher m = Pattern.compile("(?m)^\\s*" + Pattern.quote(name) + ":\\s*([^;]+);").matcher(rule);
+		assertThat(m.find()).as(name + " がある").isTrue();
+		return m.group(1).strip();
+	}
+
+	/**
+	 * 帯の見た目は、取引の登録画面の帯（.form-bar）と同じ（CSS は写した。決まったこと 3）：画面の下に貼り付く（sticky・bottom 0）、重なりの順、地の色、文字の色、上の線、影。
+	 * 保存の「保」と「存」の間（letter-spacing と、同じ分の左の内側の余白）も同じ。値は .form-bar から読むので、どちらかだけを直すと落ちる。帯の角は丸めない（Q040-3）
+	 */
+	@Test
+	void theBarLooksLikeTheBarOfTheTransactionForm() throws Exception {
+		String css = css();
+		String formBar = rule(css, ".form-bar");
+		String bar = rule(css, ".budget-bar");
+
+		for (String name : new String[] { "position", "bottom", "z-index", "background-color", "color", "border-top", "box-shadow" }) {
+			assertThat(value(bar, name)).as(name).isEqualTo(value(formBar, name));
+		}
+		assertThat(value(bar, "position")).isEqualTo("sticky");
+		assertThat(value(bar, "bottom")).isEqualTo("0");
+		String formSave = rule(css, ".form-bar-buttons > .btn-primary");
+		String save = rule(css, ".budget-bar > .btn-primary");
+		for (String name : new String[] { "letter-spacing", "padding-left" }) {
+			assertThat(value(save, name)).as("保存の " + name).isEqualTo(value(formSave, name));
+		}
+		assertThat(bar).as("帯の角は丸めない（本人がブラウザで見て決める）").doesNotContain("border-radius");
+	}
+
+	/** 帯の「保存」の幅：取引の画面の「キャンセル」（5 文字）と同じ幅を、最小の幅にする（決まったこと 4。px は書かない） */
+	@Test
+	void theSaveButtonOfTheBarIsAtLeastAsWideAsTheCancelButton() throws Exception {
+		String save = rule(css(), ".budget-bar > .btn-primary");
+
+		assertThat(save).contains("min-width: calc(5em + 2 * var(--bs-btn-padding-x) + 2 * var(--bs-btn-border-width))");
+		assertThat(save).as("px は書かない").doesNotContainPattern("[0-9]px");
+	}
+
+	/** 「保」と「存」の間の変数は :root に 1 つだけ（予算画面でも使うので、html:has(.form-bar) から移した。値は em） */
+	@Test
+	void theSaveSpacingVariableIsOnTheRootOnly() throws Exception {
+		String css = css();
+
+		number(css, "--hb-form-bar-save-spacing", "em");
+		assertThat(rule(css, ":root")).contains("--hb-form-bar-save-spacing:");
+		assertThat(rule(css, "html:has(.form-bar)")).doesNotContain("--hb-form-bar-save-spacing");
+	}
+
+	/**
+	 * 帯の高さと、ページの下の余白：帯の最小の高さは変数。この画面だけ、ページに scroll-padding-bottom（Tab で移った欄が、帯の下に隠れない）。
+	 * 992px 未満は、はじめから 2 行（合計が 1 行目いっぱいで右寄せ、保存は 2 行目の右）で 6.5rem、992px 以上は 1 行で 4rem
+	 */
+	@Test
+	void thePageKeepsRoomForTheBarAndBelow992pxTheBarHasTwoRows() throws Exception {
+		String css = css();
+
+		assertThat(rule(css, "html:has(.budget-bar)")).contains("--hb-budget-bar-height: 6.5rem", "scroll-padding-bottom: var(--hb-budget-bar-height)");
+		assertThat(mediaRule(css, "(min-width: 992px)", "html:has(.budget-bar)")).contains("--hb-budget-bar-height: 4rem");
+		assertThat(rule(css, ".budget-bar")).contains("min-height: var(--hb-budget-bar-height)", "display: flex", "flex-wrap: wrap", "justify-content: flex-end");
+		assertThat(rule(css, ".budget-bar-total")).contains("flex: 1 1 100%", "justify-content: flex-end");
+	}
+
+	/**
+	 * 992px 以上：合計の箱の幅は、表の列の変数の「科目＋案のもと＋予算額」。中は右寄せで、右の内側の余白は表のセルの右の余白（0.5rem）と同じなので、
+	 * 合計の右の端が、予算額の欄の右の端にそろう。帯の左右の内側の余白は 0（割合を、表と同じ幅から計算するため）。保存は合計のすぐ右（間は余白の変数）
+	 */
+	@Test
+	void from992pxTheTotalEndsAtTheRightEdgeOfTheAmountInputAndTheSaveIsNextToIt() throws Exception {
+		String css = css();
+
+		assertThat(mediaRule(css, "(min-width: 992px)", ".budget-bar")).contains("flex-wrap: nowrap", "justify-content: flex-start", "padding: var(--hb-space-3) 0");
+		assertThat(mediaRule(css, "(min-width: 992px)", ".budget-bar-total")).contains(
+				"flex: 0 0 calc(var(--hb-budget-col-category) + var(--hb-budget-col-basis) + var(--hb-budget-col-amount))", "padding-right: 0.5rem");
+		assertThat(rule(css, ".budget-bar")).as("合計と保存の間・2 行の間は、余白の変数").contains("gap: var(--hb-space-2) var(--hb-space-4)");
+	}
+
+	/**
+	 * 帯の外側に当たる要素（html、body、main〔container・table-wide〕、フォーム）と、帯・ページの規則に、はみ出しの指定（overflow）がない。
+	 * 外側に overflow があると、sticky の帯が画面の下に貼り付かなくなる。表の横スクロール（table-responsive）は、帯の外にあるのでよい（HTML のテストが見る）
+	 */
+	@Test
+	void theElementsAroundTheBarHaveNoOverflowRule() throws Exception {
+		List<String> around = List.of("html", "body", "main", "main.container", "main.table-wide", "form", "html:has(.budget-bar)", ".budget-bar");
+		Matcher block = Pattern.compile("([^{}]+)\\{([^{}]*)\\}").matcher(css());
+		List<String> found = new ArrayList<>();
+		int checked = 0;
+		while (block.find()) {
+			for (String selector : block.group(1).split(",")) {
+				if (around.contains(selector.strip())) {
+					checked++;
+					if (block.group(2).contains("overflow")) {
+						found.add(selector.strip());
+					}
+				}
+			}
+		}
+		assertThat(checked).as("外側の要素の規則が見つかる（検索の形が合っている）").isGreaterThanOrEqualTo(5);
+		assertThat(found).as("帯の外側の要素に overflow の指定がある").isEmpty();
 	}
 
 	/** 右の 2 列（前の季節の実績・前の季節の予算）の数字は折り返さない。幅は列の割合の変数（issue 040 の段階 4。以前は 18%） */
