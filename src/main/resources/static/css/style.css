@@ -638,12 +638,16 @@ html:has(.form-bar) {
 /*
  * メニューの「設定」（issue 029）：<details> の summary を、メニューの項目（.menu a）と同じ形にする。三角の印は、ブラウザの印を消して、線で描く（新しい色は使わない）。
  * 開いた中身（.menu-group-items）は、summary のすぐ下に重ねる。白い地、枠は区切り線の色。JavaScript は使わない（外を押しても閉じない。別の画面へ移ると閉じた形に戻る）
+ * 予算設定・予実比較の「ほかの季節を選ぶ」（.season-more と、開いた中身の .season-select。issue 040 の段階 6）は、summary と箱の規則をここで共有する（セレクタを並べて書く）。
+ * 規則を直すと両方が変わる。季節だけの指定は、季節の所（.season-more .season-select）に書く。アイコンと「今の画面」の印は、ヘッダーだけ。ヘッダーの見た目が変わらないことは SeasonNavLayoutTest が確かめる
  */
-.menu-group {
+.menu-group,
+.season-more {
     position: relative;
 }
 
-.menu-group summary {
+.menu-group summary,
+.season-more summary {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -655,11 +659,13 @@ html:has(.form-bar) {
     cursor: pointer;
 }
 
-.menu-group summary::-webkit-details-marker {
+.menu-group summary::-webkit-details-marker,
+.season-more summary::-webkit-details-marker {
     display: none;
 }
 
-.menu-group summary::after {
+.menu-group summary::after,
+.season-more summary::after {
     content: "";
     width: 6px;
     height: 6px;
@@ -669,7 +675,8 @@ html:has(.form-bar) {
     transform: rotate(45deg);
 }
 
-.menu-group[open] summary::after {
+.menu-group[open] summary::after,
+.season-more[open] summary::after {
     margin-top: 3px;
     transform: rotate(-135deg);
 }
@@ -678,11 +685,13 @@ html:has(.form-bar) {
     flex: none;
 }
 
-.menu-group summary:hover {
+.menu-group summary:hover,
+.season-more summary:hover {
     color: var(--hb-teal-text);
 }
 
-.menu-group summary:focus-visible {
+.menu-group summary:focus-visible,
+.season-more summary:focus-visible {
     outline: 2px solid var(--hb-teal-button);
     outline-offset: -2px;
 }
@@ -694,7 +703,8 @@ html:has(.form-bar) {
     font-weight: 700;
 }
 
-.menu-group-items {
+.menu-group-items,
+.season-select {
     position: absolute;
     top: 100%;
     left: 0;
@@ -802,7 +812,7 @@ table.list th.num {
     margin: 16px 0;
 }
 
-/* 見出しと「今の季節」ボタン（設計書 2.4、issue 007）：前後のリンクの間の真ん中に、縦に並べる */
+/* 見出し（設計書 2.4）：前後のリンクの間の真ん中 */
 .season-nav .season-center {
     display: flex;
     flex-direction: column;
@@ -816,14 +826,32 @@ table.list th.num {
     text-align: center;
 }
 
-/* 年と季節を選ぶ欄（GET のフォーム、設計書 2.4。幅が狭いときは折り返す） */
-.season-select {
+/* 行の右の 2 つ（「今の季節」と「ほかの季節を選ぶ」。issue 040 の段階 6）：まとまりのまま、狭いときは次の行の中央に折り返る。間は余白の変数 */
+.season-others {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    margin: 0 0 16px;
+    gap: var(--hb-space-3);
+}
+
+/* 開いた中身（GET のフォーム。年と季節を選ぶ欄と「表示」）だけの指定。箱の見た目と縦並びは、上の「設定」と共有する規則。
+   重なりの順は、予算設定の下の帯（20）より上、ヘッダー（40）より下。共有の規則（.season-select）より強い指定なので、書く順に頼らない */
+.season-more .season-select {
+    z-index: 30;
+    gap: var(--hb-space-2);
+    padding: var(--hb-space-3);
+}
+
+/* 「年」「季節」の言葉と選ぶ欄を、横に並べる。言葉の幅を 2 文字分にそろえて、選ぶ欄の左の端をそろえる */
+.season-field {
+    display: flex;
+    align-items: center;
+    gap: var(--hb-space-2);
+}
+
+.season-field .form-label {
+    min-width: 2em;
 }
 
 /* 予算設定の表：予算額の入力欄。取引の登録画面の金額の欄（.amount-input）と同じ枠（issue 020）：2px のターコイズ（--hb-teal。基本のターコイズは枠にだけ使う）の枠、数字は右寄せ。文字は表のセルと同じ 1rem（issue 024）。数字の右の内側の余白は --hb-budget-digit-inset */
