@@ -1021,20 +1021,16 @@ class BudgetAutoControllerTest {
 		return n;
 	}
 
-	/** 「0〜3,000,000 の整数」は、見出しではなく、表の下に小さく（ふだんの画面にも、案を入れたあとにも） */
-	@ParameterizedTest(name = "auto={0}：入力の範囲は表の下に小さく")
+	/** 表の下の「0〜3,000,000 の整数」は、issue 040 の段階 1 で外した（範囲を外れたときは、保存のときにエラーの文が出る）。ふだんの画面にも、案を入れたあとにも出ない */
+	@ParameterizedTest(name = "auto={0}：入力の範囲の一言は出ない")
 	@ValueSource(strings = { "", "1" })
-	void amountRangeHintIsBelowTheTable(String auto) throws Exception {
+	void amountRangeHintIsNotShown(String auto) throws Exception {
 		designExample();
 
 		String body = winter(auto.isEmpty() ? null : auto);
 
-		assertThat(headerCells(body).get(headerCells(body).size() - 1)).doesNotContain("3000000").doesNotContain("0〜");
-		int table = body.indexOf("</table>");
-		assertThat(table).isPositive();
-		assertThat(body.indexOf("0〜3,000,000 の整数")).isGreaterThan(table);
-		assertThat(body).containsPattern("(?s)<small[^>]*>[^<]*0〜3,000,000 の整数");
-		assertThat(body.indexOf("0〜3,000,000 の整数")).as("表の下（保存は上にある）").isLessThan(body.indexOf("</form>", table));
+		assertThat(body).as("表は出ている").contains("budget-table");
+		assertThat(body).doesNotContain("0〜3,000,000").doesNotContain("budget-hint");
 	}
 
 	/** 並びは、ボタン（と一言）→ 上の 3 行の文 → 選ぶリンク 3 つ → 表 */

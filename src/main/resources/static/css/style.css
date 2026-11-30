@@ -845,13 +845,6 @@ table.list th.num {
     display: none !important;
 }
 
-/* 表の下の、入力の範囲の一言 */
-.budget-hint {
-    margin: -8px 0 12px;
-    color: var(--hb-text-sub);
-    font-size: var(--hb-font-size-small);
-}
-
 /*
  * 予実比較の表（設計書 2.3、issue 020、issue 024）：予算設定の表の見た目にそろえる。
  * 状況は、チップ（今の状況・状況の列。.chip）。色は、チップと、残り（差額）・見込みとの差の赤い数字（diff-over・gap-over）だけ。青い数字・行の背景（row-within）・💮 は、なくした。

@@ -160,7 +160,6 @@
             </tfoot>
         </table>
         </div>
-        <p class="budget-hint"><small th:text="#{budget.amount.hint}">0〜3,000,000 の整数</small></p>
         <!--/* 案のもとにした数字の印（issue 020）：「自動予算」を押したあとで、材料があるときだけ。どの数字に引くかは、Service が決めた arow.source（案のルール①〜④）。ここでは計算しない */-->
         <p class="legend" th:if="${auto != null and !auto.noMaterial}" th:text="#{budget.auto.source.legend}">薄いターコイズの背景：案のもとにした数字</p>
     </form>
