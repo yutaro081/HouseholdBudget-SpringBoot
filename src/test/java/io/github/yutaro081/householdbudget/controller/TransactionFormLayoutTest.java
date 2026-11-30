@@ -124,9 +124,17 @@ class TransactionFormLayoutTest {
 
 	@Test
 	void submitButtonSaysHozonOnNewAndOnEdit() throws Exception {
-		assertThat(newPage()).containsPattern("<button type=\"submit\"[^>]*>保存</button>").doesNotContainPattern("<button type=\"submit\"[^>]*>(登録する|登録|更新)</button>");
-		assertThat(editPage()).containsPattern("<button type=\"submit\"[^>]*>保存</button>").doesNotContain("登録する</button>", "更新</button>");
-		assertThat(errorPage()).as("入力エラーで表示し直した登録画面").containsPattern("<button type=\"submit\"[^>]*>保存</button>");
+		assertThat(newPage()).containsPattern("<button type=\"submit\"[^>]*>(?:<svg[^>]*>(?s:.*?)</svg>)?保存</button>").doesNotContainPattern("<button type=\"submit\"[^>]*>(登録する|登録|更新)</button>");
+		assertThat(editPage()).containsPattern("<button type=\"submit\"[^>]*>(?:<svg[^>]*>(?s:.*?)</svg>)?保存</button>").doesNotContain("登録する</button>", "更新</button>");
+		assertThat(errorPage()).as("入力エラーで表示し直した登録画面").containsPattern("<button type=\"submit\"[^>]*>(?:<svg[^>]*>(?s:.*?)</svg>)?保存</button>");
+	}
+
+	/** issue 040 の段階 6-2：帯の「保存」は、文字の左にチェックのアイコン（飾り）。予算設定の帯の保存と同じ形 */
+	@Test
+	void theSaveButtonOfTheBarHasTheCheckIcon() throws Exception {
+		for (String body : new String[] { newPage(), editPage(), errorPage() }) {
+			SaveButtonAssertions.assertBarSaveHasTheCheckIcon(body, "<div class=\"form-bar\">");
+		}
 	}
 
 	/**
@@ -611,7 +619,7 @@ class TransactionFormLayoutTest {
 			int bar = body.indexOf("<div class=\"form-bar\">");
 			Matcher row = Pattern.compile("(?s)<div class=\"form-bar\">\\s*<div class=\"row gx-3 gy-2 form-bar-row\">\\s*"
 					+ "<div class=\"col-lg-4 offset-lg-4 form-bar-total\">\\s*<p class=\"split-total\" data-split-total-box hidden>.*?</p>\\s*</div>\\s*"
-					+ "<div class=\"col-lg-4 form-bar-actions\">\\s*<div class=\"form-bar-buttons\">\\s*<a [^>]*>キャンセル</a>\\s*<button type=\"submit\"[^>]*>保存</button>\\s*</div>\\s*</div>").matcher(body.substring(bar));
+					+ "<div class=\"col-lg-4 form-bar-actions\">\\s*<div class=\"form-bar-buttons\">\\s*<a [^>]*>キャンセル</a>\\s*<button type=\"submit\"[^>]*>(?:<svg[^>]*>.*?</svg>)?保存</button>\\s*</div>\\s*</div>").matcher(body.substring(bar));
 			assertThat(row.find()).as("帯の中の列：合計は 2 列目、ボタンは 3 列目").isTrue();
 			assertThat(body).as("明細の行の列の分け方（横の間 1rem の g-3）").contains("<div class=\"row g-3\">");
 		}

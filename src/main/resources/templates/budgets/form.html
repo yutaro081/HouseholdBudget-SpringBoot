@@ -144,14 +144,15 @@
         <!--/* 画面の下に固定する帯（issue 040 の段階 5。設計書 2.3）：予算額の合計と「保存」。ページを下に動かしても、いつも画面の下に見える（CSS の sticky）。
              フォームの最後（表のカードの後ろ。横スクロールの入れ物の外。中に置くと、画面の下に貼り付かない）。保存はフォームの中なので form 属性は要らない（CSRF のトークンも同じフォームの中）。
              合計は、開いたときの欄の値の足し算（JavaScript が無効のときの表示）。入力エラーで表示し直したときは「—」。「円」はいつも出す（budget-total.js は、数字の span だけを書き直す）。
-             固定の2つの文は、ふだんは hidden（budget-total.js が、数字でない欄・空の欄があるときだけ見せる）。キャンセルは置かない（やめるときは、ほかの画面へ移る） */-->
+             固定の2つの文は、ふだんは hidden（budget-total.js が、数字でない欄・空の欄があるときだけ見せる）。キャンセルは置かない（やめるときは、ほかの画面へ移る）。
+             保存の文字の左は、チェックのアイコン（issue 040 の段階 6-2。取引の登録画面の帯の保存と同じ形。アイコンと文字の間に空白を入れない） */-->
         <div class="budget-bar">
             <div class="budget-bar-total">
                 <div class="small text-danger" hidden data-budget-not-number th:text="#{budget.total.notNumber}">数字でない欄があります</div>
                 <div class="small text-danger" hidden data-budget-empty th:text="#{budget.total.empty}">空の欄があります</div>
                 <p class="budget-bar-sum">予算額の合計 <strong><span data-budget-total th:text="${budgetView.total != null} ? ${#numbers.formatInteger(budgetView.total, 1, 'COMMA')} : '—'">186,000</span>円</strong></p>
             </div>
-            <button type="submit" class="btn btn-primary">保存</button>
+            <button type="submit" class="btn btn-primary"><th:block th:replace="~{fragments/icons :: buttonIcon('check')}"></th:block>保存</button>
         </div>
     </form>
 </main>

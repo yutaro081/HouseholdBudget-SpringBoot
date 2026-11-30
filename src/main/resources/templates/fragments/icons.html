@@ -4,6 +4,7 @@
   アイコンの部品（設計書 2.3「アイコン」、4.4.2、7.5、issue 017）。自作の線の SVG。ライブラリは使わない。
   ・使い方：<th:block th:replace="~{fragments/icons :: icon('top', 18, 2)}"></th:block>
     （名前, 大きさ[px], 線の太さ）。名前は固定の文字だけで渡す（利用者の入力は使わない）。知らない名前では、何も出さない。
+  ・ボタンの文字の左に置くアイコンは buttonIcon(名前)。大きさ 18px・線の太さ 2.4 は、ここの 1 か所で決める（issue 040 の段階 6-2。ヘッダーの「取引を登録」と、2 つの下の帯の「保存」）。
   ・20 個：issue 029 で、settings（スライダーの線 2 本。メニューの「設定」）を足した。issue 021 で、alert（丸の中に「！」。失敗のお知らせ）、info（丸の中に「i」。案内と複写のお知らせ）を足した。issue 025 で、pencil（えんぴつ。編集・変更）、copy（2 枚重ねの紙。複写）、trash（ごみ箱。削除）を足した。logo、メニューの 8 つ（top、transactions、settings〔「設定」〕、categories・vendors・payment-methods〔「設定」の中〕、budgets、comparison）、plus、sun、pie、check（ログイン・登録の紹介のチェックの印）、sparkle（予算設定の「自動予算」ボタン。issue 019）、flower（「予算内」のチップの花。issue 024。ほかと違って、塗りの花：花びら #F0A060、中心 #FFF8EE、中心の縁 #B4571A。飾りの色で、意味は持たせない）。
   ・飾りなので aria-hidden="true"（意味は、隣の文字で伝わる）。色は currentColor（文字の色に合わせる）。ただし flower だけは、塗りの花で、色を SVG の中に固定で書く（小さいと、線の花は星に見えるため）。
   ・xmlns、style 属性、script、use、image、外部の URL は書かない（テストが確かめる）。
@@ -31,4 +32,5 @@
 <th:block th:case="'alert'"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5"></path><path d="M12 16.5h.01"></path></th:block>
 <th:block th:case="'info'"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5h.01"></path><path d="M12 11v5.5"></path></th:block>
 </th:block></svg></th:block>
+<th:block th:fragment="buttonIcon(name)"><th:block th:replace="~{fragments/icons :: icon(${name}, 18, 2.4)}"></th:block></th:block>
 </html>

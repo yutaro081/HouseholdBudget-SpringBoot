@@ -45,7 +45,7 @@
         <!--/* 「取引を登録」（issue 029）：主ボタンの見た目のリンク（＋のアイコン）。<nav> の外（メニューの項目ではなく、画面を開く操作）。
              メニューのすぐあと、ユーザー名・ログアウトのまとまり（user-area）の前に置く（2026年11月16日に、ユーザー名のそばから移した）。
              取引の登録画面（新規・複写・入力エラーで出し直したとき）は、form.html が header('transactions-new') を渡すので、このボタンに aria-current="page" を付ける（メニューには付けない） */-->
-        <a class="btn btn-primary header-register" th:href="@{/transactions/new}" th:attr="aria-current=${current == 'transactions-new'} ? 'page'"><th:block th:replace="~{fragments/icons :: icon('plus', 18, 2.4)}"></th:block>取引を登録</a>
+        <a class="btn btn-primary header-register" th:href="@{/transactions/new}" th:attr="aria-current=${current == 'transactions-new'} ? 'page'"><th:block th:replace="~{fragments/icons :: buttonIcon('plus')}"></th:block>取引を登録</a>
         <!--/* 右端：ユーザー名とログアウト（アカウントの情報）。margin-left: auto で右に寄せる */-->
         <div class="user-area d-flex align-items-center gap-2">
             <span class="user-name"><span sec:authentication="name">ユーザー名</span><span class="user-honorific">さん</span></span>

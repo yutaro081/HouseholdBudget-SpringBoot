@@ -1035,7 +1035,8 @@ class BudgetAutoControllerTest {
 	// 「保存」ボタンは、画面の下の帯の中に 1 つだけ（issue 040 の段階 5。設計書 2.3）。帯は保存のフォームの最後
 	// ================================================================
 
-	private static final Pattern SAVE_BUTTON = Pattern.compile("(?s)<button[^>]*>\\s*保存\\s*</button>");
+	/** 「保存」のボタン。文字の左のアイコン（issue 040 の段階 6-2）があってもよい形。アイコンがあることは theSaveButtonOfTheBarHasTheCheckIcon が確かめる */
+	private static final Pattern SAVE_BUTTON = Pattern.compile("(?s)<button[^>]*>\\s*(?:<svg[^>]*>(?:(?!</svg>).)*</svg>)?\\s*保存\\s*</button>");
 
 	private static String saveButtonTag(String body) {
 		Matcher m = SAVE_BUTTON.matcher(body);
@@ -1097,6 +1098,15 @@ class BudgetAutoControllerTest {
 		int before = budgetRowsOfUser();
 		mockMvc.perform(send).andExpect(status().is3xxRedirection());
 		assertThat(budgetRowsOfUser()).as("保存された（冬の行が、保存済みの娯楽のほかに 5 つ増える）").isEqualTo(before + 5);
+	}
+
+	/** issue 040 の段階 6-2：帯の「保存」は、文字の左にチェックのアイコン（飾り）。取引の登録画面の帯の保存と同じ形 */
+	@ParameterizedTest(name = "auto={0}：帯の保存にチェックのアイコン")
+	@ValueSource(strings = { "", "1" })
+	void theSaveButtonOfTheBarHasTheCheckIcon(String auto) throws Exception {
+		designExample();
+
+		SaveButtonAssertions.assertBarSaveHasTheCheckIcon(winter(auto.isEmpty() ? null : auto), BAR_TAG);
 	}
 
 	/** 帯は、保存のフォームの最後（表のカードの後ろ）で、横スクロールの入れ物（table-responsive）の外（中に置くと、画面の下に貼り付かない）。中身は合計と保存だけ */

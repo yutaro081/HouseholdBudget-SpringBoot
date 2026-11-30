@@ -211,6 +211,25 @@ class BudgetTableStyleSheetTest {
 		assertThat(bar).as("帯の角は丸めない（本人がブラウザで見て決める）").doesNotContain("border-radius");
 	}
 
+	/**
+	 * issue 040 の段階 6-2：2 つの帯の保存は、アイコンと文字の並べ方が同じ（横に並べて中央、折り返さない）。アイコンと文字の間は、ヘッダーの「取引を登録」と同じ変数。
+	 * 文字の太さは、どれも指定しない（全部のボタンの決まりの 400 のまま）。高さと文字の大きさも指定しない
+	 */
+	@Test
+	void theSaveButtonsOfTheTwoBarsLayOutTheIconAlike() throws Exception {
+		String css = css();
+		String header = rule(css, ".header-register");
+		for (String selector : new String[] { ".form-bar-buttons > .btn-primary", ".budget-bar > .btn-primary" }) {
+			String save = rule(css, selector);
+			assertThat(save).as(selector).contains("display: inline-flex", "align-items: center", "justify-content: center",
+					"gap: var(--hb-space-2)", "white-space: nowrap");
+			assertThat(value(save, "gap")).as(selector + "：間は「取引を登録」と同じ").isEqualTo(value(header, "gap"));
+			assertThat(save).as(selector).doesNotContain("font-weight", "font-size", "font-w", "height: ");
+		}
+		assertThat(header).doesNotContain("font-weight");
+		assertThat(rule(css, ".btn")).contains("--bs-btn-font-weight: 400");
+	}
+
 	/** 帯の「保存」の幅：取引の画面の「キャンセル」（5 文字）と同じ幅を、最小の幅にする（決まったこと 4。px は書かない） */
 	@Test
 	void theSaveButtonOfTheBarIsAtLeastAsWideAsTheCancelButton() throws Exception {

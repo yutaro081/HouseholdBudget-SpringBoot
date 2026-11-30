@@ -153,10 +153,11 @@
                 </div>
                 <!--/* キャンセル（取引一覧へのリンク。ボタンではないので、Enter キーでは送信されない）→ 送信ボタン */-->
                 <div class="col-lg-4 form-bar-actions">
-                    <!--/* ボタン 2 つの包み（issue 038 の段階 2-2）：992px 以上は、2 つを同じ幅にする。992px 未満は、CSS で包みがないのと同じにする */-->
+                    <!--/* ボタン 2 つの包み（issue 038 の段階 2-2）：992px 以上は、2 つを同じ幅にする。992px 未満は、CSS で包みがないのと同じにする。
+                         保存の文字の左は、チェックのアイコン（issue 040 の段階 6-2。予算設定の帯の保存と同じ形。アイコンと文字の間に空白を入れない） */-->
                     <div class="form-bar-buttons">
                         <a class="btn btn-outline-secondary" th:href="@{/transactions}">キャンセル</a>
-                        <button type="submit" class="btn btn-primary">保存</button>
+                        <button type="submit" class="btn btn-primary"><th:block th:replace="~{fragments/icons :: buttonIcon('check')}"></th:block>保存</button>
                     </div>
                 </div>
             </div>
