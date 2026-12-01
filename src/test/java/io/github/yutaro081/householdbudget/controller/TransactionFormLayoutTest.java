@@ -561,13 +561,22 @@ class TransactionFormLayoutTest {
 		return Integer.parseInt(m.group(1));
 	}
 
-	/** 数字でない欄があるときの文は、帯を 1 行に保つため短くした（「（数字でない欄を除く）」）。JavaScript が見せる・隠すだけ */
+	/**
+	 * 数字でない欄があるときの文「（数字でない欄を除く）」は、合計の前に置き、言葉の途中で折り返さない（v1.27.1）。右寄せなので、文が出ても合計の数字の位置が動かない。
+	 * 文と「明細の合計」の間の空白は、入らないときに、文がまるごと別の行になるための切れ目。並びは HTML の順で決め、CSS の order は使わない。JavaScript が見せる・隠すだけ
+	 */
 	@Test
-	void theNotANumberNoteIsShortInTheBar() throws Exception {
-		String body = newPage();
-		assertThat(body).contains("<span class=\"split-total-note\" data-split-not-number hidden>（数字でない欄を除く）</span>")
-				.doesNotContain("合計に入れていません");
-		assertThat(rule(css(), ".split-total-note")).as("補足の色（白い帯の上。段階 3-3 の直し）").contains("color: var(--hb-text-sub)", "font-size: var(--hb-font-size-small)");
+	void theNotANumberNoteComesBeforeTheTotalAndNeverBreaksInTheMiddle() throws Exception {
+		for (String body : new String[] { newPage(), editPage(), errorPage() }) {
+			assertThat(body).containsPattern("<p class=\"split-total\" data-split-total-box hidden>"
+					+ "<span class=\"split-total-note\" data-split-not-number hidden>（数字でない欄を除く）</span> 明細の合計 <strong><span data-split-total>0</span>円</strong></p>")
+					.doesNotContain("合計に入れていません");
+		}
+		String note = rule(css(), ".split-total-note");
+		assertThat(note).as("補足の色（白い帯の上。段階 3-3 の直し）").contains("color: var(--hb-text-sub)", "font-size: var(--hb-font-size-small)");
+		assertThat(note).as("言葉の途中で折り返さない").contains("white-space: nowrap");
+		assertThat(note).as("並びは HTML の順。折り返したときに右の端がずれる左右の余白は付けない").doesNotContain("order:", "margin");
+		assertThat(rule(css(), ".split-total")).doesNotContain("order:", "nowrap");
 	}
 
 	/**
@@ -607,20 +616,20 @@ class TransactionFormLayoutTest {
 	}
 
 	/**
-	 * 992px 以上では、帯の中を明細の行と同じ列の分け方にし、明細の合計を金額の列（2 列目）に右寄せで入れる（段階 3-3 の直し（4））。
+	 * 992px 以上では、帯の中を明細の行と同じ列の分け方にし、明細の合計は、科目と金額の列の 2 列分（col-lg-8）に右寄せで入れる（段階 3-3 の直し（4）。v1.27.1 で、1 列分から広げた。補足が収まらなかったため）。
 	 * 合計の数字の右の端が、金額の欄の右の端にそろう（電卓は金額の欄の右に出るので、帯の右側の合計が隠れていたため）。キャンセルと保存は 3 列目の右寄せ。
 	 * 992px 以上は、2 つを同じ幅にする（issue 038 の段階 2-2。包みの form-bar-buttons を同じ幅の列に。992px 未満は包みがないのと同じ）。
 	 * 横の間は、明細の行（g-3）と同じ 1rem（gx-3）。帯の内側の左右の余白は、カードの内側の余白と同じ（992px 以上は --hb-space-5）。
 	 * 992px 未満は、列の幅を中身の幅に戻して右寄せ（2 行にする規則は below… のテストが見る）。JavaScript が無効で合計が出ないときは、空の合計の列を出さない
 	 */
 	@Test
-	void from992pxTheTotalSitsUnderTheAmountColumnAndBelowItTheOldOrderStays() throws Exception {
+	void from992pxTheTotalEndsUnderTheAmountColumnAndBelowItTheOldOrderStays() throws Exception {
 		for (String body : new String[] { newPage(), editPage(), errorPage() }) {
 			int bar = body.indexOf("<div class=\"form-bar\">");
 			Matcher row = Pattern.compile("(?s)<div class=\"form-bar\">\\s*<div class=\"row gx-3 gy-2 form-bar-row\">\\s*"
-					+ "<div class=\"col-lg-4 offset-lg-4 form-bar-total\">\\s*<p class=\"split-total\" data-split-total-box hidden>.*?</p>\\s*</div>\\s*"
+					+ "<div class=\"col-lg-8 form-bar-total\">\\s*<p class=\"split-total\" data-split-total-box hidden>.*?</p>\\s*</div>\\s*"
 					+ "<div class=\"col-lg-4 form-bar-actions\">\\s*<div class=\"form-bar-buttons\">\\s*<a [^>]*>キャンセル</a>\\s*<button type=\"submit\"[^>]*>(?:<svg[^>]*>.*?</svg>)?保存</button>\\s*</div>\\s*</div>").matcher(body.substring(bar));
-			assertThat(row.find()).as("帯の中の列：合計は 2 列目、ボタンは 3 列目").isTrue();
+			assertThat(row.find()).as("帯の中の列：合計は 1・2 列目の 2 列分、ボタンは 3 列目").isTrue();
 			assertThat(body).as("明細の行の列の分け方（横の間 1rem の g-3）").contains("<div class=\"row g-3\">");
 		}
 		String css = css();
