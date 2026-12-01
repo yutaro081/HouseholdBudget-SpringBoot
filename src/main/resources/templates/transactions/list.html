@@ -38,7 +38,7 @@
     <p th:if="${#lists.isEmpty(months) and filter.empty}">取引はまだありません</p>
     <p th:if="${#lists.isEmpty(months) and not filter.empty}" th:text="#{transaction.filter.none}">この条件に当てはまる取引はありません。</p>
 
-    <!--/* 日付の新しい順（同じ日は登録の新しい順）。編集・削除のボタンは置かない（U3）。
+    <!--/* 日付の新しい順（同じ日は登録の新しい順）。編集・複写・削除は、行ごとの「操作」のメニューにまとめる（issue 037。設計書 2.3）。
          日付は 2026/10/19、金額は 30,000 の形（「円」は見出し「金額（円）」にまとめる。issue 024）（2.3、Q5-9）。利用者が入力した値は th:text で出す。th:utext は使わない（7.5） */-->
     <div class="table-card list-card table-responsive" th:unless="${#lists.isEmpty(months)}">
         <table class="list table table-hover align-middle">
@@ -71,21 +71,27 @@
             <td class="list-muted" th:text="${transaction.paymentMethod.name}">現金</td>
             <td class="list-muted" th:text="${transaction.description}">昼食</td>
             <td class="num" th:text="${#numbers.formatInteger(transaction.amount, 1, 'COMMA')}">30,000</td>
-            <!--/* 操作：編集・複写・削除（issue 025 の段階 3）。「詳細」のリンクはなくした。
+            <!--/* 操作：行ごとの「操作」のメニュー（issue 037 の段階 1。設計書 2.3「操作のメニュー」）。中に、編集・複写・削除（issue 025 の段階 3）。「詳細」のリンクはなくした。
+                 details は閉じた形で出す。同じ name なので、1 つ開くとほかの行のメニューは閉じる。JavaScript は使わない（外を押しても、Esc でも閉じない。ヘッダーの「設定」と同じ）。role="menu" は付けない。
+                 箱（row-menu-items）は、右寄せの入れ物（row-menu-place。高さ 0）の中。表のカードではなくページ全体を基準に、summary のすぐ下に重ねて出す（M1。CSS）。
+                 編集・複写の a にはクラスを付けない（「設定」の中の a と同じ）。削除のボタンだけ、赤の印 row-menu-danger。
                  削除の確認の文は、日付・科目名・金額を入れて、HTML の属性 data-confirm に入れる（科目名は利用者の入力なので、onsubmit の文字列には入れない。th:data-confirm が HTML として無害化する）。
                  同じレシートの取引（issue 032）は、どの行も、日付・取引先名・レシートの合計・行の数の文（そのレシートをまとめて削除する）。
                  「編集」「複写」「削除」は全部の行に出す（どの行から押しても、レシート全体。Service がまとめて扱う）。
                  確認は confirm-submit.js が出す。JavaScript が無効のときは、確認なしで削除される（今までと同じ）。POST と CSRF のトークン（th:action）は変わらない。
                  絞り込んだ一覧（issue 023）：receipt の合計と行の数は、レシート全体の値（Service が作る）。一覧に出ていない行があるときは（receipt.hiddenLines が 0 より大きい）、
                  「この一覧に出ていない ○ 行も消えます。」を足した文（Q023-4）。行の数・出ていない行の数は、文字で渡す（桁区切りを付けない） */-->
-            <td><div class="row-actions">
-                <a class="row-btn" title="この取引を直す" th:href="@{/transactions/{id}/edit(id=${transaction.id})}"><th:block th:replace="~{fragments/icons :: icon('pencil', 14, 2)}"></th:block>編集</a>
-                <a class="row-btn" title="この取引を写して、新しく登録する" th:href="@{/transactions/new(copyFrom=${transaction.id})}"><th:block th:replace="~{fragments/icons :: icon('copy', 14, 2)}"></th:block>複写</a>
+            <td><details class="row-menu" name="row-menu">
+                <summary>操作</summary>
+                <div class="row-menu-place"><div class="row-menu-items">
+                <a title="この取引を直す" th:href="@{/transactions/{id}/edit(id=${transaction.id})}"><th:block th:replace="~{fragments/icons :: icon('pencil', 14, 2)}"></th:block>編集</a>
+                <a title="この取引を写して、新しく登録する" th:href="@{/transactions/new(copyFrom=${transaction.id})}"><th:block th:replace="~{fragments/icons :: icon('copy', 14, 2)}"></th:block>複写</a>
                 <form th:action="@{/transactions/{id}/delete(id=${transaction.id})}" method="post"
                       th:data-confirm="${receipt == null} ? #{transaction.delete.confirm(${#temporals.format(transaction.transactionDate, 'yyyy/MM/dd')}, ${transaction.category.name}, ${#numbers.formatInteger(transaction.amount, 1, 'COMMA')})} : (${receipt.hiddenLines > 0} ? #{transaction.delete.confirmReceiptHidden(${#temporals.format(transaction.transactionDate, 'yyyy/MM/dd')}, ${transaction.vendor.name}, ${#numbers.formatInteger(receipt.total, 1, 'COMMA')}, ${'' + receipt.lines}, ${'' + receipt.hiddenLines})} : #{transaction.delete.confirmReceipt(${#temporals.format(transaction.transactionDate, 'yyyy/MM/dd')}, ${transaction.vendor.name}, ${#numbers.formatInteger(receipt.total, 1, 'COMMA')}, ${receipt.lines})})">
-                    <button type="submit" class="row-btn row-btn-danger" title="この取引を削除する"><th:block th:replace="~{fragments/icons :: icon('trash', 14, 2)}"></th:block>削除</button>
+                    <button type="submit" class="row-menu-danger" title="この取引を削除する"><th:block th:replace="~{fragments/icons :: icon('trash', 14, 2)}"></th:block>削除</button>
                 </form>
-            </div></td>
+                </div></div>
+            </details></td>
         </tr>
         </tbody>
     </table>

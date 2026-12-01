@@ -162,9 +162,9 @@ class TransactionListLayoutTest {
 		String row = body.substring(body.indexOf("<td class=\"list-muted\">"), body.indexOf("</tbody>"));   // 月の見出しの行（issue 025）のあとの、取引の行
 
 		assertThat(row).contains("<td class=\"list-muted\">2026/10/19</td>", "<td class=\"list-muted\">現金</td>", "<td class=\"list-muted\">昼食</td>");
-		String cells = row.substring(0, row.indexOf("<div class=\"row-actions\">"));   // 操作のセル（削除の確認の文に「円」が入る。issue 025）の手前まで
+		String cells = row.substring(0, row.indexOf("<details class=\"row-menu\""));   // 操作のセル（削除の確認の文に「円」が入る。issue 025。issue 037 でメニューに）の手前まで
 		assertThat(cells).as("セルに「円」を付けない（issue 024）").contains("<td class=\"num\">30,000</td>").doesNotContain("円");
-		assertThat(row).as("操作は、編集・複写・削除（issue 025）").containsPattern("(?s)<a class=\"row-btn\" title=\"[^\"]*\" href=\"/transactions/\\d+/edit\">(<svg.*?</svg>)?編集</a>").doesNotContain("詳細");
+		assertThat(row).as("操作は、編集・複写・削除（issue 025。issue 037 でメニューの中）").containsPattern("(?s)<a title=\"[^\"]*\" href=\"/transactions/\\d+/edit\">(<svg.*?</svg>)?編集</a>").doesNotContain("詳細");
 	}
 
 	@Test

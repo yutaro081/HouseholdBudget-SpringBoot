@@ -651,6 +651,8 @@ html:has(.form-bar) {
  * 開いた中身（.menu-group-items）は、summary のすぐ下に重ねる。白い地、枠は区切り線の色。JavaScript は使わない（外を押しても閉じない。別の画面へ移ると閉じた形に戻る）
  * 予算設定・予実比較の「ほかの季節を選ぶ」（.season-more と、開いた中身の .season-select。issue 040 の段階 6）は、summary と箱の規則をここで共有する（セレクタを並べて書く）。
  * 規則を直すと両方が変わる。季節だけの指定は、季節の所（.season-more .season-select）に書く。アイコンと「今の画面」の印は、ヘッダーだけ。ヘッダーの見た目が変わらないことは SeasonNavLayoutTest が確かめる
+ * 取引一覧の行の「操作」のメニュー（.row-menu と、開いた中身の .row-menu-items。issue 037 の段階 1）も、3 つ目として共有する。位置の基準（position: relative）は共有しない。
+ * 表の中だけの指定（summary の高さ、箱の置き方）は、取引一覧の所（.list-card .row-menu …）に書く
  */
 .menu-group,
 .season-more {
@@ -658,7 +660,8 @@ html:has(.form-bar) {
 }
 
 .menu-group summary,
-.season-more summary {
+.season-more summary,
+.row-menu summary {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -671,12 +674,14 @@ html:has(.form-bar) {
 }
 
 .menu-group summary::-webkit-details-marker,
-.season-more summary::-webkit-details-marker {
+.season-more summary::-webkit-details-marker,
+.row-menu summary::-webkit-details-marker {
     display: none;
 }
 
 .menu-group summary::after,
-.season-more summary::after {
+.season-more summary::after,
+.row-menu summary::after {
     content: "";
     width: 6px;
     height: 6px;
@@ -687,7 +692,8 @@ html:has(.form-bar) {
 }
 
 .menu-group[open] summary::after,
-.season-more[open] summary::after {
+.season-more[open] summary::after,
+.row-menu[open] summary::after {
     margin-top: 3px;
     transform: rotate(-135deg);
 }
@@ -697,12 +703,14 @@ html:has(.form-bar) {
 }
 
 .menu-group summary:hover,
-.season-more summary:hover {
+.season-more summary:hover,
+.row-menu summary:hover {
     color: var(--hb-teal-text);
 }
 
 .menu-group summary:focus-visible,
-.season-more summary:focus-visible {
+.season-more summary:focus-visible,
+.row-menu summary:focus-visible {
     outline: 2px solid var(--hb-teal-button);
     outline-offset: -2px;
 }
@@ -715,7 +723,8 @@ html:has(.form-bar) {
 }
 
 .menu-group-items,
-.season-select {
+.season-select,
+.row-menu-items {
     position: absolute;
     top: 100%;
     left: 0;
@@ -1971,6 +1980,75 @@ main.list-wide {
 .month-amount {
     font-weight: 400;
     color: var(--hb-text);
+}
+
+/*
+ * 取引一覧の行の「操作」のメニュー（issue 037 の段階 1。設計書 2.3「操作のメニュー」）。summary と箱の見た目は、ヘッダーの「設定」と共有（上の .menu-group の所）。ここは表の中だけの指定。
+ * 「操作」は右に寄せて、途中で折り返さない。summary の高さは 1.75rem（28px）：マスの上下の余白（8px ずつ）と合わせて、行の高さは約 45px（前の小さい枠のボタンの約 46px を超えない）。
+ */
+.list-card .row-menu {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.list-card .row-menu summary {
+    min-height: 1.75rem;
+}
+
+/* 右寄せの入れ物（高さ 0。行の高さを変えない）。中の箱の右の端が、summary の右の端にそろう */
+.row-menu-place {
+    display: flex;
+    justify-content: flex-end;
+    height: 0;
+}
+
+/*
+ * 箱の置き方（M1）：共有の規則の上・左・最小の幅を、本来の値に戻す。箱は、summary のすぐ下の本来の場所に出る（上の余白 4px は共有のまま）。
+ * 位置の基準は、position を持つ祖先。カード・表・本体には付けていないので、ページ全体が基準になり、カード（横スクロールの囲み）に切られない。
+ * カード・表・本体に position・transform などを足さないこと（TransactionRowMenuTest が見張る）。最小の幅（共有は 100%）は、基準がページ全体なので外す
+ */
+.list-card .row-menu-items {
+    top: auto;
+    left: auto;
+    min-width: 0;
+}
+
+/* 中の項目：「設定」の中の項目（.menu a）と同じ形。枠なし、高さ 44px、アイコン＋文字。削除の button も、地と枠を消して同じ見た目にする */
+.row-menu-items a,
+.row-menu-items button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--hb-text-sub);
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.row-menu-items a svg,
+.row-menu-items button svg {
+    flex: none;
+}
+
+.row-menu-items form {
+    margin: 0;
+}
+
+.row-menu-items a:hover,
+.row-menu-items button:hover {
+    color: var(--hb-teal-text);
+}
+
+/* 削除だけ、エラーの赤（--hb-danger。設計書 2.3 の色の表）。マウスを載せても赤のまま。予算超えの赤（--hb-over）は意味の色なので使わない */
+.row-menu-items .row-menu-danger,
+.row-menu-items .row-menu-danger:hover {
+    color: var(--hb-danger);
 }
 
 /* 取引一覧の操作の列（issue 025 の段階 3。本人の指示で、文字リンクから小さい枠のボタンに変えた）：編集・複写・削除の 3 つとも、13px、角丸、上下に少し余白、背景は白。

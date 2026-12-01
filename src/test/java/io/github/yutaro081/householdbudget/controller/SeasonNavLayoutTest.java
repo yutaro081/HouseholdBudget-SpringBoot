@@ -244,7 +244,10 @@ class SeasonNavLayoutTest {
 		assertThat(actual).isEqualTo(expected);
 	}
 
-	/** summary と開いた箱の規則は、「設定」と共有する（セレクタを並べて書く）。アイコンと「今の画面」の印は、ヘッダーだけ */
+	/**
+	 * summary と開いた箱の規則は、「設定」と共有する（セレクタを並べて書く）。アイコンと「今の画面」の印は、ヘッダーだけ。
+	 * issue 037 の段階 1：取引一覧の行の「操作」のメニューが、3 つ目として並ぶことがある（その確かめは TransactionRowMenuTest）
+	 */
 	@Test
 	void theSeasonDetailsSharesTheRulesOfTheSettingsMenu() throws Exception {
 		String css = css();
@@ -259,7 +262,7 @@ class SeasonNavLayoutTest {
 				{ ".menu-group summary:focus-visible", ".season-more summary:focus-visible" },
 				{ ".menu-group-items", ".season-select" } }) {
 			assertThat(css).as(pair[1] + " は " + pair[0] + " と同じ規則")
-					.containsPattern("(?m)^" + Pattern.quote(pair[0]) + ",\\n" + Pattern.quote(pair[1]) + "\\s*\\{");
+					.containsPattern("(?m)^" + Pattern.quote(pair[0]) + ",\\n" + Pattern.quote(pair[1]) + "(,\\n[^,{]+)?\\s*\\{");
 		}
 		assertThat(css).doesNotContain(".season-more summary svg", ".season-more summary[aria-current");
 	}

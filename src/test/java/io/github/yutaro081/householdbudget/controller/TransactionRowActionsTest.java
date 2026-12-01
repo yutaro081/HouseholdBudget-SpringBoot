@@ -43,6 +43,7 @@ import jakarta.persistence.EntityManager;
  * 「詳細」のリンクと、詳細ページそのものは、なくした（issue 025 の段階 3 と段階 7）。
  * 削除の確認の文には、日付・科目名・金額が入る。科目名は利用者の入力なので、<code>onsubmit</code> の文字列には入れず、
  * HTML の属性 <code>data-confirm</code> に入れて、<code>confirm-submit.js</code> が読む。
+ * issue 037 の段階 1：3 つは、行ごとの「操作」のメニュー（details）の中に入った。メニューの作りは TransactionRowMenuTest。
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -124,7 +125,10 @@ class TransactionRowActionsTest {
 
 	// ---- 操作の列 ----
 
-	/** 「編集」「複写」「削除」の順。「詳細」のリンクはない。見出しは「操作」で、右寄せの印がある。文字は、アイコンの svg を除くと、編集・複写・削除のまま */
+	/**
+	 * 「編集」「複写」「削除」の順。「詳細」のリンクはない。見出しは「操作」で、右寄せの印がある。
+	 * 文字は、アイコンの svg を除くと、メニューの「操作」（issue 037 の段階 1）のあとに、編集・複写・削除のまま
+	 */
 	@Test
 	void theActionCellHasEditCopyAndDeleteInThatOrderAndNoDetailLink() throws Exception {
 		Transaction t = save(LocalDate.of(2026, 10, 19), "食費", 1500);
@@ -133,7 +137,7 @@ class TransactionRowActionsTest {
 
 		assertThat(cell).containsPattern("(?s)<a [^>]*href=\"/transactions/" + t.getId() + "/edit\"[^>]*>(<svg.*?</svg>)?編集</a>.*<a [^>]*href=\"/transactions/new\\?copyFrom="
 				+ t.getId() + "\"[^>]*>(<svg.*?</svg>)?複写</a>.*<button[^>]*>(<svg.*?</svg>)?削除</button>");
-		assertThat(cell.replaceAll("(?s)<svg.*?</svg>", "").replaceAll("(?s)<[^>]*>", "").replaceAll("\\s+", "")).as("ボタンの言葉は変えない").isEqualTo("編集複写削除");
+		assertThat(cell.replaceAll("(?s)<svg.*?</svg>", "").replaceAll("(?s)<[^>]*>", "").replaceAll("\\s+", "")).as("メニューの「操作」のあとに、言葉は変えない").isEqualTo("操作編集複写削除");
 		assertThat(main).doesNotContain(">詳細<").doesNotContain("href=\"/transactions/" + t.getId() + "\"");
 		assertThat(main).containsPattern("<th class=\"row-actions-head\">操作</th>");
 	}
@@ -255,9 +259,14 @@ class TransactionRowActionsTest {
 		return m.group(1);
 	}
 
-	/** 「編集」「複写」「削除」は、小さい枠のボタン（13px、角丸、上下に少し余白、背景は白）。編集・複写は、枠 #56625F・文字 #24302F。削除は、枠と文字 #B02A37（エラーの赤。issue 021 で、予算超えの赤 #C62828 から直した）。3 つの間は 8px（余白の目盛り）で、右端に詰める。1 行に収まる。アイコンは文字の左 */
+	/**
+	 * 小さい枠のボタン（row-btn・row-actions）の規則は、そのまま残る（科目・取引先・支払方法の一覧の「変更」「削除」と、「CSV で出力」が使う。
+	 * 取引一覧の行は、issue 037 の段階 1 でメニューに変えたので、ここは科目などの一覧の見た目の見張り）。
+	 * 13px、角丸、上下に少し余白、背景は白。変更は、枠 #56625F・文字 #24302F。削除は、枠と文字 #B02A37（エラーの赤。issue 021 で、予算超えの赤 #C62828 から直した）。
+	 * 間は 8px（余白の目盛り）で、右端に詰める。1 行に収まる。アイコンは文字の左
+	 */
 	@Test
-	void theRowActionsAreSmallOutlinedButtons() throws Exception {
+	void theSmallOutlinedButtonsOfTheMasterListsAreUnchanged() throws Exception {
 		String css = css();
 
 		assertThat(css).contains("--hb-text-sub: #56625F", "--hb-text: #24302F", "--hb-danger: #B02A37", "--hb-input-bg: #FFFFFF", "--hb-space-2: 0.5rem");
@@ -274,24 +283,31 @@ class TransactionRowActionsTest {
 		assertThat(css).as("文字だけの見た目（前の形）は、なくした").doesNotContain(".row-link", ".row-delete");
 	}
 
-	/** 取引一覧の編集・複写（a）と削除（button）に、同じボタンの印がある。削除だけ赤の印がある。Bootstrap の btn は使わない */
+	/**
+	 * 取引一覧の編集・複写（a）は、「設定」の中の項目と同じく、クラスを付けない。削除（button）は、赤の印 row-menu-danger だけ（issue 037 の段階 1）。
+	 * 小さい枠のボタン（row-btn）と、Bootstrap の btn は使わない
+	 */
 	@Test
-	void theThreeActionsCarryTheButtonClasses() throws Exception {
+	void theThreeActionsAreMenuItemsWithoutButtonClasses() throws Exception {
 		save(LocalDate.of(2026, 10, 19), "食費", 100);
 		String cell = actionCell(list());
 
-		assertThat(cell).containsPattern("<a class=\"row-btn\" title=\"[^\"]*\" href=\"/transactions/\\d+/edit\">");
-		assertThat(cell).containsPattern("<a class=\"row-btn\" title=\"[^\"]*\" href=\"/transactions/new\\?copyFrom=\\d+\">");
-		assertThat(cell).containsPattern("<button type=\"submit\" class=\"row-btn row-btn-danger\" title=\"[^\"]*\">");
-		assertThat(cell).doesNotContain("class=\"btn");
+		assertThat(cell).containsPattern("<a title=\"[^\"]*\" href=\"/transactions/\\d+/edit\">");
+		assertThat(cell).containsPattern("<a title=\"[^\"]*\" href=\"/transactions/new\\?copyFrom=\\d+\">");
+		assertThat(cell).containsPattern("<button type=\"submit\" class=\"row-menu-danger\" title=\"[^\"]*\">");
+		assertThat(cell).doesNotContain("row-btn", "row-actions", "class=\"btn");
 	}
 
-	/** 文字の色が、白の上・行にマウスを載せた色（#EEF3F3）の上で、4.5 対 1 以上 */
+	/**
+	 * 文字の色が読める（4.5 対 1 以上）：メニューの「操作」（#56625F）は、行の白・行にマウスを載せた色（#EEF3F3）の上で。
+	 * 箱の中（白）の、編集・複写（#56625F、マウスを載せると #0B6E6B）と、削除（#B02A37。issue 021 の前の #C62828 ではない）
+	 */
 	@Test
 	void theButtonTextStaysReadableOnWhiteAndOnTheRowHoverColor() {
-		assertThat(ratio("#24302F", "#FFFFFF")).isGreaterThanOrEqualTo(4.5);
-		assertThat(ratio("#C62828", "#FFFFFF")).isGreaterThanOrEqualTo(4.5);
-		assertThat(ratio("#C62828", "#EEF3F3")).isGreaterThanOrEqualTo(4.5);
+		assertThat(ratio("#56625F", "#FFFFFF")).isGreaterThanOrEqualTo(4.5);
+		assertThat(ratio("#56625F", "#EEF3F3")).isGreaterThanOrEqualTo(4.5);
+		assertThat(ratio("#0B6E6B", "#FFFFFF")).isGreaterThanOrEqualTo(4.5);
+		assertThat(ratio("#B02A37", "#FFFFFF")).isGreaterThanOrEqualTo(4.5);
 	}
 
 	private static double luminance(String hex) {
