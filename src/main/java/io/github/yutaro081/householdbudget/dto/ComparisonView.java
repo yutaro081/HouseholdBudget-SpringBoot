@@ -3,6 +3,7 @@ package io.github.yutaro081.householdbudget.dto;
 import java.time.LocalDate;
 import java.util.List;
 
+import io.github.yutaro081.householdbudget.domain.BudgetColor;
 import io.github.yutaro081.householdbudget.domain.LandingForecast;
 import io.github.yutaro081.householdbudget.domain.LandingVerdict;
 import io.github.yutaro081.householdbudget.domain.MeterScale;
@@ -48,6 +49,19 @@ public record ComparisonView(ComparisonResult comparison, boolean showForecast, 
 	 */
 	public record Card(LandingForecast.Result forecast, LandingVerdict verdict, Integer usedPercent, int elapsedPercent,
 			MeterScale.Meter meter, LocalDate countingFrom) {
+	}
+
+	/**
+	 * 状況のチップ（予算超え・使い残し・予算内）が、科目の行か合計の行に、1 つでもあるか。表の下の「使い残し」の 1 行を出すかどうかに使う（要件定義書 4.4、設計書 2.3。v1.27.1）。
+	 * チップを出す条件は、部品 fragments/chip の status と同じ（色が赤か青、または予算内）。今の季節も、過去・未来の季節も同じ。
+	 * 合計の行だけに付くこともあるので、合計の行も見る。
+	 */
+	public boolean hasStatusChip() {
+		return lines.stream().anyMatch(line -> showsStatusChip(line.row())) || showsStatusChip(total.row());
+	}
+
+	private static boolean showsStatusChip(ComparisonRow row) {
+		return row.color() != BudgetColor.NONE || row.withinBudget();
 	}
 
 }

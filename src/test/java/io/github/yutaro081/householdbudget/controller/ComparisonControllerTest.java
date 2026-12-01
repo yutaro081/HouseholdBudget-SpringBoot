@@ -564,6 +564,24 @@ class ComparisonControllerTest {
 		assertThat(body).doesNotContain("チップ：", "見込みとの差の赤", "class=\"legend\"", "💮");
 	}
 
+	/** 状況のチップが 1 つもない季節では、表の下の 1 行を出さない（今の季節も、ほかの季節も。v1.27.1）。予算を入れてチップが付くと、出る */
+	@Test
+	void theNoteBelowTheTableIsNotShownWhenThereIsNoStatusChip() throws Exception {
+		Owner a = createOwner("ctrlcmp17");
+		Category food = category(a, "食費");
+		spend(a, food, LocalDate.of(2026, 9, 10), 3_000);
+
+		for (String season : new String[] { "autumn", "summer", "winter" }) {
+			String body = open(a, "2026", season);
+			assertThat(body).as(season).contains("<table").doesNotContain("class=\"chip", "comparison-note", "使い残し＝");
+		}
+
+		budget(a, food, 2026, Season.WINTER, 10_000);
+
+		assertThat(count(open(a, "2026", "winter"), NOTE)).as("予算を入れた季節").isEqualTo(1);
+		assertThat(open(a, "2026", "summer")).as("予算のない季節は、出ないまま").doesNotContain("comparison-note");
+	}
+
 	/** 予算が設定されていない季節（全科目が未設定）は、科目の行にも合計行にも出ない。科目が0件なら表ごと出ない */
 	@Test
 	void noChipWhenNothingIsWithinBudget() throws Exception {

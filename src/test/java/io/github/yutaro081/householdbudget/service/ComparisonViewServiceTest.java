@@ -6,10 +6,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
+import io.github.yutaro081.householdbudget.domain.BudgetColor;
 import io.github.yutaro081.householdbudget.domain.LandingVerdict;
 import io.github.yutaro081.householdbudget.domain.MeterScale;
 import io.github.yutaro081.householdbudget.domain.PeriodProgress;
@@ -294,6 +297,66 @@ class ComparisonViewServiceTest {
 		assertThat(view.total().row().actual()).isEqualTo(20_000L);
 		assertThat(view.total().forecast().amount()).isEqualTo(54_700L);
 		assertThat(view.card().countingFrom()).isEqualTo(LocalDate.of(2026, 10, 31));
+	}
+
+	// ---- 状況のチップが 1 つでもあるか（表の下の「使い残し」の 1 行を出すかどうか。v1.27.1） ----
+
+	/** 予算がすべて未設定なら、使っていてもチップはない。今の季節も、過去の季節も同じ */
+	@Test
+	void thereIsNoStatusChipWhenNoBudgetIsSet() {
+		Owner a = createOwner("cmpview11");
+		Category food = category(a, "食費", null);
+		spend(a, food, LocalDate.of(2026, 7, 10), 3_000);         // 夏
+		spend(a, food, LocalDate.of(2026, 9, 10), 3_000);         // 秋
+		flush();
+
+		assertThat(service.view(a.id(), AUTUMN_2026, TODAY).hasStatusChip()).as("今の季節").isFalse();
+		assertThat(service.view(a.id(), SUMMER_2026, TODAY).hasStatusChip()).as("過去の季節").isFalse();
+	}
+
+	/** 設定した予算がすべて 0 円で、使ってもいないなら、合計の行にもチップはない（合計の予算は「未設定」ではなく 0 円） */
+	@Test
+	void thereIsNoStatusChipWhenEveryBudgetIsZeroAndNothingIsSpent() {
+		Owner a = createOwner("cmpview12");
+		category(a, "ゼロ", 0);
+		category(a, "未設定", null);
+		flush();
+
+		ComparisonView view = service.view(a.id(), AUTUMN_2026, TODAY);
+
+		assertThat(view.total().row().budget()).isEqualTo(0L);
+		assertThat(view.hasStatusChip()).isFalse();
+	}
+
+	/** 科目の行にチップがなくても、合計の行だけに付くことがある（予算 0 円で使っていない科目と、未設定で使った科目：合計は 0 円の予算を超える） */
+	@Test
+	void aChipOnTheTotalRowAloneCounts() {
+		Owner a = createOwner("cmpview13");
+		category(a, "ゼロ", 0);
+		Category unset = category(a, "未設定", null);
+		spend(a, unset, LocalDate.of(2026, 9, 10), 300);
+		flush();
+
+		ComparisonView view = service.view(a.id(), AUTUMN_2026, TODAY);
+
+		assertThat(view.lines()).allSatisfy(line -> {
+			assertThat(line.row().color()).isEqualTo(BudgetColor.NONE);
+			assertThat(line.row().withinBudget()).isFalse();
+		});
+		assertThat(view.total().row().color()).isEqualTo(BudgetColor.RED);
+		assertThat(view.hasStatusChip()).isTrue();
+	}
+
+	/** 予算超え・使い残し・予算内の、どのチップでも「ある」 */
+	@ParameterizedTest(name = "予算 10,000 円で実績 {0} 円")
+	@ValueSource(ints = { 12_000, 1_000, 5_000 })
+	void anyKindOfStatusChipCounts(int spent) {
+		Owner a = createOwner("cmpview14");
+		Category food = category(a, "食費", 10_000);
+		spend(a, food, LocalDate.of(2026, 9, 10), spent);
+		flush();
+
+		assertThat(service.view(a.id(), AUTUMN_2026, TODAY).hasStatusChip()).isTrue();
 	}
 
 	/** 範囲の外の季節は、compare と同じく NotFoundException */

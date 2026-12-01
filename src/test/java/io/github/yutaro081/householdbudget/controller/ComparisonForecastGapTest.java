@@ -411,6 +411,8 @@ class ComparisonForecastGapTest {
 	@Test
 	void theNoteBelowTheTableIsTheSameOneLineInTheCurrentAndThePastSeason() throws Exception {
 		fourCategories();
+		Category summer = categoryRepository.save(new Category(userId, "夏の科目"));        // 過去の季節にも、チップが付くようにする（チップがない季節では、1 行は出ない。v1.27.1）
+		budgetRepository.save(new Budget(userId, summer, 2026, Season.SUMMER, 1_000));
 
 		for (String path : new String[] { "/comparison", "/comparison?year=2026&season=summer" }) {
 			String body = page(path);

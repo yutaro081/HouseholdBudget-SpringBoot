@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、2026年11月30日の画像の撮り直しで見つけた、2 つの直しの手順書です。
 
-> **状態（2026年12月1日）**：◐ **対応中**。段階 1〔帯〕を行った。`.\mvnw clean test` は **3,122 件**成功〔始める前も 3,122 件〕。段階 1 のブラウザの確認は、まだ。段階 2 は、まだ。
+> **状態（2026年12月1日）**：◐ **対応中**。段階 1〔帯〕と段階 2〔予実比較の 1 行〕を行った。`.\mvnw clean test` は **3,129 件**成功〔始める前は 3,122 件。段階 1 のあとも 3,122 件。段階 2 で 3,129 件〕。段階 2 のブラウザの確認は、まだ。段階 3 は、まだ。
 
 - ブランチ：`fix/form-bar-note-and-comparison-note`。秘密情報：パスワード・接続先の値は、どこにも書かない。
 - 進め方：1 つの段階が終わったら止まって、確認を待つ。変更は、文書が先〔要件定義書 → 設計書 → この手順書〕、コードは後。**テストが先**〔失敗を確かめてから、コードを直す〕。コミット・push・タグは本人。
@@ -76,7 +76,7 @@
 | 段階 | すること | ここで止めたとき | 状態 |
 |---|---|---|---|
 | 1 | 帯〔直し 1〕 | 使える | ☑ 完了〔ブラウザの確認は、まだ〕 |
-| 2 | 予実比較の 1 行〔直し 2〕 | 使える〔段階 1 と独立〕 | ☐ |
+| 2 | 予実比較の 1 行〔直し 2〕 | 使える〔段階 1 と独立〕 | ☑ 完了〔ブラウザの確認は、まだ〕 |
 | 3 | 仕上げ | 完成 | ☐ |
 
 ### 4.1 段階 1：帯
@@ -136,3 +136,9 @@
   - テストを先に直した〔`TransactionFormLayoutTest` の 2 件：`theNotANumberNoteIsShortInTheBar` を `theNotANumberNoteComesBeforeTheTotalAndNeverBreaksInTheMiddle` に書きかえ、列の確かめのテストは `col-lg-8` に（名前の `SitsUnder` を `EndsUnder` に）。件数は変わらない〕。コードの前に流した結果〔3 クラス 86 件〕：**2 件が失敗**〔直した 2 件。画面の確かめで、コンパイルは通った〕。
   - コード：`transactions/form.html`〔合計の列のクラス、補足を合計の前へ、あいだに空白、コメント〕、`style.css`〔`.split-total-note` に `white-space: nowrap`、左の余白を外した、コメント〕。`split-lines.js` は変えていない〔補足は `data-split-not-number` の印で出し入れするだけで、順に頼らない〕。帯の高さの変数と、隠れない余白は変えていない。
   - 関係するテスト 841 件が成功。全体のテスト：`.\mvnw clean test` は **3,122 件・失敗 0**。**テストは HTML と CSS の文字を見るだけ**で、折り返し方と高さは、ブラウザで本人が確かめる。
+- 2026年12月1日：**段階 2〔予実比較の 1 行〕を行った**。
+  - 文書：要件定義書 4.4〔6 章の文〕、設計書 2.3〔表の下の 1 行の項〕、`docs/features.md`〔状況のチップの項。**features は 4.3 の表では段階 3 だが、本人の指定でこの段階で直した**〕。
+  - テストを先に直した：`ComparisonViewServiceTest` に 4 つ〔予算がすべて未設定、すべて 0 円で実績なし、合計の行だけにチップ、3 種類のチップ。最後は 3 件に分かれるので、件数は ＋6〕、`ComparisonControllerTest` に 1 件〔チップがない季節で 1 行が出ず、予算を入れると出る〕、`ComparisonForecastGapTest` の 1 件に夏の予算を足した。
+  - コードの前の流し方：テストがコンパイルできるように、`ComparisonView` に「いつも true」を返す仮の `hasStatusChip()` を先に置いた〔今の画面の動きと同じ〕。流した結果〔`Comparison*Test` と `AuthLayoutTest` の 224 件〕：**3 件が失敗**〔`thereIsNoStatusChipWhenNoBudgetIsSet`、`thereIsNoStatusChipWhenEveryBudgetIsZeroAndNothingIsSpent`、`theNoteBelowTheTableIsNotShownWhenThereIsNoStatusChip`〕。
+  - コード：`ComparisonView.hasStatusChip()`〔科目の行か合計の行の、色が赤か青、または予算内。`fragments/chip` の条件と同じ〕、`comparison/index.html`〔1 行に `th:if`、コメント〕。検索と判定の決まりは変えていない。
+  - 関係するテスト 226 件が成功。全体のテスト：`.\mvnw clean test` は **3,129 件・失敗 0**〔前 3,122 件。`ComparisonViewServiceTest` ＋6、`ComparisonControllerTest` ＋1〕。
