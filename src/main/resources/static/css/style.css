@@ -70,6 +70,9 @@
     --hb-budget-col-amount-before: 30.303%;    /* 押す前の予算額の列 ＝ 20 ÷ 66 */
     --hb-budget-min-width: 55rem;              /* 押した後の表の最小の幅 ＝ 11rem ÷ 20% */
     --hb-budget-min-width-before: 36.3rem;     /* 押す前の表の最小の幅 ＝ 55rem × 66% */
+    /* 取引一覧の表の列の幅（issue 037 の段階 2。設計書 2.3）：取引先の見出しの幅（上限。残りを摘要へ回す）と、表の最小の幅（これより狭いと、カードの中で横にスクロール） */
+    --hb-list-col-vendor: 16%;
+    --hb-list-min-width: 60rem;
     /* 下に固定する帯の「保存」の、文字の間の広さ（取引の登録画面と予算設定の帯。issue 038 の段階 2-3。予算設定でも使うので、issue 040 の段階 5 で html:has(.form-bar) から移した）。変えるときは、ここだけ */
     --hb-form-bar-save-spacing: 0.5em;
     --hb-input-border: #849290;
@@ -1941,6 +1944,25 @@ main.list-wide {
 .list-card td.num {
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/*
+ * 取引一覧の列の幅（issue 037 の段階 2。案 B）：表の決め方は、ブラウザの自動の決め方のまま。科目（「分割」の印も）・支払方法・金額は折り返さない
+ * （折り返さない列は、中身の長さの分の幅を必ずもらうので、重なったり切れたりしない）。取引先は見出しの幅を上限にする（自動の決め方では、必ず守られるとは限らない）。
+ * 摘要は残りの幅。表の最小の幅より狭い画面では、カードの中で横にスクロールする
+ */
+.list-card td.list-category,
+.list-card td.list-method {
+    white-space: nowrap;
+}
+
+.list-card th.col-vendor {
+    width: var(--hb-list-col-vendor);
+}
+
+.list-card table.list {
+    min-width: var(--hb-list-min-width);
 }
 
 .list-card td.list-muted {

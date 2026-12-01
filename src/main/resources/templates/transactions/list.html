@@ -40,13 +40,15 @@
 
     <!--/* 日付の新しい順（同じ日は登録の新しい順）。編集・複写・削除は、行ごとの「操作」のメニューにまとめる（issue 037。設計書 2.3）。
          日付は 2026/10/19、金額は 30,000 の形（「円」は見出し「金額（円）」にまとめる。issue 024）（2.3、Q5-9）。利用者が入力した値は th:text で出す。th:utext は使わない（7.5） */-->
+    <!--/* 列の幅（issue 037 の段階 2。設計書 2.3「列の幅」）：表は自動の決め方のまま。科目（list-category。「分割」の印も）・支払方法（list-method）・金額は折り返さない。
+         取引先は見出し col-vendor の割合を上限にして、摘要が残りの幅。値は CSS の変数 */-->
     <div class="table-card list-card table-responsive" th:unless="${#lists.isEmpty(months)}">
         <table class="list table table-hover align-middle">
         <thead>
         <tr>
             <th>日付</th>
             <th>科目</th>
-            <th>取引先</th>
+            <th class="col-vendor">取引先</th>
             <th>支払方法</th>
             <th>摘要</th>
             <th class="num">金額（円）</th>
@@ -66,9 +68,9 @@
         <tr th:each="transaction : ${month.transactions}"
             th:with="receipt=${transaction.receiptGroup == null ? null : month.receipts.get(transaction.receiptGroup)}">
             <td class="list-muted" th:text="${#temporals.format(transaction.transactionDate, 'yyyy/MM/dd')}">2026/10/19</td>
-            <td><span th:text="${transaction.category.name}">食費</span><span class="split-mark" th:if="${receipt != null}">分割</span></td>
+            <td class="list-category"><span th:text="${transaction.category.name}">食費</span><span class="split-mark" th:if="${receipt != null}">分割</span></td>
             <td th:text="${transaction.vendor.name}">コンビニ</td>
-            <td class="list-muted" th:text="${transaction.paymentMethod.name}">現金</td>
+            <td class="list-muted list-method" th:text="${transaction.paymentMethod.name}">現金</td>
             <td class="list-muted" th:text="${transaction.description}">昼食</td>
             <td class="num" th:text="${#numbers.formatInteger(transaction.amount, 1, 'COMMA')}">30,000</td>
             <!--/* 操作：行ごとの「操作」のメニュー（issue 037 の段階 1。設計書 2.3「操作のメニュー」）。中に、編集・複写・削除（issue 025 の段階 3）。「詳細」のリンクはなくした。
