@@ -56,13 +56,15 @@
         </tr>
         </thead>
         <!--/* 月ごとに tbody を分け、最初の行を月の見出しにする（issue 025）。件数と合計は Service（listByMonth）が計算した値で、ここでは足し算しない。
-             見出しの行は、マウスを載せても色が変わらない（CSS）。月の数字は 0 埋めしない（2026年 1月） */-->
+             見出しの行は、マウスを載せても色が変わらない（CSS）。月の数字は 0 埋めしない（2026年 1月）。
+             見出しの行は、6 列分のマスと、操作の列の空のマスの 2 つ。合計の右の端が、金額の列の右の端にそろう（issue 037 の段階 3） */-->
         <tbody th:each="month : ${months}">
         <tr class="month-row">
-            <td colspan="7"><div class="month-head">
+            <td colspan="6"><div class="month-head">
                 <strong class="month-name" th:text="|${month.month.year}年 ${month.month.monthValue}月|">2026年 11月</strong>
                 <span class="month-sum"><th:block th:text="|${month.count} 件・合計 |">8 件・合計 </th:block><span class="month-amount" th:text="|${#numbers.formatInteger(month.total, 1, 'COMMA')}円|">29,800円</span></span>
             </div></td>
+            <td></td>
         </tr>
         <!--/* 同じレシートの取引（issue 032）：行は 1 行 ＝ 1 科目のまま。科目の横に小さな印「分割」。receipt は、そのレシートの合計と行の数（Service が作る。ここでは足し算しない）。印のない行は null */-->
         <tr th:each="transaction : ${month.transactions}"

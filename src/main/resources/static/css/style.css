@@ -1998,10 +1998,11 @@ main.list-wide {
     color: var(--hb-text-sub);
 }
 
-/* 月の合計の金額だけ、本文の色（#24302F）。太字にはしない（400）。大きさは親（.month-sum）の 16px のまま */
+/* 月の合計の金額だけ、本文の色（#24302F）。太字にはしない（400）。大きさは親（.month-sum）の 16px のまま。数字の幅をそろえる（行の金額 .list-card td.num と同じ。issue 037 の段階 4） */
 .month-amount {
     font-weight: 400;
     color: var(--hb-text);
+    font-variant-numeric: tabular-nums;
 }
 
 /*

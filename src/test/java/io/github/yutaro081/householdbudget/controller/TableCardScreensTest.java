@@ -141,6 +141,15 @@ class TableCardScreensTest {
 		assertThat(head).contains("display: flex", "justify-content: space-between", "flex-wrap: wrap");
 	}
 
+	/** 金額の数字の幅をそろえる（issue 037 の段階 4）：行の金額のマスと、月の見出しの行の合計の金額の、両方に tabular-nums。桁がそろって読みやすい */
+	@Test
+	void theAmountsOfTheRowsAndOfTheMonthTotalHaveEvenDigitWidths() throws Exception {
+		String css = css();
+
+		assertThat(rule(css, ".list-card td.num")).contains("font-variant-numeric: tabular-nums");
+		assertThat(rule(css, ".month-amount")).contains("font-variant-numeric: tabular-nums");
+	}
+
 	/** 文字の大きさは 4 段：年月は 16px の太字、「○ 件・合計」は 16px の補足の色、金額は 16px の 400 で本文の色 */
 	@Test
 	void theMonthRowTextUsesTheFourSizes() throws Exception {
