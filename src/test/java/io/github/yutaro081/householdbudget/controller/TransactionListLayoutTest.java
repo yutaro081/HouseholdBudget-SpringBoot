@@ -161,10 +161,10 @@ class TransactionListLayoutTest {
 		String body = list();
 		String row = body.substring(body.indexOf("<td class=\"list-muted\">"), body.indexOf("</tbody>"));   // 月の見出しの行（issue 025）のあとの、取引の行
 
-		assertThat(row).contains("<td class=\"list-muted\">2026/10/19</td>", "<td class=\"list-muted\">現金</td>", "<td class=\"list-muted\">昼食</td>");
-		String cells = row.substring(0, row.indexOf("<div class=\"row-actions\">"));   // 操作のセル（削除の確認の文に「円」が入る。issue 025）の手前まで
+		assertThat(row).contains("<td class=\"list-muted\">2026/10/19</td>", "<td class=\"list-muted list-method\">現金</td>","<td class=\"list-muted\">昼食</td>");
+		String cells = row.substring(0, row.indexOf("<details class=\"row-menu\""));   // 操作のセル（削除の確認の文に「円」が入る。issue 025。issue 037 でメニューに）の手前まで
 		assertThat(cells).as("セルに「円」を付けない（issue 024）").contains("<td class=\"num\">30,000</td>").doesNotContain("円");
-		assertThat(row).as("操作は、編集・複写・削除（issue 025）").containsPattern("(?s)<a class=\"row-btn\" title=\"[^\"]*\" href=\"/transactions/\\d+/edit\">(<svg.*?</svg>)?編集</a>").doesNotContain("詳細");
+		assertThat(row).as("操作は、編集・複写・削除（issue 025。issue 037 でメニューの中）").containsPattern("(?s)<a title=\"[^\"]*\" href=\"/transactions/\\d+/edit\">(<svg.*?</svg>)?編集</a>").doesNotContain("詳細");
 	}
 
 	@Test
@@ -198,7 +198,34 @@ class TransactionListLayoutTest {
 		assertThat(count(main, "<tbody>")).isEqualTo(2);
 		assertThat(count(main, "class=\"month-row\"")).isEqualTo(2);
 		assertThat(main).containsPattern("(?s)<tbody>\\s*<tr class=\"month-row\">");
-		assertThat(count(main, "<td colspan=\"7\"")).as("見出しの行は 7 列ぶんの 1 つのマス").isEqualTo(2);
+		assertThat(count(main, "<td colspan=\"6\"")).as("見出しの行は、6 列ぶんのマスと、操作の列の空のマス（issue 037 の段階 3）").isEqualTo(2);
+		assertThat(count(main, "<td colspan=\"7\"")).isZero();
+	}
+
+	/**
+	 * 月の見出しの行は、マスが 2 つ：年月と「○ 件・合計 ○円」が 1 つ目の 6 列ぶんのマスの中、2 つ目は空（issue 037 の段階 3。設計書 2.3）。
+	 * 合計の右の端が、金額の列（6 列目）の右の端にそろう。月が違っても同じ。そろう見た目は、本人がブラウザで確かめる
+	 */
+	@Test
+	void theMonthRowHasTheSumInASixColumnCellAndAnEmptyCellForTheActions() throws Exception {
+		saveOn(userId, LocalDate.of(2026, 11, 9), 100);
+		saveOn(userId, LocalDate.of(2026, 10, 31), 300);
+		String main = list();
+		// 科目で絞り込んだ一覧（issue 023）も、同じ形
+		String filtered = mockMvc.perform(get("/transactions").param("category", String.valueOf(category.getId())).with(asUser)).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		assertThat(filtered).contains("filter-title");
+
+		List<String> rows = new ArrayList<>();
+		Matcher m = Pattern.compile("(?s)<tr class=\"month-row\">(.*?)</tr>").matcher(main + filtered);
+		while (m.find()) {
+			rows.add(m.group(1));
+		}
+		assertThat(rows).hasSize(4).allSatisfy(row -> {
+			assertThat(row).containsPattern("(?s)^\\s*<td colspan=\"6\">\\s*<div class=\"month-head\">\\s*<strong class=\"month-name\">.*?</strong>"
+					+ "\\s*<span class=\"month-sum\">.*?</span></span>\\s*</div>\\s*</td>\\s*<td></td>\\s*$");
+			assertThat(count(row, "<td")).isEqualTo(2);
+		});
 	}
 
 	/** 見出しの行：左に年月（太字）、右に「○ 件・合計 ○円」（カンマ付き） */
