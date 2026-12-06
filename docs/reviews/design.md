@@ -156,6 +156,9 @@ sequenceDiagram
 
 - 動かす場所は、自分のパソコンだけ（インターネットへの公開は要件9章で対象外）。
 - 起動の流れ：MySQL のサービスが動いている状態で、`mvnw` からアプリを起動し、ブラウザで開く（Phase 2）。起動のたびに `schema.sql` が実行される（Q17、章3）。
+- 起動のしかたは 2 つ（issue 044）。同時には動かせない（どちらも 8080 番。同じデータベースを使う。分けることは issue 045）。
+  - **開発用**：VS Code から起動する（`.vscode/launch.json`。リポジトリに入れる）。ログに「Started」が出たら、ブラウザが開く（`serverReadyAction`）。Spring Boot DevTools（`runtime`・`optional`）で、HTML・CSS は起動し直さずに変わり、Java は速く起動し直す。DevTools は jar に入らない（`spring-boot-maven-plugin` の標準の動き。入れる指定はしない）。
+  - **毎日用**：デスクトップのアイコンから、`%LOCALAPPDATA%\HouseholdBudget\` の jar を、最小化した窓で起動する（窓を閉じれば止まる）。起動が終わったらブラウザが開く。自分のパソコンからだけ開けるよう、`--server.address=127.0.0.1` を渡す（`application.properties` は変えない）。jar は、本人が `scripts\install-daily.ps1` で入れ替える（今の `main` がタグそのものならテストを飛ばし、そうでなければテストを流す。8080 番が使われていたら止まる）。環境変数は、開発用と同じものを読む（1.5）。
 - 日付の基準は日本時間（B6、`AppConfig`、4.5）。
 
 ---
