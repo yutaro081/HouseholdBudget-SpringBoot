@@ -17,6 +17,7 @@ import io.github.yutaro081.householdbudget.dto.ReceiptTotal;
 import io.github.yutaro081.householdbudget.dto.TransactionFilter;
 import io.github.yutaro081.householdbudget.dto.TransactionListView;
 import io.github.yutaro081.householdbudget.dto.TransactionMonth;
+import io.github.yutaro081.householdbudget.dto.UsualChoice;
 import io.github.yutaro081.householdbudget.entity.Category;
 import io.github.yutaro081.householdbudget.entity.PaymentMethod;
 import io.github.yutaro081.householdbudget.entity.Transaction;
@@ -55,6 +56,20 @@ public class TransactionService {
 		this.categoryService = categoryService;
 		this.vendorService = vendorService;
 		this.paymentMethodService = paymentMethodService;
+	}
+
+	/**
+	 * 自分の取引から、取引先ごとの「前回の取引」の科目と支払方法を、取引先の ID で引ける形にして返す
+	 * （issue 042。いつもの科目。登録の画面で、取引先の選択肢に付ける。設計書 2.3、4.6）。
+	 * 検索は 1 回（取引先の数で増えない）。取引のない取引先は入らない。他人の取引は使わない（設計書 3.9）。
+	 */
+	@Transactional(readOnly = true)
+	public Map<Long, UsualChoice> usualByVendor(Long userId) {
+		Map<Long, UsualChoice> usual = new HashMap<>();
+		for (UsualChoice choice : transactionRepository.findUsualByUserId(userId)) {
+			usual.put(choice.vendorId(), choice);
+		}
+		return usual;
 	}
 
 	/**

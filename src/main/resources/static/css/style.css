@@ -281,6 +281,16 @@ main.form-wide {
 }
 
 /*
+ * いつもの科目の目印の文（issue 042。見た目は Bootstrap の form-text）。隠れているあいだも、見えないまま 1 行分の場所を残す。
+ * 文が出たり消えたりしても、下の明細の行（狭い幅では支払方法の欄も）が上下に動かないように（選んだ直後に押そうとした欄がずれるため）。
+ * Bootstrap の [hidden]（display: none !important）より強い指定にする。visibility: hidden なので、読み上げにも出ない。
+ */
+[data-usual-note][hidden] {
+    display: block !important;
+    visibility: hidden;
+}
+
+/*
  * 明細の行（issue 032）：行ごとに fieldset。上に区切り線、見出し「明細 1」…は小さめの太字。
  * 2 列（issue 015 の 3 回目。日付の欄の幅、左の列の間隔の規則）は、issue 032 でやめた。細かい値は、ブラウザで見て調整してよい。
  */

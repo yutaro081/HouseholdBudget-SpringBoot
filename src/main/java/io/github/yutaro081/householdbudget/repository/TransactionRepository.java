@@ -14,6 +14,7 @@ import io.github.yutaro081.householdbudget.dto.CategoryActual;
 import io.github.yutaro081.householdbudget.dto.DailyActual;
 import io.github.yutaro081.householdbudget.dto.MonthlyActual;
 import io.github.yutaro081.householdbudget.dto.ReceiptTotal;
+import io.github.yutaro081.householdbudget.dto.UsualChoice;
 import io.github.yutaro081.householdbudget.entity.Transaction;
 
 /**
@@ -103,6 +104,29 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 	 */
 	@EntityGraph(attributePaths = { "category", "vendor", "paymentMethod" })
 	List<Transaction> findByUserIdAndReceiptGroupOrderByIdAsc(Long userId, Long receiptGroup);
+
+	/**
+	 * 自分の取引から、取引先ごとに「前回の取引」の 1 行の、取引先・科目・支払方法の ID を、1 回で読む（issue 042。いつもの科目。設計書 2.3、4.6）。
+	 * <p>
+	 * 前回は、取引一覧の並び（{@link #findForListByUserId} と同じ。日付の新しい順 → まとまりの新しい順 → id の順）で、
+	 * その取引先のいちばん上の行。同じレシートなら、明細 1 行目（id がいちばん小さい行）になる。
+	 * 取引先ごとに並びの番号を付け（row_number）、1 番だけを取る。取引先の数で検索の回数は増えない。
+	 * 取引のない取引先は結果に出ない。HQL（Q042-2）。値はパラメータで渡し、文字列を連結しない（設計書 7.4）。
+	 * user_id で必ず絞る（他人の取引は使わない。設計書 3.9）。
+	 */
+	@Query("""
+			select new io.github.yutaro081.householdbudget.dto.UsualChoice(r.vendorId, r.categoryId, r.paymentMethodId)
+			from (
+			  select t.vendor.id as vendorId, t.category.id as categoryId, t.paymentMethod.id as paymentMethodId,
+			         row_number() over (
+			           partition by t.vendor.id
+			           order by t.transactionDate desc, coalesce(t.receiptGroup, t.id) desc, t.id asc) as rowNo
+			  from Transaction t
+			  where t.userId = :userId
+			) r
+			where r.rowNo = 1
+			""")
+	List<UsualChoice> findUsualByUserId(@Param("userId") Long userId);
 
 	/** ID と user_id の両方で1件探す。他人のものや、存在しない ID は見つからない。編集・複写・更新・削除に使う。 */
 	@EntityGraph(attributePaths = { "category", "vendor", "paymentMethod" })

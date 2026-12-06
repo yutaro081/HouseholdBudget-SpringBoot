@@ -172,7 +172,8 @@ class TransactionCopyTest {
 		assertThat(body).doesNotContain("2026-09-05");                              // 元の日付は写さない
 		assertThat(body).contains("value=\"3456\"", "value=\"週末の買い物\"");
 		assertThat(body).contains("<option value=\"" + a.category2().getId() + "\" selected=\"selected\">交通費</option>");
-		assertThat(body).contains("<option value=\"" + a.vendor2().getId() + "\" selected=\"selected\">Amazon</option>");
+		// 取引先には、いつもの科目の属性（issue 042）が付くので、属性の中身によらずに、選ばれていることを確かめる
+		assertThat(body).containsPattern("<option value=\"" + a.vendor2().getId() + "\"[^>]* selected=\"selected\">Amazon</option>");
 		assertThat(body).contains("<option value=\"" + a.payment2().getId() + "\" selected=\"selected\">カード</option>");
 		assertThat(body).contains("action=\"/transactions/new\"");                  // 送信先は登録（U1、U8）
 		assertThat(body).contains("取引の登録");
