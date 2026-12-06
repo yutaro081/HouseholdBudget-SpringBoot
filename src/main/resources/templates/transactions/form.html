@@ -177,5 +177,7 @@
      読む順は、calculator.js が先、calculator-keys.js が後（defer は書いた順に動く）。calculator-keys.js は、calculator.js が出す window.Calculator を使うため */-->
 <script defer th:src="@{/js/calculator.js}"></script>
 <script defer th:src="@{/js/calculator-keys.js}"></script>
+<!--/* いつもの科目（usual-choice.js。issue 042）。登録の画面（transactionId がない。複写・入力エラーで出し直したときも）だけ */-->
+<script defer th:if="${transactionId == null}" th:src="@{/js/usual-choice.js}"></script>
 </body>
 </html>

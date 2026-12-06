@@ -161,6 +161,17 @@ class TransactionUsualChoiceTest {
 		assertThat(body).doesNotContain("data-usual", NOTE);
 	}
 
+	/** usual-choice.js は、登録の画面（複写を含む）だけで読み込む（defer）。編集の画面では読み込まない（段階 2） */
+	@Test
+	void onlyTheRegisterFormLoadsTheScript() throws Exception {
+		Transaction t = saveForVendor1(LocalDate.of(2026, 11, 1));
+		String script = "<script defer src=\"/js/usual-choice.js\"></script>";
+
+		assertThat(body(get("/transactions/new").with(asA))).contains(script);
+		assertThat(body(get("/transactions/new").param("copyFrom", String.valueOf(t.getId())).with(asA))).contains(script);
+		assertThat(body(get("/transactions/" + t.getId() + "/edit").with(asA))).doesNotContain("usual-choice.js");
+	}
+
 	@Test
 	void doesNotUseOtherUsersTransactions() throws Exception {
 		saveForVendor1(LocalDate.of(2026, 11, 1));
