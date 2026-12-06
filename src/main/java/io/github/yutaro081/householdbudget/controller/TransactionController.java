@@ -287,6 +287,10 @@ public class TransactionController {
 		model.addAttribute("paymentMethods", paymentMethodService.listForChoices(userId));
 		model.addAttribute("transactionId", transactionId);
 		model.addAttribute("pageTitle", transactionId == null ? "取引の登録" : "取引の編集");
+		if (transactionId == null) {
+			// いつもの科目（issue 042。設計書 2.3）：登録の画面（複写・入力エラーで出し直した登録を含む）だけ。編集の画面には入れない
+			model.addAttribute("usualChoices", transactionService.usualByVendor(userId));
+		}
 	}
 
 }

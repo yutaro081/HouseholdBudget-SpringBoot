@@ -181,20 +181,27 @@ class ScreenStatementCountTest {
 		assertThat(categoryService.listForChoices(userId)).hasSize(count);
 		assertThat(vendorService.listForChoices(userId)).hasSize(count);
 		assertThat(paymentMethodService.listForChoices(userId)).hasSize(count);
+		if (!edit) {
+			// 登録の画面だけ、取引先ごとの前回の科目と支払方法（issue 042）。取引先が増えても 1 本
+			assertThat(transactionService.usualByVendor(userId)).hasSize(count);
+		}
 		return statistics.getPrepareStatementCount();
 	}
 
-	/** 取引の登録画面：科目・取引先・支払方法（どれも件数の順。科目は issue 038）の 3 本。科目・取引先・支払方法・取引が増えても同じ */
+	/**
+	 * 取引の登録画面：科目・取引先・支払方法（どれも件数の順。科目は issue 038）と、取引先ごとの前回の科目と支払方法（issue 042）の 4 本。
+	 * 科目・取引先・支払方法・取引が増えても同じ
+	 */
 	@Test
 	void theNewTransactionFormDoesNotIssueMoreStatementsForMoreChoicesOrTransactions() {
 		long withTwo = statementsToOpenTheForm("stmtform1", 2, false);
 		long withEight = statementsToOpenTheForm("stmtform2", 8, false);
 
 		assertThat(withEight).as("8 個ずつ（取引 36 件）でも、2 個ずつ（取引 3 件）のときと同じ本数").isEqualTo(withTwo);
-		assertThat(withTwo).isEqualTo(3);
+		assertThat(withTwo).isEqualTo(4);
 	}
 
-	/** 取引の編集画面：取引 1 件と、登録画面と同じ 3 本で 4 本。増えても同じ */
+	/** 取引の編集画面：取引 1 件と、科目・取引先・支払方法の 3 本で 4 本（前回の科目と支払方法は読まない。issue 042）。増えても同じ */
 	@Test
 	void theEditTransactionFormDoesNotIssueMoreStatementsForMoreChoicesOrTransactions() {
 		long withTwo = statementsToOpenTheForm("stmtform3", 2, true);

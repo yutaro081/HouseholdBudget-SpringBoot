@@ -45,9 +45,13 @@
                 <label class="form-label" for="vendorId">取引先 <span class="field-chip field-chip-required">必須</span></label>
                 <select class="form-select" th:field="*{vendorId}">
                     <option value="">選択してください</option>
-                    <option th:each="vendor : ${vendors}" th:value="${vendor.id}" th:text="${vendor.name}">コンビニ</option>
+                    <!--/* いつもの科目（issue 042。設計書 2.3）：登録の画面だけ、取引のある取引先に、前回の科目と支払方法の ID を付ける。
+                         usualChoices がない（編集）か、その取引先の取引がないときは null で、属性は出ない。値は ID の数字だけ */-->
+                    <option th:each="vendor : ${vendors}" th:value="${vendor.id}" th:text="${vendor.name}" th:data-usual-category="${usualChoices?.get(vendor.id)?.categoryId}" th:data-usual-payment-method="${usualChoices?.get(vendor.id)?.paymentMethodId}">コンビニ</option>
                 </select>
                 <div class="field-error" th:each="message : ${#fields.errors('vendorId')}" th:text="${message}">エラー</div>
+                <!--/* いつもの科目の目印（issue 042）。固定の文。登録の画面だけ置き、usual-choice.js が見せる・隠すだけ（文を作らない） */-->
+                <p class="form-text" data-usual-note hidden th:if="${transactionId == null}">空いていた欄に、この取引先の前回の取引から入れました。</p>
             </div>
 
             <div class="col-lg-4 field">
