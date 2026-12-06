@@ -74,6 +74,19 @@ class UsualChoiceScriptTest {
 		assertThat(code()).contains(".options");
 	}
 
+	/**
+	 * 目印の文の場所は、隠れているあいだも 1 行分空けておく（段階 3 の案 A）。Bootstrap の [hidden]（display: none !important）より強い指定で、
+	 * 見えないまま高さを残す。文が出たり消えたりしても、下の明細の行が上下に動かない。動かないことは、本人がブラウザで確かめる
+	 */
+	@Test
+	void theNoteKeepsItsSpaceWhileHidden() throws IOException {
+		String css = Files.readString(Path.of("src", "main", "resources", "static", "css", "style.css"))
+				.replaceAll("(?s)/\\*.*?\\*/", "");
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?m)^\\[data-usual-note\\]\\[hidden\\]\\s*\\{([^}]*)\\}").matcher(css);
+		assertThat(m.find()).as("規則 [data-usual-note][hidden] がある").isTrue();
+		assertThat(m.group(1)).contains("display: block !important", "visibility: hidden");
+	}
+
 	/** 画面を開いたときには入れない（入力エラーで出し直した画面・複写の画面の値を変えない）。取引先を選んだときだけ */
 	@Test
 	void scriptDoesNothingWhenThePageOpens() throws IOException {
