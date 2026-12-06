@@ -29,6 +29,7 @@
   - コミットの前に、`git status` と `git diff --stat` を私に見せる。
   - コミットに入れるファイルは、私が示したものだけ。`git add` はファイルを 1 つずつ指定し、`git add -A` や `git add .` は使わない。
   - 私が触っているファイル（頼んでいないもの）は、入れない。
+- 作業用のブランチは Claude Code が作る（`main` から作る。作る前に `main` を最新にする）。
 - 次は、**私が行う。Claude Code はしない。**：`main` への取り込み（マージ）、タグ付け、push。
 - ファイルの作成・編集と、読むだけのコマンドは、Claude Code が行ってよい。
 - テスト（`.\mvnw test`）とビルド（`.\mvnw compile`）の実行も、Claude Code が行ってよい。
