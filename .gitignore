@@ -30,7 +30,9 @@ build/
 !**/src/test/**/build/
 
 ### VS Code ###
-.vscode/
+# 中身を除外し、launch.json だけ除外から外す（issue 044。「.vscode/」の形では、中のファイルを外せない）
+.vscode/*
+!.vscode/launch.json
 
 ### 秘密情報・バックアップ（設計書 7.9、S7）。schema.sql は除外しない ###
 backup/
