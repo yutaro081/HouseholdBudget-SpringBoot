@@ -1,0 +1,18 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Spring Boot-HouseholdBudgetApplication<household-budget>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "io.github.yutaro081.householdbudget.HouseholdBudgetApplication",
+            "projectName": "household-budget",
+            "args": "",
+            "serverReadyAction": {
+                "pattern": "Started HouseholdBudgetApplication in",
+                "uriFormat": "http://localhost:8080/",
+                "action": "openExternally"
+            }
+        }
+    ]
+}
