@@ -208,7 +208,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX, REFERENCES ON householdbudg
 
 VS Code の Spring Boot Dashboard や「実行とデバッグ」（F5）から起動すると、起動が終わったところでブラウザが開きます（`.vscode/launch.json`）。開発のあいだは Spring Boot DevTools が動き、HTML・CSS を直したときは、ブラウザで読み直すだけで変わります（Java を直したときは、自動で起動し直します）。DevTools は jar には入りません。
 
-### 5. 毎日使うとき（デスクトップのアイコンから起動する）
+### 5. 毎日使うとき（スタートメニューから起動する）
 
 `main` から作った jar を、VS Code を開かずに起動できます。リポジトリのフォルダで、次を実行します（`main` で、コミットしていない変更がないときだけ動きます）。
 
@@ -216,8 +216,8 @@ VS Code の Spring Boot Dashboard や「実行とデバッグ」（F5）から�
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-daily.ps1
 ```
 
-- jar と起動のスクリプトが `%LOCALAPPDATA%\HouseholdBudget\` に写り、デスクトップにアイコン「家計簿」ができます。新しい版にするときも、同じコマンドを実行します（今の `main` がタグそのものなら、テストを飛ばします。どちらにしたかが画面に出ます）。
-- 「家計簿」を押すと、最小化した窓でアプリが起動し、起動が終わったらブラウザが開きます。**止めるときは、タスクバーの窓を閉じます。** 自分のパソコンからだけ開けます。ログは `%LOCALAPPDATA%\HouseholdBudget\logs\` にあります。
+- jar と起動のスクリプトが `%LOCALAPPDATA%\HouseholdBudget\` に写り、スタートメニューに「家計簿」ができます（`%APPDATA%\Microsoft\Windows\Start Menu\Programs`。右クリックで、スタートやタスクバーにピン留めできます）。新しい版にするときも、同じコマンドを実行します（今の `main` がタグそのものなら、テストを飛ばします。どちらにしたかが画面に出ます）。
+- スタートメニューの「家計簿」を押すと、最小化した窓でアプリが起動し、起動が終わったらブラウザが開きます。**止めるときは、タスクバーの窓を閉じます。** 自分のパソコンからだけ開けます。ログは `%LOCALAPPDATA%\HouseholdBudget\logs\` にあります。
 - 毎日用と開発用は、同時には動かせません（どちらも 8080 番）。開発用が動いているときに「家計簿」を押すと、起動せずに、動いているほうを開きます。また、開発用・毎日用のどちらかが動いているあいだは、`install-daily.ps1` と全体のテストを流しません（`clean` が `target` を消すため）。
 - 毎日用と開発用は、**同じデータベース**を使います（[issue 045](docs/issues/045-本番と開発のデータベースを分ける.md)）。
 
