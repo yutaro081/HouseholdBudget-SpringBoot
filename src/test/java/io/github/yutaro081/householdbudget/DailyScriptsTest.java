@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * 毎日用の起動のスクリプト（issue 044 の段階 2。設計書 1.6）が、決まりを守っていることの確認。
- * scripts/install-daily.ps1（jar を作って %LOCALAPPDATA%\HouseholdBudget\ に写し、デスクトップのアイコンを作る。本人が実行する）と、
+ * scripts/install-daily.ps1（jar を作って %LOCALAPPDATA%\HouseholdBudget\ に写し、スタートメニューにアイコンを作る。本人が実行する）と、
  * scripts/start-daily.ps1（アイコンから動く。jar を最小化した窓で起動し、つながったらブラウザを開く）。
  * ファイルの文字を検索するだけで、スクリプトは動かさない。動きは、本人がパソコンで確かめる。
  */
@@ -132,13 +132,15 @@ class DailyScriptsTest {
 		assertThat(code(INSTALL)).contains("ZipFile", "spring-boot-devtools");
 	}
 
-	/** %LOCALAPPDATA%\HouseholdBudget\ に写し、デスクトップのアイコンは、実行ポリシーを変えずに起動のスクリプトを動かす */
+	/** %LOCALAPPDATA%\HouseholdBudget\ に写し、スタートメニューのアイコン（デスクトップには作らない）は、実行ポリシーを変えずに起動のスクリプトを動かす */
 	@Test
 	void installCopiesToLocalAppDataAndMakesTheShortcut() throws IOException {
 		String code = code(INSTALL);
 
 		assertThat(code).contains("$env:LOCALAPPDATA", "'HouseholdBudget'", "household-budget.jar", "start-daily.ps1", "version.txt",
 				"CreateShortcut", "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File");
+		assertThat(code).contains("$env:APPDATA", "Microsoft\\Windows\\Start Menu\\Programs");
+		assertThat(code).doesNotContain("GetFolderPath('Desktop')");
 		assertThat(code).doesNotContain("Set-ExecutionPolicy");
 	}
 

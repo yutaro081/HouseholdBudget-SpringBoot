@@ -5,7 +5,7 @@
 # 3. 今の main がタグそのものなら、テストを飛ばして jar を作る（タグを付けるときに、全体のテストを通しているため）。
 #    タグそのものでなければ、テストを流してから jar を作る。どちらにしたかを画面に出す。
 # 4. できた jar の中に DevTools があれば、入れ替えずに止まる。
-# 5. jar・起動のスクリプト・版（version.txt）を %LOCALAPPDATA%\HouseholdBudget\ に写し、デスクトップにアイコン「家計簿」を作る。
+# 5. jar・起動のスクリプト・版（version.txt）を %LOCALAPPDATA%\HouseholdBudget\ に写し、スタートメニューにアイコン「家計簿」を作る。
 # リポジトリの記録は変えない（コミット・タグ・ブランチの切り替えをしない）。DB の接続の値は、読まない・出さない。
 # このファイルは BOM 付きの UTF-8（Windows PowerShell 5.1 が日本語を読めるように）。
 
@@ -72,14 +72,14 @@ Copy-Item -Path $built.FullName -Destination (Join-Path $AppDir 'household-budge
 Copy-Item -Path (Join-Path $PSScriptRoot 'start-daily.ps1') -Destination (Join-Path $AppDir 'start-daily.ps1') -Force
 Set-Content -Path (Join-Path $AppDir 'version.txt') -Value "$version（$(Get-Date -Format 'yyyy-MM-dd HH:mm') に入れ替え）" -Encoding UTF8
 
-# デスクトップのアイコン（実行ポリシーは変えず、このアイコンからだけ、起動のスクリプトを動かす）
-$desktop = [Environment]::GetFolderPath('Desktop')
+# スタートメニューのアイコン（実行ポリシーは変えず、このアイコンからだけ、起動のスクリプトを動かす）
+$startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
 $shell = New-Object -ComObject WScript.Shell
-$shortcut = $shell.CreateShortcut((Join-Path $desktop '家計簿.lnk'))
+$shortcut = $shell.CreateShortcut((Join-Path $startMenu '家計簿.lnk'))
 $shortcut.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $AppDir 'start-daily.ps1')`""
 $shortcut.WorkingDirectory = $AppDir
 $shortcut.Description = '家計簿（毎日用）を起動して、ブラウザで開く'
 $shortcut.Save()
 
-Write-Host "毎日用を $version に入れ替えました（$AppDir）。デスクトップの「家計簿」から起動できます。" -ForegroundColor Green
+Write-Host "毎日用を $version に入れ替えました（$AppDir）。スタートメニューの「家計簿」から起動できます。" -ForegroundColor Green
