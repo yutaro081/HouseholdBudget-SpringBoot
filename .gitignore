@@ -47,3 +47,9 @@ review-code.diff
 
 # 全体の見直しの報告（issue 026。手もとに置くだけ）
 review-026.md
+
+# Claude Code の、このパソコンだけの設定
+.claude/settings.local.json
+
+# AI レビュー用の差分（文書。毎回作るファイル）
+review-doc.diff
