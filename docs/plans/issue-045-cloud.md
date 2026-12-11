@@ -5,7 +5,7 @@
 > **状態（2026年12月11日）**：段階 A は ☐ 未着手。面接は 12 月 21 日。段階 B は面接のあと。
 
 - ブランチ：`feature/issue-045-cloud`。
-- **IP アドレス、サーバーやパソコンの名前、tailnet の名前、パスワード、Tailscale の鍵は、どこにも書かない**（この手順書の `（…）` は、自分の値に読みかえる）。
+- **IP アドレス、サーバーやパソコンの名前、tailnet の名前、パスワード、Tailscale の鍵は、どこにも書かない**（この手順書の `（…）` は、**かっこも含めて**、自分の値に置きかえる。例：`IDENTIFIED BY '（新しいパスワード）'` は `IDENTIFIED BY '自分のパスワード'` にする。かっこは入れない）。
 - 要件定義書は変えない（Tailscale の通り道からだけ開けるので、インターネットへの公開に当たらない）。
 - アプリのコードは変えない。
 - 「本人」はあなた、「Claude」は Claude Code。**Oracle・Tailscale の画面の操作と、パスワードや鍵を入力する作業は本人。**
@@ -291,6 +291,24 @@ sudo ss -tulnH
       GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX, REFERENCES ON householdbudget.* TO 'hb_app'@'localhost';
       ```
 
+#### root のパスワードが合わないとき（やり直し）
+
+2026年12月11日、A-8 で root に入れなかったので足した。アプリ用の `hb_app` には影響しない。
+
+| 順 | だれ | すること |
+|---|---|---|
+| 1 | Claude | `sudo systemctl stop household-budget`（アプリを止める） |
+| 2 | Claude | `sudo systemctl set-environment MYSQLD_OPTS="--skip-grant-tables --skip-networking"` → `sudo systemctl restart mysqld`。`sudo ss -tlnp \| grep mysqld` で、**待ち受けが何もない**ことを確かめる |
+| 3 | 本人 | `mysql -u root`（パスワードなしで入れる）→ `FLUSH PRIVILEGES;` → `ALTER USER 'root'@'localhost' IDENTIFIED BY '（新しいパスワード）';` → `exit` |
+| 4 | Claude | `sudo systemctl unset-environment MYSQLD_OPTS` → `sudo systemctl restart mysqld`。`systemctl show-environment` に `MYSQLD_OPTS` がないこと、待ち受けが `127.0.0.1:3306`・`127.0.0.1:33060` だけであることを確かめる |
+| 5 | 本人 | `mysql -u root -p` で、新しいパスワードで入れることを確かめる |
+| 6 | Claude | `sudo systemctl start household-budget` → ログインの画面が 200 |
+
+- 2 から 4 のあいだは、サーバーの中からなら、パスワードなしで MySQL に入れる状態。**3 が終わったら、すぐ 4 を行う。** `--skip-networking` で、TCP の待ち受けは止めている（Tailscale からも入れない）。
+- 3 の `FLUSH PRIVILEGES;` は、`--skip-grant-tables` の中で `ALTER USER` を使えるようにするためのもの（先に行う）。
+- MySQL のクライアントは、`IDENTIFIED` や `PASSWORD` を含む行を、履歴（`~/.mysql_history`）に残さない（標準の設定）。
+- 新しいパスワードは、すぐにパスワード管理の道具などに控える。
+
 ### A-7：Java 25 とアプリ（Claude と本人）
 
 1. Claude：Java を入れる。
@@ -476,3 +494,12 @@ sudo ss -tulnH
 - 2026年12月11日：A-4。Tailscale SSH で入れた（Arm、Oracle Linux 9.8）。本人が、Tailscale を切って公開 IP の 22・80・111・443・3306・8080 番を確かめ、全部つながらなかった。イングレスは 0 件のまま。
 - 2026年12月11日：A-5。時刻を日本時間にした。Tailscale の通り道を trusted に入れ、public から ssh を外した。rpcbind を止めた（本人が決めた）。つなぎ直せることを確かめた。外向きに待ち受けるのは sshd（防火壁で断る）と Tailscale の UDP 41641 だけ。
 - 2026年12月11日：A-6 の 1・2。MySQL の公式の鍵（`-2025`。指紋が公式の文書と同じ）を取り込み、配布元を足すファイルの署名が OK であることを見てから入れた。配布元の 13 か所すべてが `gpgcheck=1`・`gpgkey` は `-2025`。入れた 6 つの部品（9.7.4.1、aarch64）は、すべて鍵の ID `b7b3b788a8d3785c` の署名。`/etc/my.cnf` に `127.0.0.1` で待ち受ける 2 行を足し（もとのファイルは `/etc/my.cnf.orig`）、起動した。待ち受けは `127.0.0.1:3306` と `127.0.0.1:33060` だけ。
+- 2026年12月11日：A-6 の 3（root のパスワードの変更、データベースと hb_app の作成）を本人が行った。
+- 2026年12月11日：A-7 の 1〜3。Java 25（java-25-openjdk-headless 25.0.5.1、aarch64。Oracle Linux の配布元は gpgcheck=1 で、Oracle の鍵の署名）を入れた。利用者 hbapp と置き場所を作り、毎日用の jar（v1.30.2）を送った（家とサーバーで SHA-256 が同じ）。dnf は sudo で動かす（sudo なしだと、利用者ごとに鍵の取り込みを聞いてくる）。
+- 2026年12月11日：A-7 の 4（env）を本人が書いた。権限 600 root、HB_DB_ の行が 3 つ（値は見ていない）。A-7 の 5：systemd のサービスを作って起動した。約 16 秒で起動し、ログインの画面は 200。Java の待ち受けは 127.0.0.1:8080 だけ。自動の起動は enabled。
+- 2026年12月11日：A-8 で root に入れなかった。原因は、A-6 の 3 で、パスワードに手順書の「（ ）」まで入れていたこと（本人）。原因が分かる前に、「root のパスワードが合わないとき」の 1〜4 を行い、本人が新しいパスワードを設定した（5 で入れた）。ふつうの起動に戻り、待ち受けは 127.0.0.1 だけ、パスワードなしの root は断られることを確かめた。アプリを起動し直し、ログインの画面は 200。手順書の冒頭に、「（…）」はかっこも含めて置きかえると書いた。
+- 2026年12月11日：本人が hb_app のパスワードを直した。はじめは env のファイルが前のままで、アプリが Access denied で起動できなかった（起動し直しのくり返しを止めた）。本人が env の 3 行目を直したあと、起動して、ログインの画面は 200。env は 600 root、HB_DB_ の行は 3 つのまま。
+- 2026年12月11日：A-8。本人が demo の分だけを移した。利用者は demo だけ、COUNT(DISTINCT user_id) は 1、取引は家と同じ件数。書き出したファイルは、家とサーバーの両方から消した（サーバーに残っていないことを Claude が確かめた）。
+- 2026年12月11日：A-9 の 1。Serve を入れた（HTTP の 80 番 → 127.0.0.1:8080、tailnet only、Funnel はオフ）。80 番の待ち受けは Tailscale の通り道だけ。家のパソコンから Tailscale 越しにログインの画面が 200。
+- 2026年12月11日：A-9 の 2〜4（本人）。iPad（横向き）の Safari で、demo で全画面を触れた。家の Wi-Fi では夜は少し重く、テザリングでは軽かった（回線の混雑と見られる）。家のパソコンを落としても開けた。iPad の Tailscale を切ると開けず、モバイル回線から公開 IP を開いてもつながらなかった。
+- 2026年12月11日：A-9 の 5。サーバーを再起動し、約 1 分 40 秒で、何もせずに Tailscale 越しにログインの画面が 200。tailscaled・mysqld・アプリ・firewalld は自動で起動。防火壁・時刻・rpcbind の停止・Serve（tailnet only、Funnel オフ）は残っていた。待ち受けは、再起動の前と同じ。
