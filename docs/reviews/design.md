@@ -154,7 +154,8 @@ sequenceDiagram
 
 ### 1.6 動かす環境
 
-- 動かす場所は、自分のパソコンだけ（インターネットへの公開は要件9章で対象外）。
+- 動かす場所は、自分のパソコン。インターネットへの公開は要件9章で対象外。
+- **クラウドのサーバー**（issue 045。作業中）：Oracle Cloud の Arm のサーバー（Oracle Linux 9）の中で、MySQL 9.7 とアプリを動かす。外から入る通信の規則は 0 件にし、開くのは Tailscale の通り道からだけ（Tailscale Serve。Funnel は使わない）。アプリと MySQL は `127.0.0.1` だけで待ち受ける。アプリは systemd が自動で起動する。環境変数（1.5）は、サーバーの管理者だけが読めるファイルに置く。段階 A（面接の前）は `demo` のデータだけを置き、段階 B（面接のあと）で本番（本物の家計）をクラウドに移して、自分のパソコンは開発用にする。手順は `docs/plans/issue-045-cloud.md`。
 - 起動の流れ：MySQL のサービスが動いている状態で、`mvnw` からアプリを起動し、ブラウザで開く（Phase 2）。起動のたびに `schema.sql` が実行される（Q17、章3）。
 - 起動のしかたは 2 つ（issue 044）。同時には動かせない（どちらも 8080 番。同じデータベースを使う。分けることは issue 045）。
   - **開発用**：VS Code から起動する（`.vscode/launch.json`。リポジトリに入れる）。ログに「Started」が出たら、ブラウザが開く（`serverReadyAction`）。Spring Boot DevTools（`runtime`・`optional`）で、HTML・CSS は起動し直さずに変わり、Java は速く起動し直す。DevTools は jar に入らない（`spring-boot-maven-plugin` の標準の動き。入れる指定はしない）。
