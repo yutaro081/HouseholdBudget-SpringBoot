@@ -54,8 +54,10 @@ Oracle の画面 → **Governance & Administration** → **Quota policies**（�
 ```text
 zero compute-core quotas in tenancy
 set compute-core quota standard-a1-core-count to 1 in tenancy
+set compute-core quota standard-a1-core-regional-count to 1 in tenancy
 zero compute-memory quotas in tenancy
 set compute-memory quota standard-a1-memory-count to 6 in tenancy
+set compute-memory quota standard-a1-memory-regional-count to 6 in tenancy
 set block-storage quota total-storage-gb to 200 in tenancy
 set block-storage quota backup-count to 5 in tenancy
 zero database quotas in tenancy
@@ -68,15 +70,16 @@ zero vcn quota reserved-public-ip-count in tenancy
 
 | 行 | 意味 |
 |---|---|
-| 1・2 | サーバーの CPU：まず全部の種類を 0 にし、そのあと Arm（A1）だけを 1 にする |
-| 3・4 | サーバーのメモリ：全部 0 にし、A1 だけを 6 GB にする |
-| 5・6 | ディスク：合計 200 GB、控え 5 つまで（無料の枠と同じ） |
-| 7〜11 | 使わないサービス（データベース、ロードバランサー、Kubernetes、Streaming、オブジェクト・ストレージ）を 0 にする |
-| 12 | 予約した公開 IP を 0 にする（サーバーの公開 IP は「予約」ではないので、影響しない） |
+| 1〜3 | サーバーの CPU：まず全部の種類を 0 にし、そのあと Arm（A1）だけを 1 にする |
+| 4〜6 | サーバーのメモリ：全部 0 にし、A1 だけを 6 GB にする |
+| 7・8 | ディスク：合計 200 GB、控え 5 つまで（無料の枠と同じ） |
+| 9〜13 | 使わないサービス（データベース、ロードバランサー、Kubernetes、Streaming、オブジェクト・ストレージ）を 0 にする |
+| 14 | 予約した公開 IP を 0 にする（サーバーの公開 IP は「予約」ではないので、影響しない） |
 
-- 名前は、Oracle の公式の文書（Compute・Block Volume・Database・Load Balancing・Container Engine・Streaming・Object Storage・Networking のクォータのページ）で確かめた。**1・3・7〜11 行のような「種類ごと全部を 0（`zero 〔種類〕 quotas`）」の形は、公式の文書では、データベース（`zero database quotas in tenancy`）の例だけで確かめた**。ほかの種類で画面が受け付けなければ、出た文字を Claude に伝える。
-- 文は、上から順に読まれ、**あとの文が、前の文を上書きする**（公式の文書）。そのため、1 行目で 0 にしたあと、2 行目で A1 だけを 1 にできる。**順番を変えない。**
-- 5 行目の `total-storage-gb` が、起動用のディスク（標準 50 GB）を数えに入れるかは、公式の文書では分からなかった。どちらでも、無料の枠の中に収まる。
+- **3 行目と 6 行目（`regional` の付いた名前）は、2026年12月11日に足した。** はじめの 12 行では、A1 のサーバーが作れなかった（1 行目・4 行目の「全部を 0」が、地域ごとの A1 の上限も 0 にしていたためと見られる）。本人が 2 行を足して、作れた。
+- 名前は、Oracle の公式の文書（Compute・Block Volume・Database・Load Balancing・Container Engine・Streaming・Object Storage・Networking のクォータのページ）で確かめた（3・6 行目は、本人が画面で確かめた）。**1・4・9〜13 行のような「種類ごと全部を 0（`zero 〔種類〕 quotas`）」の形は、公式の文書では、データベース（`zero database quotas in tenancy`）の例だけで確かめた**。ほかの種類で画面が受け付けなければ、出た文字を Claude に伝える。
+- 文は、上から順に読まれ、**あとの文が、前の文を上書きする**（公式の文書）。そのため、1 行目で 0 にしたあと、2・3 行目で A1 だけを 1 にできる。**順番を変えない。**
+- 7 行目の `total-storage-gb` が、起動用のディスク（標準 50 GB）を数えに入れるかは、公式の文書では分からなかった。どちらでも、無料の枠の中に収まる。
 - **クォータで止められないもの**：MySQL HeatWave、NoSQL、Functions、Network Load Balancer は、公式の文書にクォータの名前が見つからなかった。これらは作らない（もし作ってしまったら、予算の知らせで気づく）。
 - すでに A-3 でサーバー（1 OCPU・6 GB）を作ってあっても、このクォータで止まることはない（ちょうど上限と同じ）。
 
@@ -226,7 +229,11 @@ sudo firewall-cmd --permanent --zone=trusted --add-interface=tailscale0
 sudo firewall-cmd --permanent --zone=public --remove-service=ssh
 sudo firewall-cmd --reload
 sudo firewall-cmd --zone=public --list-all
+sudo systemctl disable --now rpcbind.socket rpcbind.service
+sudo ss -tulnH
 ```
+
+- rpcbind（111 番）は、Oracle Linux に最初から入っていて、外向きに待ち受けている。このアプリでは使わないので止める（2026年12月11日、本人が決めた）。
 
 - 確認：`public` の `services` に `ssh` がない。もう一度 `ssh opc@（サーバーの名前）` で入れる。
 - このあとは、予備の SSH の鍵で直すときに、サーバーの中の許可も要る。段階 A はサーバーに `demo` しかないので、直せなければ作り直す。
@@ -454,3 +461,6 @@ sudo firewall-cmd --zone=public --list-all
 - 2026年12月11日：調査と、issue の書き直し（段階 0）。本人が決めて、段階を A と B に分けた。この手順書を書いた。
 - 2026年12月11日：相談役が A-1〜A-5 を確かめて ok。Q045-1〜4 はおすすめのとおりに決めた。段階 B に、本物のデータを入れる前の OS の自動更新（B-4）を足した（本人）。
 - 2026年12月11日：段階 A で Pay As You Go に上げると決めた（本人）。上げる前の守り（A-0：クォータ・予算の知らせ・上げたあとの確かめ・7 日間の費用の確かめ）を足した。クォータの名前は、Oracle の公式の文書で確かめた。
+- 2026年12月11日：A-3。サーバーを作り、Tailscale に出た（鍵の期限は切った）。クォータは、A1 の regional の 2 行を足して 14 行にした（本人）。
+- 2026年12月11日：A-4。Tailscale SSH で入れた（Arm、Oracle Linux 9.8）。本人が、Tailscale を切って公開 IP の 22・80・111・443・3306・8080 番を確かめ、全部つながらなかった。イングレスは 0 件のまま。
+- 2026年12月11日：A-5。時刻を日本時間にした。Tailscale の通り道を trusted に入れ、public から ssh を外した。rpcbind を止めた（本人が決めた）。つなぎ直せることを確かめた。外向きに待ち受けるのは sshd（防火壁で断る）と Tailscale の UDP 41641 だけ。
