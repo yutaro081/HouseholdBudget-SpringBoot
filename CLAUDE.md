@@ -6,14 +6,12 @@
 
 家計簿アプリ（Spring Boot 4.2.0、Java 25、MySQL 9.7）を、仕様駆動開発（先に文書で決めて、そのあとコードを書く）で作っています。
 
-- 設計と確認は私（本人）が行う。コードは Claude Code が書く。
+- 決めることと確認は私（本人）が行う。調べもの・文書・コード・テストは Claude Code が作る。
 
 ## 作業の前に読むもの
 
-1. [docs/reviews/requirements.md](docs/reviews/requirements.md)（要件定義書）
-2. [docs/reviews/design.md](docs/reviews/design.md)（設計書）
-3. [docs/plans/execution-plan.md](docs/plans/execution-plan.md)（実行計画書）
-4. 今の Phase の手順書（`docs/plans/phase-N-….md`。どの Phase かは実行計画書の進捗表で確かめる）
+1. 今の issue のファイル（`docs/issues/0NN-….md`）と、その手順書（`docs/plans/issue-0NN-….md`）
+2. [要件定義書](docs/reviews/requirements.md)と[設計書](docs/reviews/design.md)は、全部ではなく、その issue に関係する節だけを読む
 
 ## 進め方
 
@@ -33,7 +31,7 @@
 - **`main` への取り込み（マージ）とタグ付けは、私が「ok」と言ったあとに、Claude Code が行う。**
   - `main` に `--no-ff` でマージし、全体のテスト（`.\mvnw clean test`）を流す。すべて成功したら、タグを付ける。
   - テストが 1 件でも失敗したら、タグは付けずに止まって報告する。
-  - タグの番号は、私に確かめてから付ける。
+  - タグの番号は、マージを頼むときに私が決めて伝える。全体のテストが通ったら、そのままタグを付ける（そのあとの毎日用での確かめは待たない）。そのあと、私が毎日用に入れて確かめる（`scripts\install-daily.ps1`。タグそのものなので、テストは飛ばされる。同じテストを 2 回流さないため）。問題があれば、push の前にタグを消して直す。
 - **push（`main` とタグ）は、私が行う。Claude Code はしない。**
 - ファイルの作成・編集と、読むだけのコマンドは、Claude Code が行ってよい。
 - テスト（`.\mvnw test`）とビルド（`.\mvnw compile`）の実行も、Claude Code が行ってよい。
