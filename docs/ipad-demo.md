@@ -145,7 +145,7 @@ New-NetFirewallRule -DisplayName "HouseholdBudget-8080-temp" -Direction Inbound 
 ### 使うとき
 
 1. パソコンで、スタートメニューの「家計簿」（毎日用）を起動する。
-2. Serve を入れる（コマンドの形は、Tailscale を入れたあとに `tailscale serve --help` で確かめる）。
+2. Serve を入れる。
 
    ```powershell
    tailscale serve --bg --http=80 http://127.0.0.1:8080
@@ -154,7 +154,7 @@ New-NetFirewallRule -DisplayName "HouseholdBudget-8080-temp" -Direction Inbound 
 
    `tailscale serve status` に出る、パソコンの宛先を控える（**この文書やチャットには書きません**）。
 3. iPad で Tailscale を入れ、Safari で、その宛先を**横向き**で開く。
-4. `demo` でログインする。**`yutaro` のパスワードは、iPad の Safari に保存しない。**
+4. `demo` でログインする。**面接は Safari で `demo` だけ、普段使いは Chrome で `yutaro`** と分ける（Safari には `yutaro` のパスワードを保存しない）。面接では、アクセスガイドで Safari に固定する。
 
 ### 終わったら
 
