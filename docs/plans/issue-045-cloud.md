@@ -240,17 +240,28 @@ sudo ss -tulnH
 
 ### A-6：MySQL 9.7（Claude と本人）
 
-1. Claude：公式の配布元を足して入れる。
+1. Claude：公式の配布元を足して入れる。**入れるものが本物かは、署名（GPG）で確かめる**（md5 は使わない。2026年12月11日、本人が決めた）。
 
    ```bash
+   # 公式の鍵を取り、指紋が公式の文書と同じかを見る
+   curl -fsSLo /tmp/mysql-key.asc https://repo.mysql.com/RPM-GPG-KEY-mysql-2025
+   gpg --show-keys --with-fingerprint /tmp/mysql-key.asc
+   sudo rpm --import /tmp/mysql-key.asc
+   # 配布元を足すファイルの署名を見てから入れる
    curl -fLO https://dev.mysql.com/get/mysql97-community-release-el9-1.noarch.rpm
-   md5sum mysql97-community-release-el9-1.noarch.rpm
+   rpm --checksig mysql97-community-release-el9-1.noarch.rpm
    sudo dnf install -y ./mysql97-community-release-el9-1.noarch.rpm
+   grep -E '^\[|enabled|gpgcheck|gpgkey' /etc/yum.repos.d/mysql-community.repo
    sudo dnf install -y mysql-community-server
+   rpm -qi mysql-community-server | grep -E '^(Version|Architecture|Signature)'
    ```
 
-   - `md5sum` の結果が、公式のダウンロードのページの値と同じことを確かめてから入れる。
-   - この URL と、Arm 向けの部品があることは、**まだ確かめていない**。違っていたら、公式のページ（dev.mysql.com/downloads/repo/yum/）で正しいものを調べる。
+   - 公式の鍵（MySQL 9.7 の文書「Signature Checking Using GnuPG」）：鍵の ID `B7B3B788A8D3785C`、指紋 `BCA4 3417 C3B4 85DD 128E C6D4 B7B3 B788 A8D3 785C`。`gpg --show-keys` の指紋が、これと同じであること。
+   - 鍵のファイルは **`-2025`** を使う。公式の文書が示す `-2023` は、同じ指紋だが **2025-10-22 で期限切れ**。`-2025` は、同じ鍵の期限を 2027-10-23 まで延ばした版（2026年12月11日に確かめた）。
+   - `rpm --checksig` が `digests signatures OK` であること（`NOT OK` や `MISSING KEYS` なら止める）。
+   - 配布元のファイルで、使う配布元（9.7）が `gpgcheck=1` で、`gpgkey` があること。`gpgkey` の鍵の指紋も、上と同じか見る。
+   - 入れた `mysql-community-server` の `Signature` に、鍵の ID `b7b3b788a8d3785c` が出ること。
+   - 配布元を足すファイルの URL と、Arm 向けの部品があることは、2026年12月11日に確かめた（9.7.4.1、aarch64）。
 2. Claude：`127.0.0.1` だけで待ち受けるようにして、起動する。`/etc/my.cnf` の `[mysqld]` に、次の 2 行を足す。
 
    ```ini
@@ -464,3 +475,4 @@ sudo ss -tulnH
 - 2026年12月11日：A-3。サーバーを作り、Tailscale に出た（鍵の期限は切った）。クォータは、A1 の regional の 2 行を足して 14 行にした（本人）。
 - 2026年12月11日：A-4。Tailscale SSH で入れた（Arm、Oracle Linux 9.8）。本人が、Tailscale を切って公開 IP の 22・80・111・443・3306・8080 番を確かめ、全部つながらなかった。イングレスは 0 件のまま。
 - 2026年12月11日：A-5。時刻を日本時間にした。Tailscale の通り道を trusted に入れ、public から ssh を外した。rpcbind を止めた（本人が決めた）。つなぎ直せることを確かめた。外向きに待ち受けるのは sshd（防火壁で断る）と Tailscale の UDP 41641 だけ。
+- 2026年12月11日：A-6 の 1・2。MySQL の公式の鍵（`-2025`。指紋が公式の文書と同じ）を取り込み、配布元を足すファイルの署名が OK であることを見てから入れた。配布元の 13 か所すべてが `gpgcheck=1`・`gpgkey` は `-2025`。入れた 6 つの部品（9.7.4.1、aarch64）は、すべて鍵の ID `b7b3b788a8d3785c` の署名。`/etc/my.cnf` に `127.0.0.1` で待ち受ける 2 行を足し（もとのファイルは `/etc/my.cnf.orig`）、起動した。待ち受けは `127.0.0.1:3306` と `127.0.0.1:33060` だけ。
