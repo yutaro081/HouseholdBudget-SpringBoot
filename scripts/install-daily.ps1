@@ -70,6 +70,8 @@ if ($devtools) {
 New-Item -ItemType Directory -Force -Path $AppDir | Out-Null
 Copy-Item -Path $built.FullName -Destination (Join-Path $AppDir 'household-budget.jar') -Force
 Copy-Item -Path (Join-Path $PSScriptRoot 'start-daily.ps1') -Destination (Join-Path $AppDir 'start-daily.ps1') -Force
+# スタートメニューのアイコンに使う（アプリのタブと同じアイコン。v1.30.2）
+Copy-Item -Path (Join-Path $Repo 'src\main\resources\static\favicon.ico') -Destination (Join-Path $AppDir 'favicon.ico') -Force
 Set-Content -Path (Join-Path $AppDir 'version.txt') -Value "$version（$(Get-Date -Format 'yyyy-MM-dd HH:mm') に入れ替え）" -Encoding UTF8
 
 # スタートメニューのアイコン（実行ポリシーは変えず、このアイコンからだけ、起動のスクリプトを動かす）
@@ -80,6 +82,7 @@ $shortcut.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.
 $shortcut.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $AppDir 'start-daily.ps1')`""
 $shortcut.WorkingDirectory = $AppDir
 $shortcut.Description = '家計簿（毎日用）を起動して、ブラウザで開く'
+$shortcut.IconLocation = "$(Join-Path $AppDir 'favicon.ico'),0"
 $shortcut.Save()
 
 Write-Host "毎日用を $version に入れ替えました（$AppDir）。スタートメニューの「家計簿」から起動できます。" -ForegroundColor Green

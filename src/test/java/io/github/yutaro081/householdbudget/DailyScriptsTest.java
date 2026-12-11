@@ -144,6 +144,16 @@ class DailyScriptsTest {
 		assertThat(code).doesNotContain("Set-ExecutionPolicy");
 	}
 
+	/** スタートメニューの「家計簿」のアイコンは、アプリの favicon.ico（v1.30.2）。リポジトリから毎日用の場所へ写し、そこを指す */
+	@Test
+	void installUsesTheAppIconForTheShortcut() throws IOException {
+		String code = code(INSTALL);
+
+		assertThat(code).contains("'src\\main\\resources\\static\\favicon.ico'", "(Join-Path $AppDir 'favicon.ico')");
+		assertThat(code).contains("$shortcut.IconLocation");
+		assertThat(code.indexOf("$shortcut.IconLocation")).as("保存の前に指定する").isLessThan(code.indexOf("$shortcut.Save()"));
+	}
+
 	/** リポジトリの記録を変えない（コミット・タグ・push・ブランチの切り替えをしない） */
 	@Test
 	void installDoesNotChangeTheRepository() throws IOException {

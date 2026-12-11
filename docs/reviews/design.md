@@ -158,7 +158,7 @@ sequenceDiagram
 - 起動の流れ：MySQL のサービスが動いている状態で、`mvnw` からアプリを起動し、ブラウザで開く（Phase 2）。起動のたびに `schema.sql` が実行される（Q17、章3）。
 - 起動のしかたは 2 つ（issue 044）。同時には動かせない（どちらも 8080 番。同じデータベースを使う。分けることは issue 045）。
   - **開発用**：VS Code から起動する（`.vscode/launch.json`。リポジトリに入れる）。ログに「Started」が出たら、ブラウザが開く（`serverReadyAction`）。Spring Boot DevTools（`runtime`・`optional`）で、HTML・CSS は起動し直さずに変わり、Java は速く起動し直す。DevTools は jar に入らない（`spring-boot-maven-plugin` の標準の動き。入れる指定はしない）。
-  - **毎日用**：スタートメニューの「家計簿」（`%APPDATA%\Microsoft\Windows\Start Menu\Programs` に `install-daily.ps1` が作る。はじめはデスクトップに作っていたが、v1.30.1 で変えた）から、`%LOCALAPPDATA%\HouseholdBudget\` の jar を、最小化した窓で起動する（窓を閉じれば止まる）。起動が終わったらブラウザが開く。自分のパソコンからだけ開けるよう、`--server.address=127.0.0.1` を渡す（`application.properties` は変えない）。jar は、本人が `scripts\install-daily.ps1` で入れ替える（今の `main` がタグそのものならテストを飛ばし、そうでなければテストを流す。8080 番が使われていたら止まる）。環境変数は、開発用と同じものを読む（1.5）。
+  - **毎日用**：スタートメニューの「家計簿」（`%APPDATA%\Microsoft\Windows\Start Menu\Programs` に `install-daily.ps1` が作る。はじめはデスクトップに作っていたが、v1.30.1 で変えた）から、`%LOCALAPPDATA%\HouseholdBudget\` の jar を、最小化した窓で起動する（窓を閉じれば止まる）。起動が終わったらブラウザが開く。自分のパソコンからだけ開けるよう、`--server.address=127.0.0.1` を渡す（`application.properties` は変えない）。jar は、本人が `scripts\install-daily.ps1` で入れ替える（今の `main` がタグそのものならテストを飛ばし、そうでなければテストを流す。8080 番が使われていたら止まる）。環境変数は、開発用と同じものを読む（1.5）。スタートメニューの「家計簿」のアイコンは、アプリの `favicon.ico`（`install-daily.ps1` が `%LOCALAPPDATA%\HouseholdBudget\` に写し、`IconLocation` に指定する。v1.30.2）。
   - **外出先の iPad から見せるとき**（issue 046）：毎日用を動かしたまま、Tailscale Serve で、自分の Tailscale の機器から来た接続だけを `127.0.0.1:8080` に渡す。アプリの設定とファイアウォールは変えない。インターネットには公開しない（Tailscale Funnel は使わない）。手順は `docs/ipad-demo.md`。
 - 日付の基準は日本時間（B6、`AppConfig`、4.5）。
 
@@ -228,7 +228,7 @@ sequenceDiagram
 | 予算設定処理 | `/budgets?year=…&season=…`（画面と同じ URL） | POST | ○ | 指定した季節の全科目の予算額を入力チェックして、まとめて保存する（Q27 の c） |
 | 予実比較 | `/comparison`（例：`/comparison?year=2026&season=spring`） | GET | ○ | 季節ごとの科目別の予算・実績・差額を表示する。予算が未設定の科目は「未設定」（2.4）。科目の行の実績（0 円以外）は、取引一覧の絞り込みへのリンク（issue 023。2.3） |
 
-- 画面を表示するための CSS や画像（`/css/**`、`/js/**`、`/fonts/**` など）も、ログイン前から読めるようにする（章7）。
+- 画面を表示するための CSS や画像（`/css/**`、`/js/**`、`/fonts/**`、`/favicon.ico`、`/apple-touch-icon.png`）も、ログイン前から読めるようにする（章7）。
 - 詳細画面は、どの画面にも作らない（一覧で足りるため。取引の詳細画面は、issue 025 でなくした。`/transactions/{id}`（GET）は、画面がないので 404）。
 
 ### 2.3 画面ごとの表示項目と入力項目
@@ -953,6 +953,7 @@ flowchart LR
 | `static/css/bootstrap.min.css` | Bootstrap v5.3.8 の CSS（配布物そのまま。先頭の著作権表示を消さない）。ログイン前から読める（章2、`/css/**`）。ライセンスは `THIRD-PARTY-NOTICES.md` |
 | `static/css/style.css` | 自作の CSS（**色の変数 `--hb-…` と、Bootstrap の変数の上書き**、**フォントの指定（`@font-face`）と文字の大きさ**、**余白・角の丸みの変数**、**取引の登録・編集画面の幅と金額の欄の見た目**、**トップの円・棒・「今日」の線の規則と、棒・円の色の変数（`--hb-chart-…`）、ヘッダー（ロゴ・メニューのアイコン）、**ログイン・登録の2列とカード、取引一覧の見出しの行とカード、取引一覧の列の幅・行の「操作」のメニュー・月の合計の数字の幅（issue 037）**、トップの2列と季節のメーターの左右、ひとことのアイコンの四角、今週の進み具合の規則、予実比較の着地見込みの 1 行**、Bootstrap にないもの、テストが確かめるクラス）。Bootstrap のあとに読み込む。ログイン前から読める（章2） |
 | `static/fonts/` | Zen Kaku Gothic New の woff2（`ZenKakuGothicNew-Regular.woff2`〔400〕、`ZenKakuGothicNew-Bold.woff2`〔700〕）と、ライセンス全文 `OFL.txt`（issue 015 の 2 回目）。ログイン前から読める（章2、`/fonts/**`）。ブラウザに 30 日覚えさせる（7.10）。ライセンスは `THIRD-PARTY-NOTICES.md` |
+| `static/favicon.ico`、`static/apple-touch-icon.png` | アプリのアイコン（本人が作った。ヘッダーのロゴと同じ色と形。v1.30.2）。中身は本人のファイルのまま変えない。`common.html` の `head` から、全画面で指す（`rel="icon"` と `rel="apple-touch-icon"`）。ログイン前から読める（7.3。この 2 つのファイルだけを許可）。ブラウザに覚えさせる指定は付けない（小さいファイルなので、7.10 の `no-store` のまま）。`favicon.ico` は、毎日用のスタートメニューの「家計簿」のアイコンにも使う（1.6）。自作なので、ライセンスの表示は要らない |
 | `hitokoto/` | きょうのひとことの文面と日付の表（issue 016）。`shichijuni-ko.json`（七十二候72個）、`nijushi-sekki.json`（二十四節気24個の当日の文と、「ごろ」の月日）、`nenchu-gyoji.json`（年中行事11個）、`nijushi-sekki-dates.json`（二十四節気の日付の表。2025〜2027年）。UTF-8。起動のとき1回だけ読む。文面を直すときは、このファイルを直す（5.12）。ライセンスの表示は要らない（自作の文面と、事実の日付） |
 | `static/js/back-reload.js` | 自作の短い JavaScript。ブラウザの「戻る」で覚えていた画面が出たとき（`pageshow` の `event.persisted` が `true`）に、画面を読み直す（7.10、Phase 8 の Q8-25）。`common.html` の `head` から、全画面で読み込む。ログイン前から読める（章2、`/js/**`）。利用者の入力は扱わない |
 | `static/js/calculator-keys.js` | 自作の短い JavaScript（issue 035 の段階 3。issue 009 の `amount-buttons.js` を置きかえた）。取引の登録・編集画面の、共有の電卓のボタンの動き（数字・00・000・＋・−・←・C・税込、入れる先の切りかえ、税込のボタンの押せる・押せないを欄ごとに持つ）。式の計算と税込の計算は `window.Calculator`（`calculator.js`）を使うので、**`calculator.js` より後に読む**。押してもカーソルを欄から動かさない。電卓は、金額の欄を選んだときだけ、その行の金額の欄の入れ物へ移して見せ、カーソルが欄と電卓の外へ出たときと Esc キーで隠す（段階 3-2。要素を作らない・写さない。`style` を書かない）。欄の値を読んで書き戻すだけで、利用者の入力をファイルの中に埋め込まない。文を作らない。通信しない。**この画面だけ**で読み込む（`transactions/form.html` の中。`defer`）。`/js/**` は許可済みで、設定は変えない（章2） |
@@ -985,7 +986,7 @@ flowchart LR
 
 | ファイル | 画面（章2） | 使う Controller |
 |---|---|---|
-| `fragments/common.html` | 共通部品：ヘッダー（**ロゴ**、メニュー、**「取引を登録」〔issue 029〕**、ユーザー名、ログアウト。**今開いている項目を、画面から渡す文字で示す**）、**ロゴの小部品（`brand`。2 つのヘッダーが共有）**、成功・エラー・案内（issue 030。ログインが切れたときの文）のメッセージの表示場所、`head`（`bootstrap.min.css`、`style.css` の順に読み込む） | 全画面。メニューは、トップ、取引一覧、予算、予実比較、設定〔中に科目、取引先、支払方法〕の順（issue 029） |
+| `fragments/common.html` | 共通部品：ヘッダー（**ロゴ**、メニュー、**「取引を登録」〔issue 029〕**、ユーザー名、ログアウト。**今開いている項目を、画面から渡す文字で示す**）、**ロゴの小部品（`brand`。2 つのヘッダーが共有）**、成功・エラー・案内（issue 030。ログインが切れたときの文）のメッセージの表示場所、`head`（`bootstrap.min.css`、`style.css` の順に読み込む。アイコンの `favicon.ico` と `apple-touch-icon.png` を指す。v1.30.2） | 全画面。メニューは、トップ、取引一覧、予算、予実比較、設定〔中に科目、取引先、支払方法〕の順（issue 029） |
 | `fragments/icons.html` | アイコンの部品（issue 017）。`icon(名前, 大きさ, 線の太さ)` と、ボタン用の `buttonIcon(名前)`（18px、線の太さ 2.4。issue 040 の段階 6-2）。名前は固定の文字だけ（20 個。2.3 の「アイコン」。issue 029 で、古い数〔13 個〕を直した） | ヘッダー、トップ（ボタンの「＋」、ひとこと）、予算設定（「自動予算」ボタンの `sparkle`、下の帯の「保存」の `check`）、取引の登録・編集（下の帯の「保存」の `check`） |
 | `fragments/season.html` | 共通部品：季節の見出し（「2026年 春（3月〜5月）」、冬は年をまたぐ形で年をはっきり書く「2026年 冬（2026年12月〜2027年2月）」）と、見出しの左右の「前の季節」「次の季節」のリンク。**同じ行の右側に、「今の季節」ボタン（行き先は季節を指定しない URL。Phase 8 の issue 007）と、「ほかの季節を選ぶ」（`<details>`。中に、年と季節を選ぶ GET のフォーム。年は2000〜2100、季節は4つ、「表示」ボタン。Phase 8 の G1）を並べる**（issue 040 の段階 6。「冬は、12月がある年を選びます」の一文は、issue 019 でなくした）。範囲の端（2000年春の前、2100年冬の次）ではリンクを出さない。リンクの先の URL は引数で渡す。予算設定と予実比較で共有する（P10、Q6-5） | `BudgetController`、`ComparisonController` |
 | `fragments/public-header.html` | 共通部品：ログイン前のヘッダー（ロゴだけ。`publicHeader`。issue 017 の 2 回目）。**`common.html` に置かない**：Thymeleaf は `header(…)` の「header」を、部品の名前だけでなく**要素の名前としても探す**ので、`common.html` に `<header>` 要素を 2 つ置くと、ログイン後の全画面に 2 つ目のヘッダーも出てしまう（`HeaderCountTest` が確かめる） | `login.html`、`register.html`、`error/` の 4 つの画面（issue 030） |
@@ -2091,7 +2092,7 @@ Spring 標準の変換（`Integer` の項目に何も足さない場合）は、
 | 要件6章の対策 | どうやって実現するか | 関係する章 |
 |---|---|---|
 | パスワードはハッシュ化して保存する | 登録のとき、`RegistrationService` が BCrypt（Spring Security の `PasswordEncoder`）でハッシュ化し、`users.password_hash` に保存する。元のパスワードは保存しない・画面に出さない・ログに出さない。ログインでは、入力をハッシュと照らして確かめる（元に戻さない）。`PasswordEncoder` は `SecurityConfig` で1つだけ用意する | 3.2、5.2、5.3、6（H1） |
-| ログインしていない人は、ログイン画面とアカウント登録画面以外を開けない | `SecurityConfig` で「すべての URL はログイン必須」を基本にし、例外を `/login`、`/register`、`/css/**`、`/js/**`、`/fonts/**`、`/error` だけにする（7.3）。未ログインは `/login` へ移動する | 2.2、4.5、5.2 |
+| ログインしていない人は、ログイン画面とアカウント登録画面以外を開けない | `SecurityConfig` で「すべての URL はログイン必須」を基本にし、例外を `/login`、`/register`、`/css/**`、`/js/**`、`/fonts/**`、`/favicon.ico`、`/apple-touch-icon.png`、`/error` だけにする（7.3）。未ログインは `/login` へ移動する | 2.2、4.5、5.2 |
 | SQL インジェクション対策 | 検索・保存はすべて Spring Data JPA の**パラメータ付き**の方法で行い、入力値を文字列でつなげた SQL を**書かない**（7.4） | 4.6 |
 | XSS 対策 | 画面に出す値は `th:text`（または `[[...]]`）で表示し、**`th:utext` は使わない**（7.5） | 2、4.4 |
 | CSRF 対策 | Spring Security の CSRF 対策を**有効のまま**使う。データを変えるリクエストはすべて POST にし、フォームにトークンを入れる（7.6） | 2.1、2.2 |
@@ -2110,6 +2111,8 @@ Spring 標準の変換（`Integer` の項目に何も足さない場合）は、
 | `/css/**` | 画面の見た目の CSS。ログイン画面と登録画面にも使うため |
 | `/js/**` | 画面の短い JavaScript（7.10 の「戻る」の処理）。全画面が読み込むので、ログイン画面と登録画面にも要る。許可しないと、未ログインでは JavaScript の代わりにログイン画面が返り、読み込めない |
 | `/fonts/**` | 画面のフォント（Zen Kaku Gothic New）。ログイン画面と登録画面にも使うため。許可しないと、未ログインではフォントの代わりにログイン画面が返り、読み込めない |
+| `/favicon.ico` | ブラウザのタブのアイコン（v1.30.2）。ログイン画面と登録画面のタブにも出すため。**このファイル 1 つだけ**を許可する（`/*` や `/**` のような広い許可はしない） |
+| `/apple-touch-icon.png` | iPad のホーム画面に置いたときのアイコン（v1.30.2、issue 046）。ログイン前に「ホーム画面に追加」しても出るようにするため。**このファイル 1 つだけ**を許可する |
 | `/error` | Spring Boot がエラー画面を出すときに使う URL。ログイン前でもエラー画面を表示できるようにするため（2.5、7.7） |
 
 - 未ログインでそれ以外を開いたら、`/login` へ移動する。ログイン成功後は、開こうとしていた URL に関係なく、トップへ移動する（U5）。
