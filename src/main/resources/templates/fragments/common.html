@@ -8,6 +8,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">タイトル</title>
+    <!--/* アプリのアイコン（v1.30.2）。タブと、iPad のホーム画面に出る。ログイン前の画面でも出るよう、この 2 つのファイルだけはログインなしで開ける（設計書 7.3） */-->
+    <link rel="icon" th:href="@{/favicon.ico}">
+    <link rel="apple-touch-icon" th:href="@{/apple-touch-icon.png}">
     <!--/* Bootstrap の CSS（アプリの中に置く。CDN は使わない。JavaScript は入れない。設計書 1.2）を先に、自作の CSS を後に読む */-->
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
     <!--/* 画面の切りかえの指定（設計書 2.3「画面の切りかえ」、issue 031）。インライン CSS は、ここ 1 つだけの例外（中身はこの指定だけ）。style.css に置くと、取引一覧へ移るときだけ切りかえが取りやめになったため、head に直接置く。CSP を入れるときは、この中身を許す指定が要る（設計書 7.5） */-->

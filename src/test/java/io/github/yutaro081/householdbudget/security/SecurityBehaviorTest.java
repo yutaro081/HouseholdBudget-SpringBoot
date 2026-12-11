@@ -60,7 +60,9 @@ class SecurityBehaviorTest {
 
 	@ParameterizedTest(name = "未ログインで {0} を開くと、ログイン画面へ移動する")
 	@ValueSource(strings = { "/", "/transactions", "/transactions/1", "/categories", "/vendors",
-			"/payment-methods", "/budgets", "/comparison", "/nothing" })
+			"/payment-methods", "/budgets", "/comparison", "/nothing",
+			// アイコンの 2 つのファイル（v1.30.2）は、そのファイルだけを許可する。似た名前・下の階層は、今までどおりログインが要る
+			"/favicon.png", "/favicon.ico/x", "/apple-touch-icon-precomposed.png", "/apple-touch-icon.png/x" })
 	void notLoggedInIsRedirectedToLogin(String path) throws Exception {
 		mockMvc.perform(get(path))
 				.andExpect(status().is3xxRedirection())
@@ -71,7 +73,7 @@ class SecurityBehaviorTest {
 	@ParameterizedTest(name = "未ログインでも {0} は開ける")
 	@ValueSource(strings = { "/login", "/register", "/css/style.css", "/css/bootstrap.min.css",
 			"/js/back-reload.js", "/fonts/ZenKakuGothicNew-Regular.woff2", "/fonts/ZenKakuGothicNew-Bold.woff2",
-			"/fonts/OFL.txt" })
+			"/fonts/OFL.txt", "/favicon.ico", "/apple-touch-icon.png" })
 	void publicUrlsAreOpen(String path) throws Exception {
 		mockMvc.perform(get(path)).andExpect(status().isOk());
 	}
