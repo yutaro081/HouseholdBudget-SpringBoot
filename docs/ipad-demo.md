@@ -147,19 +147,50 @@ New-NetFirewallRule -DisplayName "HouseholdBudget-8080-temp" -Direction Inbound 
 
 ### 当日
 
+**見せる順は、① クラウド → ② 家のパソコン → ③ iPad の画像と動画。** 前のものが使えないときに、次に進みます。
+
+#### 家を出る前（予備の家のパソコンを動かしておく）
+
+1. スタートメニューの「家計簿」（毎日用）を起動する。黒い窓は閉じない。
+2. Serve を入れて、確かめる（`tailnet only` と出ること）。
+
+   ```powershell
+   tailscale serve --bg --http=80 http://127.0.0.1:8080
+   tailscale serve status
+   ```
+
+3. スリープしない設定にする（管理者の PowerShell が要ることがあります）。
+
+   ```powershell
+   powercfg /change standby-timeout-ac 0
+   powercfg /change hibernate-timeout-ac 0
+   ```
+
+4. Windows Update を一時停止する（設定 → Windows Update → 更新の一時停止）。再起動すると、毎日用は自動では起動しないためです。
+5. iPad で、クラウドと家のパソコンの**両方**が開けることを確かめる。家のパソコンの宛先は、2 の `tailscale serve status` に出るもの。
+
+#### 会場で
+
 1. iPad をスマホのテザリングにつなぎ、Tailscale をオンにする。
-2. Safari（横向き）で開き、`demo` でログインしておく。アクセスガイドで Safari に固定する。
-3. 会場の回線がうまく動かないときは、予備の画像と動画を見せる。
+2. Safari（横向き）で、タブを 2 つ開く。1 つ目はクラウド（`http://（サーバーの名前）/`）、2 つ目は予備の家のパソコン。どちらも `demo` でログインしておく。**1 つ目のタブを表にして**、アクセスガイドで Safari に固定する。
+3. ① クラウドを見せる。
+4. ① が開けないときは、② 家のパソコンのタブを見せる。**家のパソコンは本物の家計と同じデータベースなので、`demo` だけを使う。**
+5. ② も開けないとき（回線がだめなときなど）は、アクセスガイドを解除して、③ iPad に入れた画像と動画を見せる。
 
 ### 終わったら
 
-- アクセスガイドを解除して、`demo` からログアウトする。
-- 相手の方がアカウントを登録した場合は、あとで消す（データベースの操作は本人が行う）。
-- サーバーは、動かしたままでよい。
+- アクセスガイドを解除して、両方のタブで `demo` からログアウトする。
+- 家のパソコンを元に戻す。
 
-### 予備：家のパソコンで見せる
+  ```powershell
+  tailscale serve reset
+  powercfg /change standby-timeout-ac 20
+  powercfg /change hibernate-timeout-ac 30
+  ```
 
-クラウドが使えないときは、次の「Tailscale で外出先から開く」の形にします。**使えるようにしておくには、家を出る前に、パソコンで毎日用と Serve を動かし、スリープしない設定にしておく必要があります**（[046 の手順書](plans/issue-046-ipad-remote.md)の段階 3 と 4 章）。
+  Windows Update の一時停止を解き、毎日用の黒い窓を閉じる。
+- 相手の方がアカウントを登録した場合は、あとで消す（どちらで登録したかを覚えておく。データベースの操作は本人が行う）。
+- クラウドのサーバーは、動かしたままでよい。
 
 ## Tailscale で外出先から開く
 
