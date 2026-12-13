@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 054](../issues/054-今週のメモ.md) の手順書です。形は [052 の手順書](issue-052-review-memo.md) をなぞる。
 
-> **状態（2026年12月13日）**：手順 3 の途中。ブラウザの確かめ（`demo`）は済み、コードはブランチにコミットした。次は、文書（`features.md`・`security.md`・`known-limitations.md`・`README.md`・`testing.md`）の直し。
+> **状態（2026年12月13日）**：手順 3 が終わった（文書もコミット）。次は手順 4（`main` へのマージ、全体のテスト、タグ `v1.32.0`）。
 
 - ブランチ：`feature/issue-054-week-notes`。
 - 進めるモデル：Opus（守りに関わるため）。
@@ -189,3 +189,5 @@
 - 2026年12月13日：相談役に見せた。守りの所は ok。0 件のときの文（「今週のメモはまだありません。」）と `TopLayoutTest` の直しも ok。1 つ直した：トップのメモが、予実比較の CSS のクラス（`review-note…` の 8 つ）を使い回していたので、トップ用の `week-note…` にし、CSS は値が全部同じなので、セレクタを並べて共有した（`.review-note-body, .week-note-body` など。issue 041 の `.top-note, .comparison-note` と同じ形）。設計書 2.3 の今週のメモの行に、この決まりを足した。テストも合わせて直した（`WeekNoteControllerTest` に 2 件足し、`ReviewNoteControllerTest` の CSS の確かめを、セレクタを並べた形でも通るようにした）。
 - 2026年12月13日：全体のテスト（`.\mvnw clean test`。前に 8080 番が空いていることを確かめた）：3,349 件がすべて成功。前は 3,259 件で、+90 件（`WeekNoteControllerTest` 57、`WeekNoteTableTest` 10、`WeekPeriodTest` 23〔14 → 37〕）。
 - 2026年12月13日：手順 3。本人が `demo` でブラウザの確かめをした（カードの位置と期間、保存と「保存しました」、空の保存のエラー・改行・`<script>` の出方、削除の確認と「削除しました」、予実比較のふり返りのメモの見た目が変わっていないこと）。問題なし。見出しの行の規則の順番（`.week-notes-head, .top-pie-head`）は、このままにする（本人）。
+- 2026年12月13日：手順 3。コードとテストと文書をコミットした（`8566182`）。続けて、本人の依頼で文書を直した（v1.32.0 に入れるため）：`features.md`・`security.md`・`known-limitations.md` に 054 の分。HTTP の書き方を今の形に（`known-limitations.md`。合わせて `security.md` と `README.md` の「限界」も）。`README.md`（テストの件数 3,349 件と日付、「そのほかの機能」にメモ、動かしている場所、「AI との役割分担」に Duet の行）。`testing.md`（3,349 件、種類ごとの表、データの分離のテストにメモ）。`CLAUDE.md`（CSS の決まり）。ついでに直した古い記述：`known-limitations.md` の JavaScript のファイルの数（6 → 7。issue 042 で `usual-choice.js` が増えていた）と、「今後の予定」のデプロイの行（クラウドで動かし始めたため）。
+- 2026年12月13日：本人と相談役が文書を確かめた。頼まれていない 7 つの直しは、そのまま入れる（JavaScript のファイルが 7 つあることと、`testing.md` のテストの名前 8 つが実際にあることも確かめた）。1 つ直した：README の「AI との役割分担」の Duet の行を「メモ（ふり返りのメモ・今週のメモ）」にした（054 で、今週のメモも Duet が書けるようになったため）。

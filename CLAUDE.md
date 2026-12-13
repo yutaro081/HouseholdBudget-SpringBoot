@@ -56,6 +56,7 @@
 - ID で探すときは、**必ず ID と `user_id` の両方で絞る。** `findById` は使わない（他人のデータを見せないため。設計書 3.9）。
 - `th:utext` は使わない（XSS 対策。設計書 7.5）。
 - CSRF 対策を無効にしない。
+- CSS は、ほかの画面用のクラスを使い回さない。値が同じなら、セレクタを並べて共有する（例：`.top-note, .comparison-note`、`.review-note-body, .week-note-body`）。
 
 ## 説明の書き方
 
