@@ -2,7 +2,7 @@
 
 全体の位置づけは [実行計画書](execution-plan.md) を見てください。この文書は、[issue 054](../issues/054-今週のメモ.md) の手順書です。形は [052 の手順書](issue-052-review-memo.md) をなぞる。
 
-> **状態（2026年12月13日）**：手順 1（要件定義書・設計書の直し）が終わり、相談役が ok。手順 2（テストとコード）に入る。
+> **状態（2026年12月13日）**：手順 3 の途中。ブラウザの確かめ（`demo`）は済み、コードはブランチにコミットした。次は、文書（`features.md`・`security.md`・`known-limitations.md`・`README.md`・`testing.md`）の直し。
 
 - ブランチ：`feature/issue-054-week-notes`。
 - 進めるモデル：Opus（守りに関わるため）。
@@ -185,3 +185,7 @@
 - 2026年12月13日：相談役に見せた。1 章（Q054-1〜15）は、すべておすすめどおりに決めた（本人）。`ipad-demo.md` の 7・8 も ok。
 - 2026年12月13日：手順 1。要件定義書（3 章、4.1、4.5 の並び・5.・最後の項目、5 章、8 章）と、設計書（2.2・2.3・2.6・2.7、3.7〜3.10、3.14〔新〕、4.4.1・4.4.2・4.5〜4.8、5.20〔新〕、6.2・6.4、7.5・7.6・7.8）を直した。
 - 2026年12月13日：相談役に見せた。要件定義書・設計書と 6 つの判断は ok。1 つ直した：設計書 4.4.2 の `top/index.html` の「JavaScript は使わない」を「JavaScript は、削除の確認の `confirm-submit.js` だけ使う（issue 054）」にし、`static/js/confirm-submit.js` の使う画面に、予実比較（052）とトップ（054）を足した（052 で足し忘れていた分も含む）。
+- 2026年12月13日：手順 2。先に失敗するテスト（`WeekNoteControllerTest` 55 件、`WeekNoteTableTest` 10 件、`WeekPeriodTest` に 23 件）を書き、コードの前に流した（コンパイルのエラーは 0 件。テストが動くように、先に `WeekPeriod` の `parse`・`previous` を例外を投げるだけの仮のもの、`WeekNoteService` を仮のもの〔`@Service` なし〕、`WeekNote` を本物で作った）。102 件中 82 件が失敗（失敗 27 件・エラー 55 件）、20 件が通った。表・Entity・Repository・Service・Controller・画面・CSS を作った。Q054-11：`DAYOFWEEK` の CHECK は MySQL で使えた（月曜・土曜の行を `ck_week_notes_week_start_sunday` で断る）ので、設計書のとおり残した。守りの所を 11 か所わざと壊し（`findById`、一覧の `user_id`、`@Size`、`@NotBlank`、CSRF、ログイン、今週・先週の確かめ、確かめの順番、日曜の確かめ、上限の `>`、`th:utext`）、どれもテストが失敗することを確かめて、元に戻した（SHA-256 で同じ。`SecurityConfig.java` は差分なし）。既存のテストを 2 つ直した：`TopControllerTest`（script の数 1 → 2。本人の了解ずみ）、`TopLayoutTest`（「取引を登録」のボタンがないことを見る範囲を、メモのカードの前までにした。メモの「保存」も `btn-primary` のため）。
+- 2026年12月13日：相談役に見せた。守りの所は ok。0 件のときの文（「今週のメモはまだありません。」）と `TopLayoutTest` の直しも ok。1 つ直した：トップのメモが、予実比較の CSS のクラス（`review-note…` の 8 つ）を使い回していたので、トップ用の `week-note…` にし、CSS は値が全部同じなので、セレクタを並べて共有した（`.review-note-body, .week-note-body` など。issue 041 の `.top-note, .comparison-note` と同じ形）。設計書 2.3 の今週のメモの行に、この決まりを足した。テストも合わせて直した（`WeekNoteControllerTest` に 2 件足し、`ReviewNoteControllerTest` の CSS の確かめを、セレクタを並べた形でも通るようにした）。
+- 2026年12月13日：全体のテスト（`.\mvnw clean test`。前に 8080 番が空いていることを確かめた）：3,349 件がすべて成功。前は 3,259 件で、+90 件（`WeekNoteControllerTest` 57、`WeekNoteTableTest` 10、`WeekPeriodTest` 23〔14 → 37〕）。
+- 2026年12月13日：手順 3。本人が `demo` でブラウザの確かめをした（カードの位置と期間、保存と「保存しました」、空の保存のエラー・改行・`<script>` の出方、削除の確認と「削除しました」、予実比較のふり返りのメモの見た目が変わっていないこと）。問題なし。見出しの行の規則の順番（`.week-notes-head, .top-pie-head`）は、このままにする（本人）。

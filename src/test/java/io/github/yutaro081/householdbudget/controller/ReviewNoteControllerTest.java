@@ -164,7 +164,8 @@ class ReviewNoteControllerTest {
 	@Test
 	void lineBreaksAreShownWithPreWrap() throws IOException {
 		String css = Files.readString(Path.of("src", "main", "resources", "static", "css", "style.css"));
-		assertThat(css).containsPattern("\\.review-note-body\\s*\\{[^}]*white-space:\\s*pre-wrap");
+		// 今週のメモ（issue 054）の .week-note-body と、セレクタを並べて共有する形（.review-note-body, .week-note-body { … }）も、この規則として読む
+		assertThat(css).containsPattern("(?m)^\\.review-note-body(?![\\w-])[^{]*\\{[^}]*white-space:\\s*pre-wrap");
 	}
 
 	@Test

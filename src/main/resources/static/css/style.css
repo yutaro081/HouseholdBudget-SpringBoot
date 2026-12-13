@@ -1546,7 +1546,8 @@ table.list th.num {
     color: var(--hb-over);
 }
 
-/* 見出しと期間を同じ行に並べる。期間は小さい文字（.top-note）。入りきらないときだけ、期間が下に回る */
+/* 見出しと期間を同じ行に並べる（今週 何に使ったか、今週のメモ〔issue 054〕）。期間は小さい文字（.top-note）。入りきらないときだけ、期間が下に回る */
+.week-notes-head,
 .top-pie-head {
     display: flex;
     flex-wrap: wrap;
@@ -1555,10 +1556,12 @@ table.list th.num {
     margin-bottom: var(--hb-space-3);
 }
 
+.week-notes-head h2,
 .top-pie-head h2 {
     margin-bottom: 0;
 }
 
+.week-notes-head p,
 .top-pie-head p {
     margin: 0;
 }
@@ -2471,41 +2474,49 @@ html:has(.budget-bar) {
     margin-bottom: var(--hb-space-3);
 }
 
-.review-note-actions {
+/* ここから下（「保存」の行・メモがないときの文・一覧・各メモ）は、トップの今週のメモ（issue 054）と共有する。値が全部同じなので、セレクタを並べる（クラスは画面ごとに分け、ほかの画面のクラスは使い回さない。設計書 2.3） */
+.review-note-actions,
+.week-note-actions {
     margin-top: var(--hb-space-2);
     text-align: right;
 }
 
-.review-notes-empty {
+.review-notes-empty,
+.week-notes-empty {
     margin: var(--hb-space-4) 0 0;
     color: var(--hb-text-sub);
 }
 
-.review-note-list {
+.review-note-list,
+.week-note-list {
     list-style: none;
     margin: var(--hb-space-4) 0 0;
     padding: 0;
 }
 
-.review-note {
+.review-note,
+.week-note {
     border-top: 1px solid var(--hb-line);
     padding: var(--hb-space-3) 0;
 }
 
-.review-note-head {
+.review-note-head,
+.week-note-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--hb-space-3);
 }
 
-.review-note-date {
+.review-note-date,
+.week-note-date {
     color: var(--hb-text-sub);
     font-size: var(--hb-font-size-small);
 }
 
 /* メモの文の改行は、そのまま見せる（文は th:text。<br> に置きかえない。設計書 7.5）。長い英数字も枠からはみ出さない */
-.review-note-body {
+.review-note-body,
+.week-note-body {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     margin: var(--hb-space-2) 0 0;

@@ -4,7 +4,8 @@
 <body>
 <header th:replace="~{fragments/common :: header('top')}"></header>
 <!--/*
-  トップ（設計書 2.3、5.11、issue 010、017）。ログイン後の最初の画面。HTML と CSS だけで描く（JavaScript・ライブラリは使わない）。
+  トップ（設計書 2.3、5.11、issue 010、017）。ログイン後の最初の画面。HTML と CSS だけで描く（ライブラリは使わない）。
+  ・JavaScript は、今週のメモの削除の確認（confirm-submit.js）だけ使う（issue 054。設計書 4.4.2）。グラフやメーターには使わない。
   ・値はすべて TopView（Controller が Service から受け取る）。ここでは計算しない。色と予算内の判定も BudgetColorJudge で済んでいる。
   ・style 属性には、数字（1000分率を「整数部.小数1桁%」にしたもの）と、固定の文字（変数名・conic-gradient）だけを入れる（設計書 7.5）。
     科目名など利用者の入力は、style にも class にも入れない。科目名は th:text だけで出す。th:utext は使わない。
@@ -153,6 +154,44 @@
     </div>
 
     </th:block>
+
+    <!--/* 今週のメモ（issue 054。要件4.5 の 5.、設計書 2.3、5.20）：2 列の部分の下に、幅いっぱいの白いカード。科目が 0 件でも出す（上の th:block の外）。
+         右の列には入れない（上下 2 枚の高さを左のカードに合わせる作り〔issue 036 の段階 7-4〕が崩れるため）。id="week-notes" は、保存・削除のあとに戻る位置（/#week-notes）。
+         上から：見出しと今週の期間（「今週 何に使ったか」と同じ形）、結果の文（画面の上には出さない）、書く欄と「保存」、今週のメモの一覧（新しい順。並びは WeekNoteService が決める）。
+         書く欄の送り先は noteWeek（表示のときは今週の日曜。入力エラーで表示し直したときは、送られてきた週のまま）。今週でも、いつも週を送る（指定なしは 404。5.20）。
+         先週に保存したときは、noteMessageKey の代わりに savedToLastWeek（先週の WeekPeriod）が来て、先週に入ったことを知らせる（Q054-5）。
+         一覧・書く欄・「保存」・「削除」の決まりと見た目は、予実比較のふり返りのメモと同じ。クラスはトップ用の week-note…（予実比較のクラスは使い回さない）で、
+         CSS の規則は、値が全部同じなので、セレクタを並べて共有する（.review-note-body, .week-note-body など。設計書 2.3）：
+         textarea に maxlength は付けない。メモの文は th:text で出し、改行は CSS（white-space: pre-wrap）で見せる。th:utext も <br> への置きかえも使わない（7.5）。
+         削除の確認の文は、日時だけを入れて data-confirm に入れる（メモの文は入れない）。確認は confirm-submit.js が出す。th:action でトークンが入る（7.6） */-->
+    <section class="top-section week-notes" id="week-notes">
+        <div class="week-notes-head">
+            <h2>今週のメモ</h2>
+            <p class="top-note" th:text="|${top.weekStart.monthValue}月${top.weekStart.dayOfMonth}日（#{weekday.__${top.weekStart.dayOfWeek.value}__}）〜 ${top.weekEnd.monthValue}月${top.weekEnd.dayOfMonth}日（#{weekday.__${top.weekEnd.dayOfWeek.value}__}）|">11月8日（日）〜 11月14日（土）</p>
+        </div>
+        <div class="message success alert alert-success" th:if="${noteMessageKey}"><span class="alert-icon"><th:block th:replace="~{fragments/icons :: icon('check', 18, 2)}"></th:block></span><span th:text="${#messages.msg(noteMessageKey)}">保存しました</span></div>
+        <div class="message success alert alert-success" th:if="${savedToLastWeek}"><span class="alert-icon"><th:block th:replace="~{fragments/icons :: icon('check', 18, 2)}"></th:block></span><span th:text="#{weekNote.savedToLastWeek(${savedToLastWeek.start.monthValue}, ${savedToLastWeek.start.dayOfMonth}, ${savedToLastWeek.endDate().monthValue}, ${savedToLastWeek.endDate().dayOfMonth})}">先週（11月1日〜11月7日）のメモとして保存しました。トップには、今週のメモだけが出ます。</span></div>
+        <form class="week-note-form" th:action="@{/week-notes(week=${noteWeek.start})}" th:object="${weekNoteForm}" method="post" novalidate>
+            <label class="form-label" for="body">メモ <span class="field-chip">1,000 文字まで</span></label>
+            <textarea class="form-control" rows="5" th:field="*{body}"></textarea>
+            <div class="field-error" th:each="message : ${#fields.errors('body')}" th:text="${message}">エラー</div>
+            <div class="week-note-actions"><button type="submit" class="btn btn-primary">保存</button></div>
+        </form>
+        <p class="week-notes-empty" th:if="${#lists.isEmpty(weekNotes)}">今週のメモはまだありません。</p>
+        <ol class="week-note-list" th:unless="${#lists.isEmpty(weekNotes)}">
+            <li class="week-note" th:each="note : ${weekNotes}" th:with="writtenAt=${#temporals.format(note.createdAt, 'yyyy/MM/dd HH:mm')}">
+                <div class="week-note-head">
+                    <span class="week-note-date" th:text="${writtenAt}">2026/11/10 09:05</span>
+                    <form th:action="@{/week-notes/{id}/delete(id=${note.id})}" method="post"
+                          th:attr="data-confirm=#{reviewNote.delete.confirm(${writtenAt})}">
+                        <button type="submit" class="row-btn row-btn-danger" title="このメモを削除する"><th:block th:replace="~{fragments/icons :: icon('trash', 14, 2)}"></th:block>削除</button>
+                    </form>
+                </div>
+                <p class="week-note-body" th:text="${note.body}">メモの文</p>
+            </li>
+        </ol>
+    </section>
 </main>
+<script defer th:src="@{/js/confirm-submit.js}"></script>
 </body>
 </html>

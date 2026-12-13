@@ -290,9 +290,9 @@ class TopControllerTest {
 
 		String body = topBody(a);
 
-		// 共通の部品が読む「戻る」用の JavaScript（back-reload.js）のほかに、script を増やさない
-		assertThat(body.split("<script", -1).length - 1).isEqualTo(1);
-		assertThat(body).contains("/js/back-reload.js");
+		// 共通の部品が読む「戻る」用の JavaScript（back-reload.js）と、今週のメモの削除の確認（confirm-submit.js。issue 054）のほかに、script を増やさない
+		assertThat(body.split("<script", -1).length - 1).isEqualTo(2);
+		assertThat(body).contains("/js/back-reload.js", "<script defer src=\"/js/confirm-submit.js\"></script>");
 		assertThat(body).doesNotContainPattern("\\son[a-z]+=\"");
 		assertThat(body).doesNotContain("http://", "https://");
 	}

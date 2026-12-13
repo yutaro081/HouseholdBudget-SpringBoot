@@ -8,6 +8,8 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * 今週の期間の単体テスト（設計書 5.11、要件定義書 4.5）。Spring もデータベースも使わない。
@@ -67,6 +69,34 @@ class WeekPeriodTest {
 			assertThat(week.dayNumber(d)).isBetween(1, 7);
 			assertThat(week.start().plusDays(week.dayNumber(d) - 1)).isEqualTo(d);
 		}
+	}
+
+	// ---- URL の文字から週を読む（issue 054、設計書 4.5、5.20） ----
+
+	/** yyyy-MM-dd の形で、実在する日曜なら、その日から始まる週 */
+	@ParameterizedTest(name = "{0} は、その日から始まる週")
+	@CsvSource({ "2026-11-08", "2026-11-01", "2000-02-27", "2100-12-26", "2027-02-28" })
+	void parseReadsASunday(LocalDate sunday) {
+		assertThat(WeekPeriod.parse(sunday.toString())).contains(new WeekPeriod(sunday));
+	}
+
+	/**
+	 * 日曜でない・形が違う・実在しない日付・前後の空白・全角・符号・2 回（Spring はカンマでつなぐ）・なし は、どれも空。
+	 * 2027-02-29 は、ゆるく読むと 2027-02-28（日曜）になるので、厳しく読んでいることを確かめる。
+	 */
+	@ParameterizedTest(name = "「{0}」は、週として読まない")
+	@NullAndEmptySource
+	@ValueSource(strings = { "2026-11-09", "2026-11-14", "2026-11-8", "20261108", "2026/11/08", " 2026-11-08", "2026-11-08 ",
+			"２０２６-11-08", "+2026-11-08", "02026-11-08", "2027-02-29", "2026-11-08,2026-11-08", "2026-11-08T00:00" })
+	void parseRefusesAnythingButASundayInTheRightForm(String text) {
+		assertThat(WeekPeriod.parse(text)).isEmpty();
+	}
+
+	/** 1 週前は、7 日前の日曜から始まる週（月・年をまたいでも同じ） */
+	@ParameterizedTest(name = "{0} から始まる週の 1 週前は {1} から")
+	@CsvSource({ "2026-11-08, 2026-11-01", "2026-12-06, 2026-11-29", "2027-01-03, 2026-12-27" })
+	void previousIsTheWeekStartingSevenDaysBefore(LocalDate start, LocalDate previousStart) {
+		assertThat(new WeekPeriod(start).previous()).isEqualTo(new WeekPeriod(previousStart));
 	}
 
 }
