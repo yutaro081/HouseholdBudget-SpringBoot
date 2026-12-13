@@ -19,6 +19,12 @@ public final class Limits {
 	 */
 	public static final int MAX_NOTES_PER_SEASON = 256;
 
+	/**
+	 * 今週のメモの、1人・1週あたりの件数の上限（64件まで。issue 054、要件定義書 4.5、設計書 6.2）。
+	 * ふり返りのメモと同じく、くり返し保存しても増え続けないようにする。週は季節より短いので、少なくした。
+	 */
+	public static final int MAX_NOTES_PER_WEEK = 64;
+
 	private Limits() {
 	}
 

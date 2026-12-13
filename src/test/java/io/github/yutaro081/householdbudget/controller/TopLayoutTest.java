@@ -215,7 +215,8 @@ class TopLayoutTest {
 		spend(a, food, SUNDAY, 1_000);
 
 		String body = topBody(a);
-		String main = body.substring(body.indexOf("<main"), body.indexOf("</main>"));
+		// 本文の終わりは、今週のメモのカードの前まで（メモの「保存」〔btn-primary〕は、取引を登録するボタンではない。issue 054）
+		String main = body.substring(body.indexOf("<main"), body.indexOf("id=\"week-notes\""));
 		String card = headCard(body);
 
 		assertThat(main).doesNotContain("btn-primary", "取引を登録", "href=\"/transactions/new\"");
