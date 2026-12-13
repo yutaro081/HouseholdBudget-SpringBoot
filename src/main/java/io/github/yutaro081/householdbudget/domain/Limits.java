@@ -13,6 +13,12 @@ public final class Limits {
 	 */
 	public static final int MAX_MASTERS_PER_USER = 256;
 
+	/**
+	 * ふり返りのメモの、1人・1季節あたりの件数の上限（256件まで。issue 052、要件定義書 4.4、設計書 6.2）。
+	 * 保存のたびに 1 件ずつ足す決まりなので、くり返し保存しても増え続けないようにする。数は、科目などと同じにした。
+	 */
+	public static final int MAX_NOTES_PER_SEASON = 256;
+
 	private Limits() {
 	}
 

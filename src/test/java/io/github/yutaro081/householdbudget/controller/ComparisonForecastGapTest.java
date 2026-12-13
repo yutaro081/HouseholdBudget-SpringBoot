@@ -416,7 +416,8 @@ class ComparisonForecastGapTest {
 
 		for (String path : new String[] { "/comparison", "/comparison?year=2026&season=summer" }) {
 			String body = page(path);
-			String afterTable = body.substring(body.indexOf("</table>"), body.indexOf("</main>"));
+			// 表の終わりから、ふり返りのメモのカードの前まで（メモのカードは、表の下の注記とは別の部品。issue 052）
+			String afterTable = body.substring(body.indexOf("</table>"), body.indexOf("id=\"review-notes\""));
 
 			assertThat(afterTable).as(path).containsOnlyOnce("<p class=\"comparison-note\">使い残し＝予算の 1/3 以下</p>");
 			assertThat(afterTable.split("<p[ >]", -1).length - 1).as(path + "：表の下の段落は 1 つだけ").isEqualTo(1);

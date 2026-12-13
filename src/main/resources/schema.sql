@@ -3,7 +3,7 @@
 -- そのため、すべて CREATE TABLE IF NOT EXISTS で書く。DROP TABLE は入れない。
 -- すでにあるテーブルは変更されない。初期データ（科目など）も入れない（初期データはアプリが作る、3.11）。
 -- 秘密情報や、入力値は含めない（7.4、7.9）。
--- 作る順番は、外部キーの参照先から（users が最初、transactions が最後）。
+-- 作る順番は、外部キーの参照先から（users が最初。transactions と review_notes は最後）。
 -- 名前の付け方：uk_ = 一意制約、idx_ = 索引、fk_ = 外部キー、ck_ = CHECK 制約。
 -- 照合順序は、すべてのテーブルで utf8mb4_0900_as_ci を明記する（3.1、3.12）。
 
@@ -114,4 +114,25 @@ CREATE TABLE IF NOT EXISTS transactions (
     CONSTRAINT ck_transactions_date CHECK (transaction_date BETWEEN '2000-03-01' AND '2100-12-31'),
     INDEX idx_transactions_user_date (user_id, transaction_date),
     INDEX idx_transactions_user_receipt (user_id, receipt_group)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci;
+
+-- ---------------------------------------------------------------
+-- review_notes（ふり返りのメモ）設計書 3.13（issue 052）
+-- 保存のたびに 1 行足す（上書きしない）。1 人・1 季節につき 256 行までは、アプリが守る。
+-- created_at は日本時間の日時（時刻帯を持たない DATETIME）。アプリが Clock から入れる。
+-- すでにある DB にも、アプリの起動のときに、この文で作られる（hb_app に CREATE・INDEX・REFERENCES の権限が要る）。
+-- ---------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS review_notes (
+    id          BIGINT        NOT NULL AUTO_INCREMENT,
+    user_id     BIGINT        NOT NULL,
+    season_year INT           NOT NULL,
+    season      VARCHAR(6)    NOT NULL,
+    body        VARCHAR(1000) NOT NULL,
+    created_at  DATETIME      NOT NULL,
+    CONSTRAINT pk_review_notes PRIMARY KEY (id),
+    CONSTRAINT fk_review_notes_user FOREIGN KEY (user_id) REFERENCES users (id)
+        ON DELETE RESTRICT,
+    CONSTRAINT ck_review_notes_season_year CHECK (season_year BETWEEN 2000 AND 2100),
+    CONSTRAINT ck_review_notes_season CHECK (season IN ('SPRING', 'SUMMER', 'AUTUMN', 'WINTER')),
+    INDEX idx_review_notes_user_season (user_id, season_year, season, created_at)
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci;

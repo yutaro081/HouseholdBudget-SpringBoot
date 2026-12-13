@@ -20,6 +20,7 @@ import io.github.yutaro081.householdbudget.domain.Season;
 import io.github.yutaro081.householdbudget.domain.SeasonPeriod;
 import io.github.yutaro081.householdbudget.security.LoginUser;
 import io.github.yutaro081.householdbudget.service.ComparisonService;
+import io.github.yutaro081.householdbudget.service.ReviewNoteService;
 
 /**
  * 予実比較は、1 回の表示の中で「今日」を 1 回だけ取る（設計書 4.4.1、B6、issue 027）。
@@ -67,7 +68,7 @@ class ComparisonSingleTodayTest {
 	void theSeasonAndTheForecastUseTheSameToday() {
 		TickingClock clock = new TickingClock();
 		ComparisonService service = mock(ComparisonService.class);
-		ComparisonController controller = new ComparisonController(service, clock);
+		ComparisonController controller = new ComparisonController(service, mock(ReviewNoteService.class), clock);
 		ExtendedModelMap model = new ExtendedModelMap();
 
 		String template = controller.show(new LoginUser(7L, "cmptoday1", "x"), null, null, model);

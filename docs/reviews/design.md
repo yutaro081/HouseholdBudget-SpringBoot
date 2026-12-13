@@ -228,6 +228,8 @@ sequenceDiagram
 | 予算設定 | `/budgets`（例：`/budgets?year=2026&season=spring`。自動予算：`/budgets?year=2026&season=winter&auto=1`） | GET | ○ | 指定した季節の、自分の全科目の予算額を、まとめて入力できる形で表示する。季節を指定しないときは今の季節（Q8、R11、2.4）。**任意の `auto`（1・2・3のどれか）があるときは、自動予算の案を入力欄に入れて表示する**（保存はしない。5.14、issue 019）。`auto` が 1〜3 以外（空・`0`・`4`・`abc`・`01` など）なら 404（7.8） |
 | 予算設定処理 | `/budgets?year=…&season=…`（画面と同じ URL） | POST | ○ | 指定した季節の全科目の予算額を入力チェックして、まとめて保存する（Q27 の c） |
 | 予実比較 | `/comparison`（例：`/comparison?year=2026&season=spring`） | GET | ○ | 季節ごとの科目別の予算・実績・差額を表示する。予算が未設定の科目は「未設定」（2.4）。科目の行の実績（0 円以外）は、取引一覧の絞り込みへのリンク（issue 023。2.3） |
+| ふり返りのメモの保存（issue 052） | `/comparison/notes?year=…&season=…` | POST | ○ | 表示している季節に、メモを 1 件足す。`year` と `season` は両方必須（2.4） |
+| ふり返りのメモの削除（issue 052） | `/comparison/notes/{id}/delete` | POST | ○ | 自分のメモを 1 件消す。戻る季節は、消したメモの季節（画面から受け取らない） |
 
 - 画面を表示するための CSS や画像（`/css/**`、`/js/**`、`/fonts/**`、`/favicon.ico`、`/apple-touch-icon.png`）も、ログイン前から読めるようにする（章7）。
 - 詳細画面は、どの画面にも作らない（一覧で足りるため。取引の詳細画面は、issue 025 でなくした。`/transactions/{id}`（GET）は、画面がないので 404）。
@@ -534,6 +536,12 @@ sequenceDiagram
 | 表示 | **「予算内」のチップ**（要件4.4。Phase 8 の issue 005 の 💮 を、issue 024 で置きかえた）：対象は、赤でも青でもなく、予算が設定されていて、実績が0円より大きく、予算の1/3を超え、予算以下の行（予算ちょうども含む。Q8-28、Q8-29）。予算が未設定の行、実績が0円の行、赤・青の行には付けない。合計行にも同じ判定で付ける（Q8-27）。**あんず色の背景（`#FFF2E5`）、枠 `#E8C9A8`、文字 `#7A3A10`、文字の左に花のアイコン `flower`（16px。塗りの花）**。行の背景は変えない（薄いアプリコットの行の背景は、なくした）。花のアイコンは飾りなので `aria-hidden`。チップの文字「予算内」は、画面に見える文字（読み上げ用の `visually-hidden` は使わない） |
 | 表示 | 科目が0件のときは、「先に科目を追加してください」と科目の画面へのリンクを出し、表と合計行は出さない（Q7-7。取引の登録、予算設定の画面と同じ）。見出しと前後リンクは出す |
 | 表示 | **実績のリンク（issue 023。要件4.4）**：科目の行の実績の数字（今の季節の 7 列の表、過去・未来の季節の 5 列の表の両方）は、その季節・その科目の取引一覧へのリンク。行き先は `/transactions?category={row.categoryId}&year={表示している季節の年}&season={表示している季節}`（今日の季節ではなく、画面に出している季節 `comparison.period`。前の季節・次の季節に移った画面でも正しい。冬は季節の年）。**実績が 0 円の行、合計行、要約カードの数字はリンクにしない**（0 円の行は文字のまま）。**見た目（issue 041。以前は、ふつうのリンクの決まりのままで、CSS の規則を足していなかった。数の列に下線が並んで騒がしいため、下線の形だけを変えた）**：色は、ふつうのリンクの決まりのまま（Bootstrap の `--bs-link-color`〔濃いターコイズ `#0B6E6B`〕、押すときは `--bs-link-hover-color`）で、新しい色は足さない。下線は**細い点線**にして、数から少し下へ離す。**マウスを載せたときと、キーボードで選んだとき（`:focus-visible`）は実線**。下線はいつも出すので、リンクと分かる手がかりは色だけにならない。リンクにクラス `actual-link` を付け、CSS は `.comparison-table a.actual-link`（実線は、同じセレクタに `:hover`・`:focus-visible`）で書く（Bootstrap の `a`・`a:hover` より強い指定なので、読み込む順番に頼らない。ほかのリンクには効かない）。形・太さ・数からの離し方は、`:root` の変数（`--hb-actual-link-underline-style`〔`dotted`〕、`--hb-actual-link-underline-thickness`〔`0.0625em`〕、`--hb-actual-link-underline-offset`〔`0.25em`〕。長さは em なので、文字の大きさに合わせて変わる）。キーボードで選んだときの枠は、ブラウザのふつうの枠のまま（自分の枠は足さない）。今の変数の値は、本人がブラウザで見て決めた〔11月30日。issue 041〕。点線の形はブラウザで違うことがあるので、値を変えるときもブラウザで確かめる。セルの右寄せ・桁区切り・数字の桁そろえは、親の `td.num` のまま。**title**：「2026年 秋・食費の取引を見る」（`comparison.actual.link.title`。季節の書き方は取引一覧の絞り込みの見出しと同じで、冬は期間を添える「2026年 冬（2026年12月〜2027年2月）・食費の取引を見る」）。科目名は `th:title` で無害化して出す（7.5）。予実比較の数字の出し方（`ComparisonService`、`sumByCategory`）は変えない |
+| 表示 | **ふり返りのメモ（issue 052。要件4.4）**：表と表の下の 1 行のあと、画面のいちばん下に、白いカードを 1 つ置く（`id="review-notes"`）。科目が 0 件でも出す |
+| 表示 | メモのカードの中は、上から：見出し「ふり返りのメモ」、保存・削除の結果の文（「保存しました」「削除しました」。画面の上には出さない）、書く欄、「保存」、メモの一覧 |
+| 表示 | メモの一覧：書いた日時の新しい順（同じなら `id` の大きい順）に全件。各メモに、日時（「2026/12/12 14:30」。秒は出さない）、文、「削除」。文は `th:text` で出し、CSS の `white-space: pre-wrap` で改行を見せる（`th:utext` も `<br>` への置きかえも使わない。7.5）。メモがないときは「この季節のメモはまだありません。」 |
+| 表示 | 「削除」は、ほかの一覧と同じ確認の部品（`data-confirm` と `confirm-submit.js`）。文は「2026/12/12 14:30 のメモを削除します。よろしいですか？」。文に入れるのは日時だけで、メモの文は入れない |
+| 入力 | 文（`textarea`。必須、1,000 文字以下。6.2）。欄の横に「1,000 文字まで」と書く。**`maxlength` は付けない**（貼った長い文を、ブラウザが黙って切って保存してしまうため） |
+| ボタン | 「保存」（確認の窓は出さない）。入力エラーのときは、予実比較の画面を表示し直し、書いた文とエラーを欄に出す |
 
 **トップ `/`**（issue 010。要件 4.5）
 
@@ -558,6 +566,7 @@ sequenceDiagram
 予実比較（`/comparison`）と予算設定（`/budgets`）は、**同じ決まり**で季節を指定する。以降の「画面」は、この2つを指す。
 
 - **取引一覧の絞り込み（issue 023）も、`year` と `season` の値の決まりと 404 は同じ**（`SeasonPeriod.parse`）。違うのは 1 つだけ：**取引一覧で `year` と `season` が両方ないときは、今の季節ではなく、期間で絞らない（全期間）**。そのため、取引一覧は `SeasonPeriod.resolve` を使わない。前・次の季節のリンクと、年と季節を選ぶ欄は、取引一覧には置かない。
+- **ふり返りのメモの保存（issue 052）も、同じ決まりで確かめる**（範囲外・不正・空・2 回は 404）。ただし、**`year` と `season` は両方必須**とし、両方ないときも 404 にする。そのため、`resolve` ではなく `SeasonPeriod.parse`（`resolve` から「指定なしなら今の季節」を除いたもの）を使う。理由：両方ないと「今の季節」になり、季節の変わり目に開いたままの画面から保存すると、表示していない季節に入るため。画面のフォームは、今の季節でも、いつも両方を送る。
 
 **URL の形**：`/comparison?year=2026&season=spring`、`/budgets?year=2026&season=spring`
 
@@ -621,6 +630,8 @@ sequenceDiagram
 | 〃 削除 | それぞれの一覧へ。「削除しました」 | 削除できない理由を表示して、一覧へ（2.3） |
 | 予算の保存 | 同じ季節の予算設定画面へ。「保存しました」（U4） | 予算設定画面を表示し直す（入力値を残す。何も保存しない） |
 | 予実比較の切り替え | （画面を開くだけ） | 範囲外・不正な指定は404 |
+| ふり返りのメモの保存（issue 052） | 同じ季節の予実比較の、メモの位置（`#review-notes`）へ。メモのカードに「保存しました」 | 入力エラー・256 件の上限：予実比較を表示し直す（文を残す。何も保存しない）。季節が範囲外・不正・指定なしは 404 |
+| ふり返りのメモの削除（issue 052） | 消したメモの季節の予実比較の、メモの位置へ。メモのカードに「削除しました」 | 存在しない・他人のメモは 404 |
 
 ### 2.7 要件3章の機能と、画面・URLの対応
 
@@ -638,6 +649,7 @@ sequenceDiagram
 | 支払方法の追加・変更・削除 | `/payment-methods`、`/payment-methods/{id}/edit`、`/payment-methods/{id}/delete` |
 | 予算の設定（季節ごと） | `/budgets`（GET・POST）。`year` と `season` で季節を指定。GET には任意の `auto`（1〜3）で、自動予算（issue 019） |
 | 予実比較（季節ごと、色分け、合計行） | `/comparison`（GET）。`year` と `season` で季節を指定 |
+| ふり返りのメモ（要件4.4。issue 052） | 予実比較の画面の下。保存は `/comparison/notes`（POST）、削除は `/comparison/notes/{id}/delete`（POST） |
 | トップ（要件 4.5。ログイン後の最初の画面） | `/`（GET） |
 | 初期データ（4.3）、ログインしていない人は開けない（6章） | `/register` の処理で作成（3.11）。ログイン前に開けるのは `/login`、`/register`、CSS などと404画面だけ |
 
@@ -752,7 +764,7 @@ sequenceDiagram
 
 | 外部キー | 削除したときの動き | 理由 |
 |---|---|---|
-| `categories.user_id` / `vendors.user_id` / `payment_methods.user_id` / `budgets.user_id` / `transactions.user_id` → `users` | 拒否（RESTRICT） | 利用者を削除する機能は要件にないため、DBが拒否すれば十分 |
+| `categories.user_id` / `vendors.user_id` / `payment_methods.user_id` / `budgets.user_id` / `transactions.user_id` / `review_notes.user_id` → `users` | 拒否（RESTRICT） | 利用者を削除する機能は要件にないため、DBが拒否すれば十分 |
 | `transactions.category_id` → `categories` | 拒否（RESTRICT） | 取引で使用中の科目は削除できない（要件4.3）。DBでも守る |
 | `transactions.vendor_id` → `vendors` | 拒否（RESTRICT） | 同上（取引先） |
 | `transactions.payment_method_id` → `payment_methods` | 拒否（RESTRICT） | 同上（支払方法） |
@@ -760,6 +772,7 @@ sequenceDiagram
 
 - **取引の削除**：行そのものをDBから消す（物理削除、Q2）。他のテーブルが取引を参照していないので、制約なし。同じレシートの取引は、まとめて消す（印は外部キーではないので、制約なし。issue 032）。
 - **科目・取引先・支払方法の削除**：行をDBから消す（Q1）。削除できる条件（使用中でない、すべての季節の予算が0円または未設定）はプログラムで先に確認し、メッセージを表示する（章5・6）。外部キーは、確認をすり抜けた場合の最後の守りとして働く。
+- **ふり返りのメモの削除（issue 052）**：行をDBから消す（物理削除）。ほかのテーブルがメモを参照していないので、制約なし。
 - **予算の削除**：科目の削除と同時のみ（その科目の予算の行をすべて消す）。予算だけを消す機能はない。予算設定画面で保存した行は、後から「未設定」には戻せない（0円にする）。
 
 ### 3.8 テーブル名・列名の英語名（確定）
@@ -772,6 +785,7 @@ sequenceDiagram
 | 支払方法 | `payment_methods` | `name` | |
 | 予算 | `budgets` | `amount`、`category_id`、`season_year`、`season` | `season_year` は季節の年（冬は12月がある年）、`season` は `Season` の名前（`SPRING` など） |
 | 取引 | `transactions` | `transaction_date`、`amount`、`description`、`category_id`、`vendor_id`、`payment_method_id`、`receipt_group` | `description` は摘要。`date` を避けて `transaction_date` にした。`receipt_group` は同じレシートの印（`group` だけでは何の集まりか分からないので、`receipt_` を付けた。issue 032） |
+| ふり返りのメモ | `review_notes` | `season_year`、`season`、`body`、`created_at` | `body` はメモの文。`season_year`・`season` は `budgets` と同じ意味（issue 052） |
 
 規則：英語の小文字とアンダースコア（`snake_case`）。テーブル名は複数形。外部キーの列は「相手の単数形 + `_id`」。
 
@@ -779,10 +793,11 @@ sequenceDiagram
 
 要件4.1：他のユーザーのデータは、見ることも変更することもできない。
 
-- `users` 以外の5つのテーブルは、すべて `user_id` を持つ。`NOT NULL` で `users` への外部キーを付け、持ち主のいないデータを作れないようにする。
+- `users` 以外の6つのテーブル（issue 052 で `review_notes` を足した）は、すべて `user_id` を持つ。`NOT NULL` で `users` への外部キーを付け、持ち主のいないデータを作れないようにする。
 - **ログイン中のユーザーのIDは、ログインの情報（セッション）から取り出す。画面から送られてきた値は使わない。** 画面の値を使うと、書き換えられて他人のIDにされるため。
 - 検索・更新・削除は、必ず **「ID と `user_id` の両方」** で絞る。例：取引の編集は「取引ID が○○で、かつ `user_id` が自分」。見つからなければ404（B7）。他人のデータがあるかどうかを教えないため。
-- 一覧・集計（取引一覧、予算設定、予実比較）も、`user_id` で絞る。
+- 一覧・集計（取引一覧、予算設定、予実比較、ふり返りのメモ）も、`user_id` で絞る。
+- **ふり返りのメモ（issue 052）**：一覧は「`user_id` と年・季節」で読む。削除は「ID と `user_id`」で探す（`findById` は使わない）。`user_id` と書いた日時は、サーバーが入れる（Form に持たせない）。
 - **取引一覧の絞り込み（issue 023）**：絞り込みの検索も `user_id` で絞る。URL の科目IDは、`CategoryService.get`（ID と `user_id`）で自分の科目かを確かめてから使う（他人・存在しない科目は 404）。削除の確認の文に使う、同じレシートの合計と行の数は、「印と `user_id`」で読む（5.17）。
 - **取引の CSV 出力（issue 004）**：取引一覧の絞り込みと**同じ検索**（`user_id` で絞る）と、**同じ確かめ**（季節 → 科目。科目IDは `CategoryService.get`）を使う。確かめは `TransactionController` の 1 つのメソッド（`filterOf`）にまとめ、一覧と CSV の両方から呼ぶ（写しを作らない。5.18）。CSV の分割の列は、DB の印（`receipt_group`）の値ではなく、**ファイルの中だけの番号**にする（DB の値を外に出さない。CSV の取り込み〔issue 013〕でも、印はサーバーが作る。5.18、7.12 の S12）。
 - **自動予算（issue 019）**：過去の取引の集計（`sumByCategoryAndMonth`）と、直前の季節の予算の検索も、`user_id` で絞る。`findById` は使わない。
@@ -803,6 +818,7 @@ erDiagram
     categories ||--o{ transactions : "分類する"
     vendors ||--o{ transactions : "支払先"
     payment_methods ||--o{ transactions : "支払い方"
+    users ||--o{ review_notes : "持つ"
 
     users {
         BIGINT id PK
@@ -842,6 +858,15 @@ erDiagram
         BIGINT vendor_id FK
         BIGINT payment_method_id FK
         BIGINT receipt_group "NULL可。同じレシートの印（まとまりの最初の行のid）"
+    }
+
+    review_notes {
+        BIGINT id PK
+        BIGINT user_id FK
+        INT season_year "2000〜2100"
+        VARCHAR_6 season "SPRING など"
+        VARCHAR_1000 body
+        DATETIME created_at
     }
 ```
 
@@ -895,6 +920,24 @@ erDiagram
 
 - 文字が正しく届いていることは、`HEX('カ')` が `E382AB`、`HEX('ｱ')` が `EFBDB1` であることで確かめた。
 - 当初の候補（案1：標準のまま、案2：名前の列だけ区別する、案3：アプリで判定）のどれでもなく、**データベース全体を標準以外の1つの照合順序にそろえる**案になった。
+
+### 3.13 `review_notes`（ふり返りのメモ。issue 052）
+
+| 列名 | 型 | NULL | 制約 | 説明 |
+|---|---|---|---|---|
+| `id` | BIGINT | 不可 | 主キー、自動採番 | メモID |
+| `user_id` | BIGINT | 不可 | 外部キー → `users.id` | 持ち主 |
+| `season_year` | INT | 不可 | 2000以上2100以下（CHECK） | 季節の年。冬は12月がある年（`budgets` と同じ） |
+| `season` | VARCHAR(6) | 不可 | `SPRING`、`SUMMER`、`AUTUMN`、`WINTER` のいずれか（CHECK） | 季節（`budgets` と同じ） |
+| `body` | VARCHAR(1000) | 不可 | — | メモの文。改行は LF で保存する（6.4） |
+| `created_at` | DATETIME | 不可 | — | 書いた日時（日本時間。秒まで）。サーバーが日本時間の `Clock` から入れる |
+
+- 保存のたびに 1 行足す。行を書きかえる処理は作らない（要件4.4：上書きしない）。
+- 1 人・1 季節につき 256 行までは、Service で守る（DB では守らない。6.2）。
+- 検索を速くする索引：`(user_id, season_year, season, created_at)`。一覧が「自分の、ある季節のメモ」を日時の順に読むため。
+- `schema.sql` に `CREATE TABLE IF NOT EXISTS` で足す。今ある DB（家・クラウド）にも、アプリの起動のときに作られるので、手で SQL を流さない（`hb_app` に `CREATE`・`INDEX`・`REFERENCES` の権限があることが前提。入れ直しの前に、家とクラウドの両方で確かめる。issue 052 の手順書 6.1）。
+- 列の形を変えたくなったときは、`IF NOT EXISTS` が今ある表を変えないので、手で直す必要がある。
+- `created_at` は `DATETIME`（時刻帯を持たない）。日本時間の値をそのまま入れ、そのまま出す。MySQL の時刻帯の設定に左右されないため。
 
 ---
 
@@ -977,7 +1020,7 @@ flowchart LR
 | `VendorController` | 取引先の一覧・追加・変更・削除 | `/vendors`（GET・POST）、`/vendors/{id}/edit`（GET・POST）、`/vendors/{id}/delete`（POST） |
 | `PaymentMethodController` | 支払方法の一覧・追加・変更・削除 | `/payment-methods`（GET・POST）、`/payment-methods/{id}/edit`（GET・POST）、`/payment-methods/{id}/delete`（POST） |
 | `BudgetController` | 予算設定の表示と保存。**GET の任意の `auto`**（issue 019）：文字列で受け取り、`"1"`・`"2"`・`"3"` だけを受け付ける。ほかは `NotFoundException`（404）。年と季節の検査のあとに行う | `/budgets`（GET・POST） |
-| `ComparisonController` | 予実比較の表示。**「今日」を 1 回だけ取り、季節を決めて、`ComparisonService.view` の結果を渡すだけ**（計算しない。issue 027） | `/comparison`（GET） |
+| `ComparisonController` | 予実比較の表示。**「今日」を 1 回だけ取り、季節を決めて、`ComparisonService.view` の結果を渡すだけ**（計算しない。issue 027）。**ふり返りのメモの保存・削除**（issue 052。5.19）。入力エラーで表示し直すときも、表示のときと同じ `ComparisonService.view` を使う | `/comparison`（GET）、`/comparison/notes`（POST）、`/comparison/notes/{id}/delete`（POST） |
 
 - **URL の読み方**（Phase 8、issue 001、Q8-1）：`TransactionController`・`CategoryController`・`VendorController`・`PaymentMethodController`・`BudgetController`・`ComparisonController` は、URL の共通の頭の部分を**クラスの `@RequestMapping`**（例：`@RequestMapping("/categories")`）に書き、各メソッドの注釈には、その後ろの部分だけを書く（例：`@GetMapping("/{id}/edit")`。頭の部分だけのメソッドは、`@GetMapping` に URL を書かない）。URL の全体は、クラスの注釈とメソッドの注釈を**合わせて**読む（上の表の「受け持つ URL」が全体）。理由：Spring の標準的な書き方で、同じ頭の部分を何度も書かずに済むため。`HomeController` と `AuthController` は、頭の部分が共通でないので、メソッドの注釈に URL の全体を書く。
 - `POST /login` と `POST /logout` は、Controller を作らず **Spring Security** が処理する（`security`、4.5）。
@@ -1001,7 +1044,7 @@ flowchart LR
 | `vendors/list.html`、`vendors/edit.html` | 取引先の一覧・変更 | `VendorController` |
 | `payment-methods/list.html`、`payment-methods/edit.html` | 支払方法の一覧・変更 | `PaymentMethodController` |
 | `budgets/form.html` | 予算設定 | `BudgetController`。入力欄は行ごと（`rows[0].amount` …）。見出しと前後リンクは `fragments/season.html` を使う。**issue 019**：「自動予算」ボタンと一言、選ぶ欄、最初の文、5 列の表、`budget-total.js` の読み込み。**issue 040 の段階 5**：表の合計行をなくし、予算額の合計と「保存」を、フォームの最後の、画面の下に固定する帯に置く。`th:text` だけで、`th:utext` は使わない |
-| `comparison/index.html` | 予実比較 | `ComparisonController`。見出しと前後リンクは `fragments/season.html`。表は、科目、今の状況（チップ `.chip`。過去・未来の季節は「状況」。issue 024）、予算、実績、残り・見込み・見込みとの差（今の季節だけ。過去・未来の季節は差額）の列と、最下行の合計行。見出しの単位は「（円）」にまとめ、セルには「円」を付けない。残り〔差額〕のセルは、マイナスのとき `diff-over`（赤）。見込みとの差のセルに `gap-cell`、マイナスのとき `gap-over`（赤）と「超える見込み」のチップ。文言（「予算」「実績」「差額」「未設定」「合計」など）はテンプレートに直接書く（Q7-5）。色は差額のセルの CSS のクラス（赤：`diff-over`）で付け、`<tr>` には、合計行だけ `total-row` を付ける（`row-within`・`row-over`・`row-low` はなくした）。判定はしない（`BudgetColorJudge` で済んでいる）。**issue 020**：年と季節を選ぶ欄の下、表の上に、見込みの要約カード（`comparison-card`。5.13）。Controller が、カードの値（`landing`、棒の長さ `cardBarPermille`・`cardTodayPermille`、％、`countingFrom`）と、科目ごとの見込み（`rowLandings`。行と同じ並びで、出さない行は `null`）と、見込みとの差（`rowGaps`、`totalGap`）、`showForecast`（今の季節か）を渡す。**issue 023**：科目の行の実績（0 円以外）を、取引一覧の絞り込みへのリンクにする（2.3） |
+| `comparison/index.html` | 予実比較 | `ComparisonController`。見出しと前後リンクは `fragments/season.html`。表は、科目、今の状況（チップ `.chip`。過去・未来の季節は「状況」。issue 024）、予算、実績、残り・見込み・見込みとの差（今の季節だけ。過去・未来の季節は差額）の列と、最下行の合計行。見出しの単位は「（円）」にまとめ、セルには「円」を付けない。残り〔差額〕のセルは、マイナスのとき `diff-over`（赤）。見込みとの差のセルに `gap-cell`、マイナスのとき `gap-over`（赤）と「超える見込み」のチップ。文言（「予算」「実績」「差額」「未設定」「合計」など）はテンプレートに直接書く（Q7-5）。色は差額のセルの CSS のクラス（赤：`diff-over`）で付け、`<tr>` には、合計行だけ `total-row` を付ける（`row-within`・`row-over`・`row-low` はなくした）。判定はしない（`BudgetColorJudge` で済んでいる）。**issue 020**：年と季節を選ぶ欄の下、表の上に、見込みの要約カード（`comparison-card`。5.13）。Controller が、カードの値（`landing`、棒の長さ `cardBarPermille`・`cardTodayPermille`、％、`countingFrom`）と、科目ごとの見込み（`rowLandings`。行と同じ並びで、出さない行は `null`）と、見込みとの差（`rowGaps`、`totalGap`）、`showForecast`（今の季節か）を渡す。**issue 023**：科目の行の実績（0 円以外）を、取引一覧の絞り込みへのリンクにする（2.3）。画面の下に、ふり返りのメモのカード（issue 052。2.3） |
 | `top/index.html` | トップ（issue 010） | `TopController`。季節のメーター、今週の円グラフ（`conic-gradient`）、きょうのひとこと、今週の科目ごとのメーター（2.3、5.11、5.12）。JavaScript は使わない。`style` 属性には、数字と固定の文字だけを入れる（7.5）。**issue 018**：季節のメーターの見込みの一文（5.11、5.13） |
 | `error/404.html` | 404 画面（B7、章2） | Spring Boot が 404 のときに自動で使う。`GlobalExceptionHandler` からも使う。**4 つのエラー画面は同じ形**（ロゴだけのヘッダー、1 行の見出し、失敗のお知らせ、「トップへ」のボタン。2.5、issue 030） |
 | `error/403.html` | 403 画面（CSRF のトークン不正など、7.7、S3。ログインが切れたとき〔古いセッションID〕は、この画面ではなくログイン画面へ移る。7.10、issue 030） | Spring Boot が 403 のときに自動で使う |
@@ -1028,6 +1071,7 @@ flowchart LR
 | `TransactionService` | 取引の一覧（月ごとの集計つき：`listByMonth`。入れ物は `dto/TransactionMonth`。issue 032：同じレシートの取引の合計と行の数〔削除の確認の文〕も入れる）、同じレシートの取引の取得（`getReceipt`。issue 032）・1 件の取得（編集・複写・削除のとき）・登録・更新・削除。登録・更新のとき、選んだ科目・取引先・支払方法が**自分のものか**を確認する（3.9）。**issue 023**：`listView(userId, filter)`（取引一覧の画面の値 `TransactionListView`。条件 `TransactionFilter` を受け取る。`user_id` は別の引数。条件がなければ `listByMonth(userId)` と同じ 1 本の検索）。見出しの件数と合計、同じレシートの全体の合計・行の数・画面に出ていない行の数も作る（5.17）。**issue 004**：`listForExport(userId, filter)`（CSV 出力の行。自分の取引を、取引一覧と同じ並びで全部返す。読むだけ。検索は、絞り込みがないときも `findForListByUserIdAndFilter` の 1 本。`listView` の絞り込みの検索と、同じ呼び方を共有する。5.18、手順書 [issue-004-csv-export.md](../plans/issue-004-csv-export.md) の Q004-1） | `transactions`。**issue 042**：`usualByVendor(userId)`（取引先の ID から、前回の科目と支払方法の ID〔`dto/UsualChoice`〕を引く入れ物を返す。検索は 1 本。取引のない取引先は入らない） |
 | `TransactionCsvWriter`（issue 004） | 取引の行の並びを、CSV のバイトの並びにする（BOM・見出しの行・CRLF・分割の番号。5.18）。**値 1 つの書き方**（`"` で囲む・`""` に重ねる・数式の印）は static なメソッド `cell` にして、単体テストする。ファイルにする所も static なメソッド `write`（状態を持たない）。**`domain` に置かない理由**（Q004-1）：`domain` は季節など家計の決まりの置き場で、`"` や `'` は CSV というファイルの形の決まりのため。CSV の取り込み（issue 013）で読み取りを作るとき、書き方と読み方を同じ場所に並べられるため | なし（DB を読まない。Controller が `listForExport` の結果を渡す） |
 | `ComparisonService` | 季節の期間の取引を科目ごとに集計し、予算（未設定なら「未設定」）・実績・差額（未設定なら空欄）・色・予算内の印（予算内のチップ。旧 💮）・合計行を作る（`ComparisonResult` を返す、5.9）。**画面用のまとまり `ComparisonView` も作る（issue 027）**：`compare` の結果に、今の季節のときだけ、科目ごと・合計の見込み（`LandingForecast`）、見込みとの差（予算 − 見込み）、要約カードの値（差の文 `LandingVerdict`、使った割合、日の進み方、メーター、数え始めの日）を足す。計算は Controller でもテンプレートでもなく、ここで行う | `categories`、`budgets`、`transactions`。**Phase 7 で作ったメソッド**：`compare(userId, period)`（読むだけ。最初の引数が `userId`）。範囲外の季節（null を含む）は `NotFoundException`。科目は `CategoryService.list(userId)`、その季節の予算は `BudgetRepository.findByUserIdAndSeasonYearAndSeason`（その季節の行だけ。前の季節の額は使わない）、実績は `TransactionRepository.sumByCategory`。**issue 027 で足したメソッド**：`view(userId, period, today)`（読むだけ。`compare` と `countingStart` を呼び、`today` は引数で 1 回だけ受け取る） |
+| `ReviewNoteService`（issue 052） | ふり返りのメモの一覧・保存・削除（5.19）。保存の前に、その季節の件数を数え、256 件なら `LimitExceededException` を投げる | `review_notes` |
 | `TopService` | トップの画面用のデータを作る（issue 010、5.11）。今の季節の合計は `ComparisonService.compare` の合計行を使い、今週の科目ごとの実績（**issue 028**：`sumByCategoryAndDate` で、先週と今週の 2 週間分を 1 回で取り、今週の分を科目ごとに足す。先週の同じ曜日までの合計と、今週の件数も、同じ結果から作る）と、今日が入っている季節の科目ごとの予算から、週の予算・切り上げた実績・色・円グラフの並びを作る（`TopView` を返す） | `categories`、`budgets`、`transactions`。`top(userId, today)`（読むだけ。最初の引数が `userId`。「今日」は呼ぶ側が日本時間の `Clock` から取って渡す）。科目・予算・取引は、すべて自分の分だけ |
 | `HitokotoService`（issue 016） | きょうのひとこと用のデータ（`HitokotoView`）を作る（5.12）。その日の暦の項目（候・節気・行事）と、次の節気の補足、グラフへのひとことを、`domain` の計算に渡してまとめる。`TopService` から呼ばれる | なし（ファイルの文面と、`TopService` が集めた数字だけを使う。DB を検索しない）。`hitokoto(today, 今週の数字)`（読むだけ。**issue 028**：今週の数字に、今週の取引の件数と、先週の同じ曜日までの実績の合計を足す） |
 | `HitokotoTexts`（issue 016） | 文面と日付の表のファイル（4.3 の `hitokoto/`）を、起動のとき1回だけ読んで持つ。件数（72・24・11）、番号、空の文がないことを確かめ、合わなければ起動を失敗させる（欠けたまま動かさない） | なし |
@@ -1061,7 +1105,7 @@ flowchart LR
 | `SeasonPeriod` | 年と季節の組み合わせ。今日の日付から季節と年を決める（冬は12月起点）、期間の開始日と終了日の翌日、前の季節・次の季節、2000年春〜2100年冬の範囲の判定（Q7・B15）。**予実比較と予算設定の両方**で使う。アカウント登録と科目の追加で「今の季節」を求めるのにも使う（R11）。**Phase 6 で足したもの**：`startDate`・`endDateExclusive`、`previous`・`next`（範囲の端では空）、`isInRange`、`isBefore`（期間の順の比べ方。DB の季節の文字の順 `AUTUMN` < `SPRING` < `SUMMER` < `WINTER` とは違う）、`parse`（URL の年と季節の文字列から季節を求める。年は半角の数字4桁だけで2000〜2100、季節は小文字の4つだけ。不正・片方だけは空で、呼ぶ側が 404 にする、Q6-2）。**Phase 7 で足したもの**：`resolve(year, season, today)`（URL の文字列と今日から、表示する季節を決める。両方とも null なら今日の季節、それ以外は `parse` の結果。予算設定と予実比較の Controller が同じ決まりで使う。空のとき 404 にするのは Controller。`domain` は例外の仕組みに頼らない、Q7-1）。**issue 023**：`isUnspecified(year, season)`（年も季節も指定されていない〔両方 null〕か）を、`resolve` の隣に足し、`resolve` もそれを使う（動きは変わらない）。取引一覧の Controller は、両方ないなら期間で絞らず、それ以外は `parse` の結果（空なら 404）を使う（日付の計算は足さない。2.4） |
 | `BudgetColor` | 色の種類：赤（`RED`）・青（`BLUE`）・色なし（`NONE`）。**予算内のチップ（旧 💮）は色ではないので、ここには入れない**（Phase 8、Q8-33） |
 | `BudgetColorJudge` | 予算と実績から色を決める（Phase 7：`judge(Long budget, long actual)`、予算の `null` が未設定、Q7-2）。**予算が未設定なら、色なし**。設定されていれば、次の**順番**で判定する（要件4.4）。①実績 ＞ 予算なら赤（予算が0円でも、実績があれば赤）。②予算が0円なら色なし（実績も0円のとき）。③実績 × 3 ≦ 予算なら青（ちょうど1/3も青）。④それ以外は色なし。合計行にも同じ順番で使う（Q21、Q22）。**予算内の印**（Phase 8、issue 005、Q8-33）：`isWithinBudget(Long budget, long actual)`。予算が設定されていて（`null` でない）、予算 ＞ 0、実績 ＞ 0、実績 ≦ 予算、実績 × 3 ＞ 予算 のとき `true`（上の④に当たる行。予算ちょうども `true`）。それ以外は `false`。計算は `long`。`judge` と `BudgetColor` は変えない。合計行にも同じメソッドを使う |
-| `Limits`（Phase 6、R14、P11） | 1人あたりの科目・取引先・支払方法の上限（256個）を1か所で決める。予算設定画面が受け取れる行の数（Spring の標準の256行）と同じ数 |
+| `Limits`（Phase 6、R14、P11） | 1人あたりの科目・取引先・支払方法の上限（256個）を1か所で決める。予算設定画面が受け取れる行の数（Spring の標準の256行）と同じ数。**ふり返りのメモの 1 人・1 季節あたりの上限（256件。`MAX_NOTES_PER_SEASON`）も、ここで決める**（issue 052） |
 | `WeekPeriod`（issue 010） | 今週の期間。日付を含む週（日曜〜土曜）の開始日、終了日の翌日（次の日曜）、その日が週の何日目か（日曜＝1、土曜＝7） |
 | `WeeklyAmount`（issue 010） | 週の予算＝季節の予算 ÷ 13 を100円単位で切り上げ（式：`予算 ÷ 1,300 を切り上げて × 100`。未設定の `null` はそのまま）と、今週の実績の100円単位の切り上げ。`long` で計算する |
 | `PeriodProgress`（issue 010） | 日が進んだ割合（今日を含めた日数 ÷ 全部の日数）と、棒の長さ（実績 ÷ 予算、100％で止める）を、**1000分率の整数**で求める（小数の誤差を避ける）。季節の日数は `SeasonPeriod` の期間から、週は7。**issue 017**：季節の終わりまであと何日（今日を含む。季節の日数 − 今日が何日目か + 1）、使った割合（使った額 × 100 ÷ 予算を四捨五入した整数％。予算が未設定・0円なら「なし」。100％をこえてもそのまま）、「今日」の位置（日数 × 100 ÷ 全部の日数を四捨五入した整数％）。整数だけで計算する（`(2 × 分子 × 100 + 分母) ÷ (2 × 分母)`） |
@@ -1097,6 +1141,9 @@ flowchart LR
 | `payment_methods` | `PaymentMethod` | `PaymentMethodRepository` | 同上（支払方法。`findChoicesByUserId` も同じ） |
 | `budgets` | `Budget` | `BudgetRepository` | 指定した季節の自分の予算を全件、科目ごとの、（**issue 019 でやめた**：表示季節より前で設定のある最も近い季節の予算〔初期値用〕）、科目に0円でない予算がある季節があるか、科目の予算をすべて削除、科目・年・季節で1件（保存の作成・更新用）。**Phase 6 で足した検索**（Q6-4 の A）：`findByUserIdAndSeasonYearAndSeason`（その季節。自動予算の「直前の季節の予算」にも使う）。科目を一緒に読み込む（`@EntityGraph`）。`findByUserIdAndSeasonYearLessThan`（年が前）と `findByUserIdAndSeasonYearAndSeasonIn`（同じ年で季節が前）は、**issue 019 で使わなくなったので消す**（他で使っていないことを確かめてから）。`Budget` には `changeAmount` を足した |
 | `transactions` | `Transaction` | `TransactionRepository` | 自分の取引を日付の新しい順（同じ日は `id` の新しい順。**issue 032 で、まとまり〔印。なければ `id`〕の新しい順 → まとまりの中は `id` の順に変える。`@Query`**）で全件、**印＋`user_id` でまとまりを全件（`@EntityGraph`。issue 032）**、ID＋`user_id` で1件、科目／取引先／支払方法が使われているか、期間内の科目ごとの合計、**期間内の科目・月ごとの合計（issue 019）**。**issue 042 で足す検索**：取引先ごとに、前回の取引の 1 行（取引先の ID・科目の ID・支払方法の ID）を、自分の取引だけから 1 本で読む（一覧の並びの最初の行。同じレシートなら `id` がいちばん小さい行）。取引先の数で検索が増えない。`user_id` で必ず絞る（他人の取引は読まない。3.9）。HQL の `row_number() over (partition by 取引先 order by 一覧の並び)` を、from の中の副問い合わせで使い、1 番だけを取る（手順書の Q042-2。段階 1 で、HQL で書けることを確かめた） |
+| `review_notes`（issue 052） | `ReviewNote` | `ReviewNoteRepository` | 自分の、ある季節のメモを `created_at` の降順・`id` の降順で全件。同じ条件の件数。ID＋`user_id` で1件（削除）。`findById` は使わない |
+
+- `ReviewNote` は、`user_id` を数値で持つ（P7。`Budget` と同じ）。季節は `Season` を文字で保存する。作るときに値を入れ、変えるメソッドは作らない。
 
 - **Phase 4 で前倒しで作ったもの**：`Transaction` の Entity（3.6 の全列、P7 の関連つき）と、`TransactionRepository` の「使用中の確認」の3メソッド（`existsByUserIdAndCategoryId`、`existsByUserIdAndVendorId`、`existsByUserIdAndPaymentMethodId`。科目・取引先・支払方法の削除の判定に使う、5.5）。一覧・1件取得・集計などの検索は、Phase 5・7 で足す。
 
@@ -1126,6 +1173,7 @@ flowchart LR
 | `VendorForm` | 取引先の追加・変更 | 名前（30文字以下） |
 | `PaymentMethodForm` | 支払方法の追加・変更 | 名前（10文字以下） |
 | `BudgetForm` | 予算設定 | 科目ごとの予算額の並び（科目IDと金額を1行分とする）。年と季節は URL で受け取る（2.4）。1つでもエラーなら全部保存しない（章2）。**形**：`rows`（行の並び）。各行は `BudgetForm.Row`（科目ID、予算額）。予算額は `rows.amount`（行の番号を除いた名前）で `StrictIntegerEditor` を登録すると、全行に効く（Phase 6 の実験、Q6-1。行の番号つき `rows[0].amount` で登録すると、その行にしか効かない）。メッセージのキーも `rows.amount` の形でどの行にも当たる（Q6-7） |
+| `ReviewNoteForm`（issue 052） | 予実比較のふり返りのメモ | 文（1,000文字以下）。**`user_id`・年・季節・日時・ID は持たない**（年と季節は URL から受け取り、2.4 の決まりで確かめる） |
 
 - 取引一覧の絞り込みの条件（issue 023）は、Form では受け取らない（下の dto の `TransactionFilter`）。
 - ログインの入力は、Spring Security が受け取るので Form を作らない。
@@ -1162,6 +1210,7 @@ flowchart LR
 - 権限（管理者など）を表すクラス
 - 取引の検索（取引先・摘要で探す）・ページ分けのクラス（Q5）。科目と季節の絞り込みは、issue 023 で作った（条件の入れ物 `TransactionFilter`。4.7、5.17。それまでは、絞り込みのクラスも作らないとしていた）
 - カロリー管理、アラート、予算の自動設定（要件9章）
+- ふり返りのメモの直し（要件8章。消して書き直す）と、メモだけの画面（issue 052）
 - データを JSON で返す API 用の Controller
 
 ### 4.9 要件にはないが作るもの（確定）
@@ -1853,6 +1902,34 @@ flowchart TD
 - `Cache-Control` は自分では付けず、Spring Security の標準のヘッダー（`no-store` など）に任せる（7.10）。
 - **ファイルは、全部作ってから返す**（バイトの並び `byte[]`）。理由：流しながら書くと、途中で失敗したときに、半分だけのファイルが「成功」の応答で届くことがあるため。件数の上限は付けない（取引一覧も、全件を 1 回で読んで表示している。ページ分けを入れるとき・インターネットに公開するときに見直す）。
 
+### 5.19 ふり返りのメモ（issue 052）
+
+**表示（`GET /comparison`）**
+
+- `ComparisonController.show` が、今までの `view` に加えて、`ReviewNoteService.list(userId, period)` の結果（`ReviewNote` の並び）と、空の `ReviewNoteForm` を画面に渡す。
+- 一覧は、表示している季節（`period`）のメモだけ。読むのは自分の分だけ（3.9）。
+
+**保存（`POST /comparison/notes?year=…&season=…`）**
+
+1. 年と季節を確かめる（2.4。両方必須。だめなら 404 で、入力チェックはしない）。
+2. 入力チェック（`ReviewNoteForm`。6.2）。エラーなら、予実比較を表示し直す（表・カード・一覧は GET と同じものを作り直す。文とエラーは欄に出す）。
+3. `ReviewNoteService.add(userId, period, body)`：その季節の件数を数え、256 件なら `LimitExceededException`。Controller は、欄のエラー（`error.limit.reviewNote`）にして表示し直す。
+4. `user_id`（ログインの情報から）・年・季節・文・日時（日本時間の `Clock`）で 1 行足す。
+5. `/comparison?year=…&season=…#review-notes` へ移る。結果の文は、`successMessageKey` ではなく、メモのカード用のキー（`noteMessageKey`）で渡す（画面の上ではなく、メモのカードに出すため）。
+
+- 件数の確かめと保存は、1 つのトランザクション。2 つのタブから同時に保存すると、257 件になることがある。1 人で使うアプリなので、それ以上は守らない（DB の制約は付けない）。
+
+**削除（`POST /comparison/notes/{id}/delete`）**
+
+1. ID と `user_id` で探す。なければ 404（他人のメモと、存在しないメモを区別しない。7.8）。
+2. 消す。
+3. 消したメモの年と季節で、`/comparison?year=…&season=…#review-notes` へ移る（季節は画面から受け取らない）。文は「削除しました」（`success.deleted`）を、メモのカードに出す。
+
+**Duet（Claude のアプリ）について**
+
+- アプリから見ると、Duet の操作は、ログインした本人の操作と区別できない。「Duet は保存だけ」は、アプリでは守らない（守れない）。Duet への指示で守る。
+- Duet のための特別な URL・API・ボタンは作らない（4.8 の「JSON で返す API は作らない」のまま）。
+
 ## 6. 入力チェックの実現方法
 
 ### 6.1 方針
@@ -1936,6 +2013,17 @@ flowchart TD
 | 科目の削除 | いずれかの季節に0円でない予算があるときは不可（未設定の季節は0円として扱う） | 要件4.3、R11 | S | 予算が0円ではない季節があるため削除できません |
 | ログイン | ユーザー名・パスワードの一致 | 要件4.1 | Spring Security | ユーザー名またはパスワードが違います（B8） |
 
+**ふり返りのメモ（`ReviewNoteForm`。issue 052）**
+
+| 項目 | ルール | 出どころ | 場所 | エラーメッセージ |
+|---|---|---|---|---|
+| 文 | 必須（空白・改行だけも空とみなす） | 要件5章 | F | メモを入力してください |
+| 文 | 1,000文字以下（改行は 1 文字。6.4） | 要件5章 | F（最後は D の `VARCHAR(1000)`） | メモは1,000文字以内で入力してください |
+| 件数 | 1 人・1 季節につき 256 件まで | 要件4.4 | S | この季節のメモは256件までです。要らないメモを削除してから保存してください |
+| 年・季節 | 予実比較と同じ（2.4）。両方必須 | 要件4.4 | C | （404 の画面） |
+
+- 文字数は、Java の `String.length()` で数える（`@Size`）。絵文字などは 2 文字と数えることがあり、DB（1 文字と数える）より厳しいので、DB のエラーにはならない。ほかの欄と同じ扱い。
+
 - 要件5章の「科目、支払方法は10文字以下」「取引先名は30文字以下」「摘要は30文字以下」は、**全角も半角も1文字**として数える（B10）。DB の列の大きさ（3章）と同じ。
 - ログインの入力（ユーザー名・パスワード）は、Form のチェックをしない。空欄などでも、一致しないものとして同じメッセージを出す。
 - 取引先名・支払方法名・科目名の「必須」は、要件の入力必須の趣旨にそろえた。（要件5章に直接の記載はない）
@@ -1965,6 +2053,7 @@ flowchart TD
 - 取り除く方法は、Java の `String.strip()` を使う（Phase 3 で決定）。`String.trim()` は半角の空白などしか取らず、全角の空白（U+3000）を取らないため使わない。Spring 標準の `StringTrimmerEditor` も `trim()` と同じ動きなので、そのままでは使えない。
 - **取り除く場所（Phase 4 で決定）**：**各 Form の値を受け取る部分（セッター）で `strip()` を使う**。`RegisterForm`（ユーザー名）、`CategoryForm`、`VendorForm`、`PaymentMethodForm` の4つが、同じ形。共通の仕組み（`@InitBinder` など）は作らない。理由：Form が少なく、1項目ずつで、単体テストで確かめやすいため。Phase 5 の摘要（空なら NULL、3.6）は、D6 として次のように決めた。
 - **摘要（D6、Phase 5 で決定）**：`TransactionForm` の摘要のセッターで、`strip()` で前後の空白（全角を含む）を取り除き、**取り除いて空なら `null` にする**（Q5-6 の A）。共通の仕組みは作らない。理由：空を NULL にする項目は摘要だけで、Form の 1 か所で足りるため。文字数（30文字以下）は、取り除いたあとの長さで数える（例：30文字の前後に空白があってもエラーにならない）。単体テスト（`TransactionFormTest`）で確かめた。
+- **ふり返りのメモ（issue 052）**：`ReviewNoteForm` の文のセッターで、改行（CRLF・CR）を LF にそろえてから、`strip()` で前後の空白と改行を取り除く。途中の空白と改行は残す。理由：ブラウザは改行を CRLF で送るので、そのままだと改行を 2 文字と数え、1,000 文字の決まり（要件5章）と合わないため。
 - **パスワードは前後の空白を取り除かない**（G2）。理由：入力したとおりの文字列を、ハッシュ化して照合する必要があるため。空白は使えない文字なので、前後であっても途中であっても、空白が1つでもあれば「半角の英数字と記号」の形式エラーになる（H1）。
 
 ### 6.5 数字でない値が金額に入ったとき
@@ -2143,6 +2232,7 @@ Spring 標準の変換（`Integer` の項目に何も足さない場合）は、
   - 金額の入力を助ける電卓の JavaScript（`calculator-keys.js`、2.3、issue 035。前は `amount-buttons.js`）も、固定のファイルで、HTML の中には書かない。欄の `value` を読んで書き戻すだけで、利用者の入力をファイルの中に埋め込まない。画面に出す文は、HTML に書いた固定の文で、JavaScript は作らない。電卓は、はじめから HTML にある 1 つを、選んだ行の金額の欄の入れ物へ移すだけで、作らない・写さない。位置は CSS で決め、`style` を書かない（段階 3-2）。
   - 金額の欄の式を計算する JavaScript（`calculator.js`、2.3、issue 035）も同じ。固定のファイルで、HTML の中には書かない。欄の `value` を読んで、計算した整数を書き戻すだけで、利用者の入力をファイルの中に埋め込まない。式は、文字列をプログラムとして実行する書き方を使わず、数字と記号に分けて足し引きする。画面に出す文は HTML に書いた固定の文で、見せる・隠すだけ。
   - 予算の合計の JavaScript（`budget-total.js`、2.3、issue 019）も同じ。固定のファイルで、HTML の中には書かない。入力欄の値を読んで、合計の数字を `textContent` に書くだけで、利用者の入力をファイルの中に埋め込まない。自動予算の画面の文と表も `th:text` で出す（科目名以外に利用者の入力は混ざらない）。`auto` の値は画面にそのまま出さない（5.14）。
+- **ふり返りのメモ（issue 052）**：文は `th:text` で出し、改行は CSS の `white-space: pre-wrap` で見せる。改行を `<br>` に置きかえて `th:utext` で出す形は使わない。削除の確認の文に入れるのは日時だけ（メモの文は入れない）。`<script>` を入れたメモが文字として出ることを、自動テストで確かめる。
 - 守りの確認（Phase 8）：摘要に `<script>alert(1)</script>` を入力しても、画面にただの文字として表示されること。コードの中で `th:utext` を検索して、使っていないこと。
 
 ### 7.6 CSRF 対策
@@ -2150,6 +2240,7 @@ Spring 標準の変換（`Integer` の項目に何も足さない場合）は、
 - Spring Security の CSRF 対策を有効のまま使う（無効にしない）。
 - データを変える操作（登録・変更・削除・ログアウト、`/login`・`/register` の送信も含む）は、すべて **POST** にする。GET ではデータを変えない（2.1）。
 - フォームは、Thymeleaf の `th:action` で書く。トークン（隠し項目）が自動で入る。
+- **ふり返りのメモの保存・削除（issue 052）も POST** で、トークンがないと 403（保存も削除もされない）。自動テストで確かめる。
 - トークンがない、または違う POST は、403 として拒否する。このときの画面は 7.7 のとおり。
 - ただし、**ログインが切れたあと（古いセッションID で来た POST。サーバーにトークンが残っていない）は、403 の画面ではなく `/login?expired` へ移動する**（7.10、issue 030）。どちらも、送った内容は保存しない（Controller まで届かない）。セッションID を持たずに来たトークンなしの POST は、今までどおり 403。
 - 守りの確認（Phase 8）：フォームにトークンが入っていること。トークンなしの POST が拒否されること。
@@ -2186,6 +2277,7 @@ Spring 標準の変換（`Integer` の項目に何も足さない場合）は、
 - 他人のIDを書き換えて送った場合（取引の科目ID、予算の科目ID、削除・編集の URL）も、同じ 404（6.7、5.7）。
 - **変更の送信（`POST …/edit`）は、入力が間違っていても、先に ID と `user_id` で探す**（Phase 4 で決定）。他人・存在しないIDなら、入力の正誤に関係なく 404 にする。理由：先に入力チェックの結果で画面を返すと、他人のIDには 200（フォームの表示し直し）、存在しないIDには 404 と、差が出て、他人のデータの有無が分かるため。
 - ID が数字でない URL、数値の範囲を超える ID も、同じ 404（画面も状態コードも同じ、S4）。
+- **ふり返りのメモ（issue 052）**も同じ 404：削除の ID が他人のメモ・存在しないメモ・数字でない・範囲外。保存の `year`・`season` が範囲外・不正・片方だけ・両方なし（2.4）。保存では、季節を入力チェックより先に確かめる。
 - **自動予算の `auto`（issue 019）**：`GET /budgets` の `auto` が `"1"`・`"2"`・`"3"` 以外（空・`0`・`4`・`01`・`abc` など）のときも、同じ 404（画面も状態コードも同じ）。`auto` で見えるのは自分のデータだけ（3.9）。
 - **同じレシートの取引（issue 032）**も同じ。まとまりのどの行の ID でも、他人のもの・存在しないものなら、送った明細の行の数にかかわらず 404（行の数を確かめる前に、ID を確かめる）。印は画面から受け取らない。
 - 取引の複写の `copyFrom`（`GET /transactions/new?copyFrom={id}`）も同じ。他人の取引の ID、存在しない ID、数字でない・範囲外の値は、同じ 404。写す元は ID と `user_id` の両方で探す（2.3）。
