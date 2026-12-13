@@ -124,6 +124,38 @@
              状況のチップが、科目の行にも合計の行にも 1 つもないときは出さない（例：予算がすべて未設定の季節。判断は ComparisonView.hasStatusChip()。ここでは判定しない） */-->
         <p class="comparison-note" th:if="${view.hasStatusChip()}" th:text="#{comparison.note.low}">使い残し＝予算の 1/3 以下</p>
     </th:block>
+
+    <!--/* ふり返りのメモ（issue 052。要件定義書 4.4、設計書 2.3・5.19）：画面のいちばん下の白いカード。科目が 0 件でも出す。
+         id="review-notes" は、保存・削除のあとに戻る位置（/comparison?year=…&season=…#review-notes）。
+         上から：見出し、結果の文（noteMessageKey。画面の上には出さない）、書く欄と「保存」、メモの一覧（新しい順。並びは ReviewNoteService が決める）。
+         書く欄の送り先は、表示している季節（comparison.period）。今の季節でも、年と季節を両方送る（指定なしは 404。設計書 2.4）。
+         textarea に maxlength は付けない（貼った長い文を、ブラウザが黙って切って保存してしまうため。1,000 文字のチェックはサーバー）。保存の確認の窓は出さない。
+         メモの文は th:text で出し、改行は CSS（.review-note-body の white-space: pre-wrap）で見せる。th:utext も <br> への置きかえも使わない（7.5）。
+         削除の確認の文は、日時だけを入れて data-confirm に入れる（メモの文は入れない）。確認は confirm-submit.js が出す。th:action でトークンが入る（7.6） */-->
+    <section class="review-notes" id="review-notes" th:with="p=${comparison.period}">
+        <h2 class="review-notes-title">ふり返りのメモ</h2>
+        <div class="message success alert alert-success" th:if="${noteMessageKey}"><span class="alert-icon"><th:block th:replace="~{fragments/icons :: icon('check', 18, 2)}"></th:block></span><span th:text="${#messages.msg(noteMessageKey)}">保存しました</span></div>
+        <form class="review-note-form" th:action="@{/comparison/notes(year=${p.year}, season=${p.season.urlName})}" th:object="${reviewNoteForm}" method="post" novalidate>
+            <label class="form-label" for="body">メモ <span class="field-chip">1,000 文字まで</span></label>
+            <textarea class="form-control" rows="5" th:field="*{body}"></textarea>
+            <div class="field-error" th:each="message : ${#fields.errors('body')}" th:text="${message}">エラー</div>
+            <div class="review-note-actions"><button type="submit" class="btn btn-primary">保存</button></div>
+        </form>
+        <p class="review-notes-empty" th:if="${#lists.isEmpty(notes)}">この季節のメモはまだありません。</p>
+        <ol class="review-note-list" th:unless="${#lists.isEmpty(notes)}">
+            <li class="review-note" th:each="note : ${notes}" th:with="writtenAt=${#temporals.format(note.createdAt, 'yyyy/MM/dd HH:mm')}">
+                <div class="review-note-head">
+                    <span class="review-note-date" th:text="${writtenAt}">2026/12/12 14:30</span>
+                    <form th:action="@{/comparison/notes/{id}/delete(id=${note.id})}" method="post"
+                          th:attr="data-confirm=#{reviewNote.delete.confirm(${writtenAt})}">
+                        <button type="submit" class="row-btn row-btn-danger" title="このメモを削除する"><th:block th:replace="~{fragments/icons :: icon('trash', 14, 2)}"></th:block>削除</button>
+                    </form>
+                </div>
+                <p class="review-note-body" th:text="${note.body}">メモの文</p>
+            </li>
+        </ol>
+    </section>
 </main>
+<script defer th:src="@{/js/confirm-submit.js}"></script>
 </body>
 </html>

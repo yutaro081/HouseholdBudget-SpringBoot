@@ -2455,3 +2455,58 @@ html:has(.budget-bar) {
 .app-header {
     view-transition-name: app-header;
 }
+
+/* ふり返りのメモ（issue 052。設計書 2.3）：予実比較の画面のいちばん下の白いカード。見た目は、要約カード（.comparison-card）と同じ値を使う */
+.review-notes {
+    background-color: var(--hb-input-bg);
+    border: 1px solid var(--hb-line);
+    border-radius: var(--hb-radius-card);
+    padding: var(--hb-space-4) var(--hb-space-5);
+    margin-top: var(--hb-space-5);
+}
+
+.review-notes-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: var(--hb-space-3);
+}
+
+.review-note-actions {
+    margin-top: var(--hb-space-2);
+    text-align: right;
+}
+
+.review-notes-empty {
+    margin: var(--hb-space-4) 0 0;
+    color: var(--hb-text-sub);
+}
+
+.review-note-list {
+    list-style: none;
+    margin: var(--hb-space-4) 0 0;
+    padding: 0;
+}
+
+.review-note {
+    border-top: 1px solid var(--hb-line);
+    padding: var(--hb-space-3) 0;
+}
+
+.review-note-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--hb-space-3);
+}
+
+.review-note-date {
+    color: var(--hb-text-sub);
+    font-size: var(--hb-font-size-small);
+}
+
+/* メモの文の改行は、そのまま見せる（文は th:text。<br> に置きかえない。設計書 7.5）。長い英数字も枠からはみ出さない */
+.review-note-body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: var(--hb-space-2) 0 0;
+}
