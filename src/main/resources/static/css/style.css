@@ -2474,7 +2474,13 @@ html:has(.budget-bar) {
     margin-bottom: var(--hb-space-3);
 }
 
-/* ここから下（「保存」の行・メモがないときの文・一覧・各メモ）は、トップの今週のメモ（issue 054）と共有する。値が全部同じなので、セレクタを並べる（クラスは画面ごとに分け、ほかの画面のクラスは使い回さない。設計書 2.3） */
+/* ここから下（書く欄・「保存」の行・メモがないときの文・一覧・各メモ）は、トップの今週のメモ（issue 054）と共有する。値が全部同じなので、セレクタを並べる（クラスは画面ごとに分け、ほかの画面のクラスは使い回さない。設計書 2.3） */
+/* 書く欄は一覧の下に置くので、間をあける（issue 066） */
+.review-note-form,
+.week-note-form {
+    margin-top: var(--hb-space-4);
+}
+
 .review-note-actions,
 .week-note-actions {
     margin-top: var(--hb-space-2);

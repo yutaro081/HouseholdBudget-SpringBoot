@@ -187,6 +187,13 @@
         });
     });
 
+    // iPad は、指で外を押してもカーソルが欄に残ることがあるので、指かペンのときは、自分で欄から外す（issue 064。スクロールでは pointerup が起きない）。
+    document.addEventListener('pointerup', function (event) {
+        if (event.pointerType !== 'mouse' && !calc.hidden && !event.target.closest('[data-calc], input, select, textarea')) {
+            current.blur();
+        }
+    });
+
     // 電卓は、金額の欄を選ぶまで隠したまま（JavaScript が無効のときも、HTML の hidden のまま出ない）。
     showTaxState();
 })();

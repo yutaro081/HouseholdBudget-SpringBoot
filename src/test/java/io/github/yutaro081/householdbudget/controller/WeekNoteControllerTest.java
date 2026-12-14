@@ -175,7 +175,21 @@ class WeekNoteControllerTest {
 		assertThat(html).as("科目が 0 件の案内も出る").contains("先に科目を追加してください。");
 		String section = notesSection(html);
 		assertThat(section).contains("今週のメモはまだありません。", "name=\"body\"", "1,000 文字まで",
-				"action=\"/week-notes?week=2026-11-08\"");
+				"action=\"/week-notes?week=2026-11-08#week-note-form\"");
+	}
+
+	/** 書く欄と「保存」は、一覧（メモがないときは「まだありません」の文）の下。入力エラーで表示し直したときは、書く欄の位置が出る（issue 066） */
+	@Test
+	void theFormIsBelowTheListAndItsActionPointsBackToTheForm() throws Exception {
+		String empty = notesSection(page(get("/").with(asA)));
+		assertThat(empty.indexOf("class=\"week-notes-empty\"")).isPositive()
+				.isLessThan(empty.indexOf("class=\"week-note-form\""));
+
+		insertNote(aId, THIS_WEEK, "メモ", LocalDateTime.of(2026, 11, 10, 9, 0));
+		String section = notesSection(page(get("/").with(asA)));
+		int list = section.indexOf("class=\"week-note-list\"");
+		assertThat(list).isPositive().isLessThan(section.indexOf("class=\"week-note-form\""));
+		assertThat(section).contains("id=\"week-note-form\"", "action=\"/week-notes?week=2026-11-08#week-note-form\"");
 	}
 
 	@Test
@@ -219,7 +233,7 @@ class WeekNoteControllerTest {
 				"class=\"week-note-date\"", "class=\"week-note-body\"").doesNotContain("review-note");
 
 		String css = css();
-		for (String name : List.of("note-actions", "notes-empty", "note-list", "note", "note-head", "note-date", "note-body")) {
+		for (String name : List.of("note-form", "note-actions", "notes-empty", "note-list", "note", "note-head", "note-date", "note-body")) {
 			String review = "\\.review-" + name;
 			String week = "\\.week-" + name;
 			assertThat(css).as(".review-" + name + " と .week-" + name + " を並べた規則がある")
@@ -394,7 +408,7 @@ class WeekNoteControllerTest {
 				.andExpect(status().isOk())
 				.andReturn().getResponse().getContentAsString();
 
-		assertThat(notesSection(html)).contains("今週の前のメモ", "action=\"/week-notes?week=2026-11-01\"")
+		assertThat(notesSection(html)).contains("今週の前のメモ", "action=\"/week-notes?week=2026-11-01#week-note-form\"")
 				.doesNotContain("先週の前のメモ", "week=2026-11-08");
 	}
 

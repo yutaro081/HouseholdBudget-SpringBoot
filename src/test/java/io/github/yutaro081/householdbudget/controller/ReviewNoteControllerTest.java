@@ -188,6 +188,20 @@ class ReviewNoteControllerTest {
 
 	// ---- 保存（設計書 5.19） ----
 
+	/** 書く欄と「保存」は、一覧（メモがないときは「まだありません」の文）の下。入力エラーで表示し直したときは、書く欄の位置が出る（issue 066） */
+	@Test
+	void theFormIsBelowTheListAndItsActionPointsBackToTheForm() throws Exception {
+		String empty = notesSection(page(get("/comparison").with(asA)));
+		assertThat(empty.indexOf("class=\"review-notes-empty\"")).isPositive()
+				.isLessThan(empty.indexOf("class=\"review-note-form\""));
+
+		insertNote(aId, 2026, "AUTUMN", "メモ", LocalDateTime.of(2026, 11, 10, 9, 0));
+		String section = notesSection(page(get("/comparison").with(asA)));
+		int list = section.indexOf("class=\"review-note-list\"");
+		assertThat(list).isPositive().isLessThan(section.indexOf("class=\"review-note-form\""));
+		assertThat(section).contains("id=\"review-note-form\"", "action=\"/comparison/notes?year=2026&amp;season=autumn#review-note-form\"");
+	}
+
 	@Test
 	void saveAddsANoteAndGoesBackToTheNotesOfTheSameSeason() throws Exception {
 		mockMvc.perform(post(SAVE_AUTUMN).with(asA).with(csrf()).param("body", "今季のふり返り"))
