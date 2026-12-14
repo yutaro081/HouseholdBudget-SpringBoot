@@ -157,7 +157,8 @@
 
     <!--/* 今週のメモ（issue 054。要件4.5 の 5.、設計書 2.3、5.20）：2 列の部分の下に、幅いっぱいの白いカード。科目が 0 件でも出す（上の th:block の外）。
          右の列には入れない（上下 2 枚の高さを左のカードに合わせる作り〔issue 036 の段階 7-4〕が崩れるため）。id="week-notes" は、保存・削除のあとに戻る位置（/#week-notes）。
-         上から：見出しと今週の期間（「今週 何に使ったか」と同じ形）、結果の文（画面の上には出さない）、書く欄と「保存」、今週のメモの一覧（新しい順。並びは WeekNoteService が決める）。
+         上から：見出しと今週の期間（「今週 何に使ったか」と同じ形）、結果の文（画面の上には出さない）、今週のメモの一覧（新しい順。並びは WeekNoteService が決める）、書く欄と「保存」（issue 066）。
+         送り先の #week-note-form は、入力エラーで表示し直したときに書く欄の位置を出すため。
          書く欄の送り先は noteWeek（表示のときは今週の日曜。入力エラーで表示し直したときは、送られてきた週のまま）。今週でも、いつも週を送る（指定なしは 404。5.20）。
          先週に保存したときは、noteMessageKey の代わりに savedToLastWeek（先週の WeekPeriod）が来て、先週に入ったことを知らせる（Q054-5）。
          一覧・書く欄・「保存」・「削除」の決まりと見た目は、予実比較のふり返りのメモと同じ。クラスはトップ用の week-note…（予実比較のクラスは使い回さない）で、
@@ -171,12 +172,6 @@
         </div>
         <div class="message success alert alert-success" th:if="${noteMessageKey}"><span class="alert-icon"><th:block th:replace="~{fragments/icons :: icon('check', 18, 2)}"></th:block></span><span th:text="${#messages.msg(noteMessageKey)}">保存しました</span></div>
         <div class="message success alert alert-success" th:if="${savedToLastWeek}"><span class="alert-icon"><th:block th:replace="~{fragments/icons :: icon('check', 18, 2)}"></th:block></span><span th:text="#{weekNote.savedToLastWeek(${savedToLastWeek.start.monthValue}, ${savedToLastWeek.start.dayOfMonth}, ${savedToLastWeek.endDate().monthValue}, ${savedToLastWeek.endDate().dayOfMonth})}">先週（11月1日〜11月7日）のメモとして保存しました。トップには、今週のメモだけが出ます。</span></div>
-        <form class="week-note-form" th:action="@{/week-notes(week=${noteWeek.start})}" th:object="${weekNoteForm}" method="post" novalidate>
-            <label class="form-label" for="body">メモ <span class="field-chip">1,000 文字まで</span></label>
-            <textarea class="form-control" rows="5" th:field="*{body}"></textarea>
-            <div class="field-error" th:each="message : ${#fields.errors('body')}" th:text="${message}">エラー</div>
-            <div class="week-note-actions"><button type="submit" class="btn btn-primary">保存</button></div>
-        </form>
         <p class="week-notes-empty" th:if="${#lists.isEmpty(weekNotes)}">今週のメモはまだありません。</p>
         <ol class="week-note-list" th:unless="${#lists.isEmpty(weekNotes)}">
             <li class="week-note" th:each="note : ${weekNotes}" th:with="writtenAt=${#temporals.format(note.createdAt, 'yyyy/MM/dd HH:mm')}">
@@ -190,6 +185,12 @@
                 <p class="week-note-body" th:text="${note.body}">メモの文</p>
             </li>
         </ol>
+        <form class="week-note-form" id="week-note-form" th:action="@{/week-notes#week-note-form(week=${noteWeek.start})}" th:object="${weekNoteForm}" method="post" novalidate>
+            <label class="form-label" for="body">メモ <span class="field-chip">1,000 文字まで</span></label>
+            <textarea class="form-control" rows="5" th:field="*{body}"></textarea>
+            <div class="field-error" th:each="message : ${#fields.errors('body')}" th:text="${message}">エラー</div>
+            <div class="week-note-actions"><button type="submit" class="btn btn-primary">保存</button></div>
+        </form>
     </section>
 </main>
 <script defer th:src="@{/js/confirm-submit.js}"></script>

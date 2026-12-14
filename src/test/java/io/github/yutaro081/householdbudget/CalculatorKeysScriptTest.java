@@ -95,6 +95,20 @@ class CalculatorKeysScriptTest {
 		assertThat(handler).contains("if (calc.hidden)", "show(field)");
 	}
 
+	/**
+	 * iPad の Safari は、ふつうの場所を指で押してもカーソルを欄から外さないことがあるので、指かペンで外を押したら、欄の blur() を呼ぶ（issue 064）。
+	 * マウスの動きは変えない。電卓と入力欄を押したときは、何もしない
+	 */
+	@Test
+	void tappingOutsideWithFingerOrPenLeavesTheFieldSoTheCalculatorCloses() throws IOException {
+		String code = code();
+		int start = code.indexOf("document.addEventListener('pointerup'");
+		assertThat(start).as("画面全体で、指を離したことを見る").isPositive();
+		String handler = code.substring(start, code.indexOf("\n    });", start));
+		assertThat(handler).contains("event.pointerType !== 'mouse'", "!calc.hidden",
+				"!event.target.closest('[data-calc], input, select, textarea')", "current.blur()");
+	}
+
 	/** 画面からはみ出すときは、いつも下に出したまま、ページを動かして全部見せる（上に出す決まりは作らない） */
 	@Test
 	void theCalculatorIsScrolledIntoViewWhenShown() throws IOException {

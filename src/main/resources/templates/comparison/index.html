@@ -135,12 +135,6 @@
     <section class="review-notes" id="review-notes" th:with="p=${comparison.period}">
         <h2 class="review-notes-title">ふり返りのメモ</h2>
         <div class="message success alert alert-success" th:if="${noteMessageKey}"><span class="alert-icon"><th:block th:replace="~{fragments/icons :: icon('check', 18, 2)}"></th:block></span><span th:text="${#messages.msg(noteMessageKey)}">保存しました</span></div>
-        <form class="review-note-form" th:action="@{/comparison/notes(year=${p.year}, season=${p.season.urlName})}" th:object="${reviewNoteForm}" method="post" novalidate>
-            <label class="form-label" for="body">メモ <span class="field-chip">1,000 文字まで</span></label>
-            <textarea class="form-control" rows="5" th:field="*{body}"></textarea>
-            <div class="field-error" th:each="message : ${#fields.errors('body')}" th:text="${message}">エラー</div>
-            <div class="review-note-actions"><button type="submit" class="btn btn-primary">保存</button></div>
-        </form>
         <p class="review-notes-empty" th:if="${#lists.isEmpty(notes)}">この季節のメモはまだありません。</p>
         <ol class="review-note-list" th:unless="${#lists.isEmpty(notes)}">
             <li class="review-note" th:each="note : ${notes}" th:with="writtenAt=${#temporals.format(note.createdAt, 'yyyy/MM/dd HH:mm')}">
@@ -154,6 +148,12 @@
                 <p class="review-note-body" th:text="${note.body}">メモの文</p>
             </li>
         </ol>
+        <form class="review-note-form" id="review-note-form" th:action="@{/comparison/notes#review-note-form(year=${p.year}, season=${p.season.urlName})}" th:object="${reviewNoteForm}" method="post" novalidate>
+            <label class="form-label" for="body">メモ <span class="field-chip">1,000 文字まで</span></label>
+            <textarea class="form-control" rows="5" th:field="*{body}"></textarea>
+            <div class="field-error" th:each="message : ${#fields.errors('body')}" th:text="${message}">エラー</div>
+            <div class="review-note-actions"><button type="submit" class="btn btn-primary">保存</button></div>
+        </form>
     </section>
 </main>
 <script defer th:src="@{/js/confirm-submit.js}"></script>
