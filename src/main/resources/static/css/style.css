@@ -2527,3 +2527,9 @@ html:has(.budget-bar) {
     overflow-wrap: anywhere;
     margin: var(--hb-space-2) 0 0;
 }
+
+/* メモの文の中の金額と割合（issue 065。設計書 2.3）：太字だけ。色・下地は付けない（ティールの太字はリンクに見えるため） */
+.review-note-number,
+.week-note-number {
+    font-weight: 700;
+}

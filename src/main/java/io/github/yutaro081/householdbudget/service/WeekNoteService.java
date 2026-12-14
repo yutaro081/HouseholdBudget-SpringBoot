@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yutaro081.householdbudget.domain.Limits;
 import io.github.yutaro081.householdbudget.domain.WeekPeriod;
+import io.github.yutaro081.householdbudget.dto.NoteView;
 import io.github.yutaro081.householdbudget.entity.WeekNote;
 import io.github.yutaro081.householdbudget.exception.LimitExceededException;
 import io.github.yutaro081.householdbudget.exception.NotFoundException;
@@ -34,10 +35,14 @@ public class WeekNoteService {
 		this.clock = clock;
 	}
 
-	/** 自分の、ある週のメモを、書いた日時の新しい順に全件（同じ日時なら、あとから保存したものが先）。 */
+	/**
+	 * 自分の、ある週のメモを、書いた日時の新しい順に全件（同じ日時なら、あとから保存したものが先）。
+	 * 画面に出す形（NoteView。文を「ふつう」と「数字」の部品に区切ったもの。issue 065）で返す。
+	 */
 	@Transactional(readOnly = true)
-	public List<WeekNote> list(Long userId, WeekPeriod week) {
-		return weekNoteRepository.findByUserIdAndWeekStartOrderByCreatedAtDescIdDesc(userId, week.start());
+	public List<NoteView> list(Long userId, WeekPeriod week) {
+		return weekNoteRepository.findByUserIdAndWeekStartOrderByCreatedAtDescIdDesc(userId, week.start())
+				.stream().map(NoteView::of).toList();
 	}
 
 	/**
