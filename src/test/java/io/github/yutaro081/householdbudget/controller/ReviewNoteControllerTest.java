@@ -15,6 +15,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +33,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
+import io.github.yutaro081.householdbudget.domain.NoteText;
+import io.github.yutaro081.householdbudget.dto.NoteView;
 import io.github.yutaro081.householdbudget.entity.User;
 import io.github.yutaro081.householdbudget.repository.UserRepository;
 import io.github.yutaro081.householdbudget.security.LoginUser;
@@ -159,6 +163,45 @@ class ReviewNoteControllerTest {
 
 		assertThat(section).contains("&lt;script&gt;alert(1)&lt;/script&gt;").doesNotContain("<script>alert(1)");
 		assertThat(section).as("改行は、そのまま文字として出す（<br> に置きかえない）").contains("1行目\n2行目").doesNotContain("<br");
+	}
+
+	/** 文の中の金額と割合は、数字と単位だけを太字のクラスで囲む。「約」「予算の」は入れない。文の <p> の中に、余分な空白や改行を入れない（pre-wrap。issue 065） */
+	@Test
+	void amountsAndPercentagesAreShownBold() throws Exception {
+		insertNote(aId, 2026, "AUTUMN", "食費は約 3,000 円で、予算の 77%。\n残り1,200円🍙", LocalDateTime.of(2026, 11, 10, 9, 0));
+		String section = notesSection(page(get("/comparison").with(asA)));
+		assertThat(section).contains("<p class=\"review-note-body\">食費は約 <span class=\"review-note-number\">3,000 円</span>で、予算の "
+				+ "<span class=\"review-note-number\">77%</span>。\n残り<span class=\"review-note-number\">1,200円</span>🍙</p>");
+	}
+
+	/** メモは Duet（AI）も書くので、信用しない入力。数字と混ぜた文でも、< > & " ' は文字として出る（th:utext は使わない。設計書 7.5、issue 065） */
+	@Test
+	void unsafeTextMixedWithNumbersIsShownAsText() throws Exception {
+		insertNote(aId, 2026, "AUTUMN", "<script>alert(\"1,200円\")</script> & 'x' 77%<b>5円</b><span class=\"review-note-number\">9</span>", LocalDateTime.of(2026, 11, 10, 9, 0));
+		String section = notesSection(page(get("/comparison").with(asA)));
+		assertThat(section).contains("<p class=\"review-note-body\">&lt;script&gt;alert(&quot;<span class=\"review-note-number\">1,200円</span>&quot;)"
+				+ "&lt;/script&gt; &amp; &#39;x&#39; <span class=\"review-note-number\">77%</span>&lt;b&gt;<span class=\"review-note-number\">5円</span>"
+				+ "&lt;/b&gt;&lt;span class=&quot;review-note-number&quot;&gt;9&lt;/span&gt;</p>");
+		String body = section.substring(section.indexOf("<p class=\"review-note-body\">"), section.indexOf("</p>", section.indexOf("<p class=\"review-note-body\">")));
+		assertThat(body).as("メモの文の中に、本物の印はない（画面の後ろの <script defer> は、アプリのもの）").doesNotContain("<script", "<b>", "\">9</span>");
+	}
+
+	/** 画面に渡す部品をつなぐと、保存した文と 1 文字も違わない（issue 065） */
+	@Test
+	void thePartsJoinToTheSavedText() throws Exception {
+		List<String> bodies = List.of("約 3,000 円\n\n  予算の 77%🍙", "<&\"'> 1万2,000円 -500円 3,000-5,000円", "数字なし");
+		for (int i = 0; i < bodies.size(); i++) {
+			insertNote(aId, 2026, "AUTUMN", bodies.get(i), LocalDateTime.of(2026, 11, 10, 9, i));
+		}
+		List<String> shown = modelNotes(get("/comparison").with(asA)).stream()
+				.map(note -> note.parts().stream().map(NoteText.Part::text).collect(Collectors.joining())).toList();
+		assertThat(shown).containsExactlyInAnyOrderElementsOf(bodies);
+	}
+
+	@SuppressWarnings("unchecked")
+	private List<NoteView> modelNotes(MockHttpServletRequestBuilder request) throws Exception {
+		entityManager.flush();
+		return (List<NoteView>) mockMvc.perform(request).andExpect(status().isOk()).andReturn().getModelAndView().getModel().get("notes");
 	}
 
 	@Test

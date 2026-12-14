@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yutaro081.householdbudget.domain.Limits;
 import io.github.yutaro081.householdbudget.domain.SeasonPeriod;
+import io.github.yutaro081.householdbudget.dto.NoteView;
 import io.github.yutaro081.householdbudget.entity.ReviewNote;
 import io.github.yutaro081.householdbudget.exception.LimitExceededException;
 import io.github.yutaro081.householdbudget.exception.NotFoundException;
@@ -33,10 +34,14 @@ public class ReviewNoteService {
 		this.clock = clock;
 	}
 
-	/** 自分の、ある季節のメモを、書いた日時の新しい順に全件（同じ日時なら、あとから保存したものが先）。 */
+	/**
+	 * 自分の、ある季節のメモを、書いた日時の新しい順に全件（同じ日時なら、あとから保存したものが先）。
+	 * 画面に出す形（NoteView。文を「ふつう」と「数字」の部品に区切ったもの。issue 065）で返す。
+	 */
 	@Transactional(readOnly = true)
-	public List<ReviewNote> list(Long userId, SeasonPeriod period) {
-		return reviewNoteRepository.findByUserIdAndSeasonYearAndSeasonOrderByCreatedAtDescIdDesc(userId, period.year(), period.season());
+	public List<NoteView> list(Long userId, SeasonPeriod period) {
+		return reviewNoteRepository.findByUserIdAndSeasonYearAndSeasonOrderByCreatedAtDescIdDesc(userId, period.year(), period.season())
+				.stream().map(NoteView::of).toList();
 	}
 
 	/**

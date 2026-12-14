@@ -164,6 +164,7 @@
          一覧・書く欄・「保存」・「削除」の決まりと見た目は、予実比較のふり返りのメモと同じ。クラスはトップ用の week-note…（予実比較のクラスは使い回さない）で、
          CSS の規則は、値が全部同じなので、セレクタを並べて共有する（.review-note-body, .week-note-body など。設計書 2.3）：
          textarea に maxlength は付けない。メモの文は th:text で出し、改行は CSS（white-space: pre-wrap）で見せる。th:utext も <br> への置きかえも使わない（7.5）。
+         文は NoteView の部品（NoteText が区切った「ふつう」と「数字」）ごとに th:text で出し、数字だけを太字のクラスで囲む（issue 065）。pre-wrap のため、<p> の中は 1 行で書く。
          削除の確認の文は、日時だけを入れて data-confirm に入れる（メモの文は入れない）。確認は confirm-submit.js が出す。th:action でトークンが入る（7.6） */-->
     <section class="top-section week-notes" id="week-notes">
         <div class="week-notes-head">
@@ -182,7 +183,7 @@
                         <button type="submit" class="row-btn row-btn-danger" title="このメモを削除する"><th:block th:replace="~{fragments/icons :: icon('trash', 14, 2)}"></th:block>削除</button>
                     </form>
                 </div>
-                <p class="week-note-body" th:text="${note.body}">メモの文</p>
+                <p class="week-note-body"><th:block th:each="part : ${note.parts}"><span class="week-note-number" th:if="${part.number}" th:text="${part.text}">1,200円</span><th:block th:if="${!part.number}" th:text="${part.text}">メモの文</th:block></th:block></p>
             </li>
         </ol>
         <form class="week-note-form" id="week-note-form" th:action="@{/week-notes#week-note-form(week=${noteWeek.start})}" th:object="${weekNoteForm}" method="post" novalidate>
